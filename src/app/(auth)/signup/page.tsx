@@ -1,12 +1,14 @@
 import SignupForm from "@/components/auth/signup-form";
 import { redirectIfAuthenticated } from "@/utils/redirectIfAuthenticated"
 
-const SignupPage = async () => {
+const SignupPage = async ( { searchParams }: PageProps<"/signup"> ) => {
 
     await redirectIfAuthenticated();
 
+    const { error } = await searchParams;
+
     return (
-        <SignupForm/>
+        <SignupForm error={error}/>
     )
 }
 

@@ -12,13 +12,13 @@ const NewProjectCompletePage = async ( { searchParams }: PageProps ) => {
     const params = await searchParams;
     const projectId = params.projectId;
 
-    const user = await redirectIfNotAuthenticated();
+    const user = await redirectIfNotAuthenticated( "/login" );
 
     const supabase = await createClient();
 
     const { data: project, error: projectError } = await supabase.from('projects').select('*, characters ( * )').eq("id", projectId).eq("user_id", user.id).maybeSingle();
 
-    if( projectError || project.user_id !== user.id ) redirect("/dashboard")
+    if( projectError || !project || project.user_id !== user.id ) redirect("/dashboard")
 
     return (
 

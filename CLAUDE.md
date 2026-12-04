@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run items:icons`: renders the item PNGs in `public/items/` from `scripts/items/glyphs.mjs` (sharp, `node --experimental-strip-types`; `--keep-existing` renders only missing ones).
 - `.npmrc` sets `legacy-peer-deps=true` because `use-undoable` declares only React 17/18 peers. Keep it.
 
-Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY` (Google AI Studio key for Gemini; without it Gemini is hidden and GPT-OSS becomes the default), `AI_BASE_URL` (default `http://localhost:11434/v1`, Ollama), `AI_API_KEY`, `TAVILY_API_KEY` (web_search tool), optional `JOURNEY_AI_MODEL` (report analysis model, default `DEFAULT_MODEL`), optional `JOURNEY_EVIDENCE_MODEL` (Gemini model for report evidence).
+Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY` (Google AI Studio key for Gemini; without it Gemini is hidden and GPT-OSS becomes the default), `AI_BASE_URL` (default `http://localhost:11434/v1`, Ollama), `AI_API_KEY`, `TAVILY_API_KEY` (web_search tool), `SUPABASE_SECRET_KEY` (server-only secret key for the account lookups; never `NEXT_PUBLIC_`), optional `JOURNEY_AI_MODEL` (report analysis model, default `DEFAULT_MODEL`), optional `JOURNEY_EVIDENCE_MODEL` (Gemini model for report evidence).
 
 ## Stack notes
 
@@ -31,9 +31,19 @@ Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PU
 ### Supabase clients (`src/utils/supabase/`)
 - `server.ts` `createClient()`: for Server Components and reads. Its `setAll` is a no-op.
 - `actions.ts` `createActionClient()`: for Server Actions that write or change auth. It writes cookies.
-- `client.ts`: browser client. `middleware.ts`: used by `proxy.ts`.
-- Auth guards: `redirectIfNotAuthenticated(path)` / `redirectIfAuthenticated` in `src/utils/`, called from layouts.
-- Tables in use: `projects`, `nodes`, `materials`, `material_nodes`, `records` (with `timer` jsonb), `task_journals`, `next_actions`, `schedule_items`, `project_inventory`, `inventory_events`, `reward_mailbox`, `profile`, `characters`. RPCs: `reset_project_progress`, `complete_task_with_reward`, `commit_inventory`. Storage buckets: `materials_media` (public), `journey_evidence` (private). There's no full schema in the repo; changes since the project settings feature are kept as SQL files in `supabase/migrations/` (applied through the Supabase MCP or the SQL editor).
+- `client.ts`: browser client. `middleware.ts`: used by `proxy.ts` (also holds unverified users at `/verify`). `admin.ts` `createAdminClient()`: server-only, secret key, used only by `src/lib/account/lookup.ts` and admin auth calls.
+- Auth guards: `redirectIfNotAuthenticated(path)` (the full account gate: login → `/verify` → `/welcome`) / `redirectIfAuthenticated` in `src/utils/`, called from layouts.
+- Tables in use: `projects`, `nodes`, `materials`, `material_nodes`, `records` (with `timer` jsonb), `task_journals`, `next_actions`, `schedule_items`, `project_inventory`, `inventory_events`, `reward_mailbox`, `profile`, `account_security`, `characters`. RPCs: `reset_project_progress`, `complete_task_with_reward`, `commit_inventory`, and the service-role-only `account_login_email` / `account_email_in_use` / `account_username_available`. Storage buckets: `materials_media` (public), `journey_evidence` (private), `avatars` (public). There's no full schema in the repo; changes since the project settings feature are kept as SQL files in `supabase/migrations/` (applied through the Supabase MCP or the SQL editor).
+
+### Accounts (MVP 8.5)
+Full details and the Supabase setup are in `docs/account-system.md` (auth settings: `scripts/supabase-auth-config.ps1`).
+- Supabase Auth only: email + password with confirmation, Google and X (`x`, OAuth 2.0) via `signInWithOAuth` / `linkIdentity` (browser, PKCE) → `/auth/callback`; every auth email links to `/auth/confirm` (`verifyOtp` with `token_hash`). Never build a custom token or mail flow.
+- Login takes a username or an email (`@` decides); usernames resolve on the server (`account_login_email`). Signup: username, email, password ×2 → `/verify`.
+- Gate (`accountGate` in `src/lib/account/rules.ts`): signed in → verified (`email_confirmed_at`, or a Google / X identity; unverified sign-in is allowed by `mailer_allow_unverified_email_sign_ins`) → has a username. `redirectIfNotAuthenticated` applies it; the proxy redirects unverified GETs to `/verify` and answers 403 to anything else (`isVerifyExemptPath`).
+- One email per account: `account_email_in_use` checks main, pending and identity emails; `/auth/callback` unlinks a conflicting linked identity or deletes a just-created OAuth user.
+- `/account`: photo (`avatars/{user_id}/…`, inherited from Google / X when empty), username (once a month, DB guard `profile_guard`), email (verified, once a week), linked Google / X, notification email (one of the linked emails) + on/off, gender / bio / birthday, password (reset email, once a week). The weekly email / password limits are app-only (`account_security` stamps written by triggers on `auth.users`).
+- Code: `src/lib/account/` (`rules.ts` + `schemas.ts` pure and tested, `data.ts`, `lookup.ts`, `errors.ts`), routes `(auth)/`, `(gate)/verify|welcome|reset-password`, `auth/confirm|callback`, `account`, components `components/auth/`, `components/account/`.
+- App menu: `components/navigation/app-menu.tsx` (top-right, right `Sheet`: アカウント / プロジェクト / カレンダー + ログアウト), mounted by `app-menu-mount.tsx` in the dashboard, calendar, account and project layouts. Links use `useHasUnsavedChanges` / `confirmLeave` (`src/hooks/use-has-unsaved-changes.ts`), shared with `project-navigation.tsx`.
 
 ### Materials
 - `materials` has `is_favourite` and `pinned_at` (null = not pinned; pins are ordered by it). The pin limit is `MATERIAL_PIN_LIMIT` in `src/lib/materials/config.ts`, enforced in `setMaterialPinned`. `getProjectMaterials` excludes pinned rows; `getPinnedMaterials` lists them above the table regardless of search/filter.

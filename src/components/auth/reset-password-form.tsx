@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { updatePassword } from "@/app/(gate)/actions";
+import { formatDateTimeJa } from "@/lib/account/rules";
+import { newPasswordSchema, type NewPasswordValues } from "@/lib/account/schemas";
+import { Button, buttonVariants } from "../ui/button";
+import { FieldError, FieldGroup } from "../ui/field";
+import FormTextField from "./form-text-field";
+import { AuthCard, AuthErrorNotice } from "./auth-card";
+import { PASSWORD_HINT } from "./signup-form";
+
+export default function ResetPasswordForm( { lockedUntil }: { lockedUntil: string | null } ) {
+
+    const form = useForm<NewPasswordValues>( {
+        resolver: zodResolver( newPasswordSchema ),
+        defaultValues: { password: "", confirmPassword: "" },
+    } );
+
+    const { isSubmitting, errors } = form.formState;
+
+    async function onSubmit( data: NewPasswordValues ) {
+
+        const result = await updatePassword( data );
+        if( result && !result.ok ) form.setError( "root", { message: result.error } );
+
+    }
+
+    if( lockedUntil ) return (
+
+        <AuthCard title="パスワードの再設定" footer={ <Link href="/dashboard" className={buttonVariants( { variant: "outline" } )}> ダッシュボードへ </Link> }>
+            <AuthErrorNotice message={`パスワードは7日に1回まで変更できます。次に変更できるのは ${formatDateTimeJa( lockedUntil )} です。`}/>
+        </AuthCard>
+
+    );
+
+    return (
+
+        <AuthCard title="パスワードの再設定" description="新しいパスワードを入力してください（変更は7日に1回まで）">
+
+            <form onSubmit={form.handleSubmit( onSubmit )}>
+                <FieldGroup>
+                    <FormTextField control={form.control} name="password" id="reset-password" label="新しいパスワード" type="password" autoComplete="new-password" description={PASSWORD_HINT}/>
+                    <FormTextField control={form.control} name="confirmPassword" id="reset-confirm" label="新しいパスワード（確認）" type="password" autoComplete="new-password"/>
+                    { errors.root && <FieldError errors={[ errors.root ]}/> }
+                    <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "変更中..." : "パスワードを変更" } </Button>
+                </FieldGroup>
+            </form>
+
+        </AuthCard>
+
+    );
+
+}

@@ -3,14 +3,12 @@
 import { House, Network, RadioTower, Cat, FolderBookmark, Settings, BookOpenText, CalendarDays } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { treeRequiresSaveActionAtom } from "@/atoms/tree_requires_save_action_atom";
-import { memoUnsavedAtom } from "@/atoms/material_atoms";
-import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { useAtomValue } from "jotai/react";
 import { inventoryVersionAtom } from "@/atoms/inventory_atoms";
 import { getNavStatus } from "@/lib/navigation/actions";
+import { confirmLeave, useHasUnsavedChanges } from "@/hooks/use-has-unsaved-changes";
 
 type Props = {
 
@@ -87,16 +85,8 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
     }, [projectId, pathname, inventoryVersion])
 
-    // Check Tree Unsaved
-    const unsavedChanges = useAtomValue( treeRequiresSaveActionAtom );
-
-    // unsaved memo edits (materials page, or the material sheet on tree / on-air)
-    const unsavedMemoIds = useAtomValue( memoUnsavedAtom );
-
-    // unsaved project settings
-    const unsavedSettings = useAtomValue( projectSettingsDirtyAtom );
-
-    const hasUnsavedChanges = useMemo( () => ( unsavedChanges.projectId === projectId && unsavedChanges.requiresSave ) || unsavedMemoIds.length > 0 || unsavedSettings, [ unsavedChanges, unsavedMemoIds, unsavedSettings, projectId ] );
+    // unsaved tree (this project), memo or settings edits
+    const hasUnsavedChanges = useHasUnsavedChanges( projectId );
 
     return (
         <nav className="absolute top-1/2 -translate-y-1/2 left-4 lg:left-16 z-10">
@@ -124,13 +114,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
                                             <Link href={item.href} className="relative block"
 
-                                                onNavigate={e => {
-
-                                                    if( hasUnsavedChanges &&
-                                                        !window.confirm( "保存されていない変更を破棄しますか？") )
-                                                        e.preventDefault()
-
-                                                }}
+                                                onNavigate={e => confirmLeave( hasUnsavedChanges, e )}
 
                                             ><Icon size={30} aria-label={item.label}/><NavLinkPending/></Link>
 

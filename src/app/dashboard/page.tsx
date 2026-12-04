@@ -1,4 +1,3 @@
-import LogoutButton from "@/components/auth/logout-button";
 import DashboardProjectList from "@/components/project/dashboard-project-list";
 import { buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/server";
@@ -23,7 +22,7 @@ const Dashboard = async () => {
     return (
         <div className="flex w-full max-w-2xl flex-col gap-3 px-4">
 
-            <section className="flex items-center justify-between gap-6">
+            <section className="flex items-center justify-between gap-6 pr-14 md:pr-0">
                 <h2 className="text-xl"> Grinoteへようこそ </h2>
                 <div className="flex items-center gap-1.5">
                     <Link href="/calendar" className={buttonVariants({ variant: "secondary" })} aria-label="カレンダー" title="カレンダー">
@@ -32,7 +31,6 @@ const Dashboard = async () => {
                     <Link href="/project/new/goal" className={buttonVariants({ variant: "secondary" })} >
                         <Plus className=""/>
                     </Link>
-                    <LogoutButton/>
                 </div>
             </section>
 
