@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 import { formatDateTime, formatMinutes } from "./format";
 import JourneyAnalysisView, { scoreTone } from "./journey-analysis-view";
 import TimerSummaryView from "@/components/project/timer/timer-summary";
+import { TaskLootCard } from "@/components/inventory/task-loot-card";
+import { Gift } from "lucide-react";
 
 function ScoreBadge( { entry }: { entry: JourneyEntryView } ) {
 
@@ -54,6 +56,7 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                     <div className="flex w-full flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground tabular-nums">{ formatDateTime( entry.completedAt ) }</span>
                         <div className="flex items-center gap-2">
+                            { entry.loot && entry.loot.grants.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"><Gift className="size-3"/> アイテム { entry.loot.grants.length } </span> }
                             { evidenceCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"><FileUp className="size-3"/> 証拠 { evidenceCount } </span> }
                             <ScoreBadge entry={entry}/>
                             <span className="text-sm font-semibold text-green-600 tabular-nums">+{ entry.xp } XP</span>
@@ -125,6 +128,12 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                             ? <JourneyAnalysisView analysis={analysis}/>
                             : <p className="text-sm text-muted-foreground"> { journal ? "AIの分析ができなかったため、AI評価なしで記録しました。" : "AI分析なし" } </p> }
                     </Block>
+
+                    { entry.loot && (
+                        <Block title="獲得したアイテム">
+                            <TaskLootCard loot={entry.loot} compact/>
+                        </Block>
+                    ) }
 
                     <Block title="獲得XP・キャラクターの成長">
                         { breakdown

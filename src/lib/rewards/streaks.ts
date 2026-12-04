@@ -197,3 +197,105 @@ export function computeLongestStreak( { completionDayKeys, todayKey, workDays }:
     return best;
 
 }
+
+// ---- streak chains (inventory streak restores, MVP 7.5) ------------------------------------------
+
+export interface StreakRestoreRef {
+    /** Last completion day before the break the restore bridges. */
+    anchorKey: string;
+    amount: number;
+    /** Day the restore was used. A missed work day on or after it breaks the streak again. */
+    usedOnKey: string;
+}
+
+export interface StreakChainInput extends StreakHistoryInput {
+    earliestDayKey?: string;
+    restores?: readonly StreakRestoreRef[];
+}
+
+export interface StreakStatus {
+    /** Raw length of the streak alive now (journey rule: today counts once it has a completion). */
+    current: number;
+    /** Restored days added to the current streak. */
+    bonus: number;
+    /** current + bonus: the project streak shown everywhere and used by the reward. */
+    effective: number;
+    /** Latest missed work day that ended the previous streak (null = no break in the history). */
+    breakKey: string | null;
+    /** Last completion day before that break (null = nothing before it). */
+    anchorKey: string | null;
+    /** Effective length of the streak that was lost at that break (0 = none). */
+    lost: number;
+    /** A restore is already active for this break. */
+    restored: boolean;
+}
+
+interface Chain { length: number; breakKey: string | null; anchorKey: string | null }
+
+/** Walks one chain back from `from` (inclusive). `today` without a completion doesn't break it. */
+function walkChain( done: Set<string>, from: string, todayKey: string, workDays: readonly number[], earliest: string | undefined, maxDays: number ): Chain {
+
+    let length = 0;
+    let breakKey: string | null = null;
+    let cursor = from;
+
+    for( let i = 0; i < maxDays; i++, cursor = addDaysToKey( cursor, -1 ) ) {
+
+        if( earliest && cursor < earliest ) return { length, breakKey: null, anchorKey: null };
+
+        if( done.has( cursor ) ) length++;
+        else if( cursor !== todayKey && isWorkDayKey( workDays, cursor ) ) { breakKey = cursor; break; }
+
+    }
+
+    if( !breakKey ) return { length, breakKey: null, anchorKey: null };
+
+    // the last completion before the break
+    for( let i = 0; i < maxDays; i++ ) {
+        cursor = addDaysToKey( cursor, -1 );
+        if( earliest && cursor < earliest ) break;
+        if( done.has( cursor ) ) return { length, breakKey, anchorKey: cursor };
+    }
+
+    return { length, breakKey, anchorKey: null };
+
+}
+
+/** Restore bonus that still bridges the break ending at `anchorKey`. */
+function bonusFor( restores: readonly StreakRestoreRef[], anchorKey: string | null, breakKey: string | null ): number {
+
+    if( !anchorKey || !breakKey ) return 0;
+    // valid only while no work day was missed after it was used
+    const valid = restores.filter( r => r.anchorKey === anchorKey && breakKey < r.usedOnKey );
+    return valid.reduce( ( max, r ) => Math.max( max, r.amount ), 0 );
+
+}
+
+/**
+ * The current streak, the streak lost at the last break, and restores (Fragment of Time /
+ * Hourglass of Eternity). Same work-day rule as computeProjectStreak. Pure, unit-tested.
+ */
+export function analyzeStreak( { completionDayKeys, todayKey, workDays, earliestDayKey, maxLookbackDays = 400, restores = [] }: StreakChainInput ): StreakStatus {
+
+    const done = new Set( completionDayKeys );
+
+    const current = walkChain( done, todayKey, todayKey, workDays, earliestDayKey, maxLookbackDays );
+    const bonus = bonusFor( restores, current.anchorKey, current.breakKey );
+
+    let lost = 0;
+    if( current.anchorKey ) {
+        const previous = walkChain( done, current.anchorKey, todayKey, workDays, earliestDayKey, maxLookbackDays );
+        lost = previous.length + bonusFor( restores, previous.anchorKey, previous.breakKey );
+    }
+
+    return {
+        current: current.length,
+        bonus,
+        effective: current.length + bonus,
+        breakKey: current.breakKey,
+        anchorKey: current.anchorKey,
+        lost,
+        restored: bonus > 0,
+    };
+
+}

@@ -45,7 +45,7 @@ describe( "calculateTaskReward: factors", () => {
 
     it( "reports each factor and the unrounded XP", () => {
         const res = calculateTaskReward( { ...base, actualTime: 5, projectStreak: 7, taskStreak: 3, aiScore: 100, growthStage: 5 } );
-        expect( res.formulaVersion ).toBe( "1.0" );
+        expect( res.formulaVersion ).toBe( "1.1" );
         expect( res.factors.timeFactor ).toBeCloseTo( 1.6 );
         expect( res.factors.projectStreakFactor ).toBeCloseTo( 1.1 );
         expect( res.factors.taskStreakFactor ).toBeCloseTo( 1.05 );
@@ -61,6 +61,15 @@ describe( "calculateTaskReward: factors", () => {
     it( "aiScore 0 and null both give an AI factor of 1", () => {
         expect( calculateTaskReward( { ...base, aiScore: 0 } ).factors.aiFactor ).toBe( 1 );
         expect( calculateTaskReward( { ...base, aiScore: null } ).factors.aiFactor ).toBe( 1 );
+    });
+
+    it( "applies enhancement task XP boosts (formula 1.1)", () => {
+        const plain = calculateTaskReward( base );
+        expect( plain.factors.effectFactor ).toBe( 1 );
+        const boosted = calculateTaskReward( { ...base, effectBonus: 0.35 } );
+        expect( boosted.factors.effectFactor ).toBeCloseTo( 1.35 );
+        expect( boosted.rawXp ).toBeCloseTo( plain.rawXp * 1.35 );
+        expect( () => calculateTaskReward( { ...base, effectBonus: -0.1 } ) ).toThrow( RewardInputError );
     });
 
     it( "uses a custom config", () => {

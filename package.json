@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval:tree": "vitest run --config vitest.eval.config.ts eval-tree-agent",
-    "eval:journey": "vitest run --config vitest.eval.config.ts eval-journey"
+    "eval:journey": "vitest run --config vitest.eval.config.ts eval-journey",
+    "items:icons": "node --experimental-strip-types --no-warnings scripts/items/render-icons.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.65",

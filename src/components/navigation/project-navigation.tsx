@@ -10,6 +10,8 @@ import { treeRequiresSaveActionAtom } from "@/atoms/tree_requires_save_action_at
 import { memoUnsavedAtom } from "@/atoms/material_atoms";
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { useAtomValue } from "jotai/react";
+import { inventoryVersionAtom } from "@/atoms/inventory_atoms";
+import { getUnclaimedCount } from "@/lib/inventory/actions";
 
 type Props = {
 
@@ -75,6 +77,16 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
     }, [projectId, pathname])
 
+    // unclaimed rewards in the mailbox (red dot on the character item)
+    const inventoryVersion = useAtomValue( inventoryVersionAtom );
+    const [ unclaimed, setUnclaimed ] = useState( 0 );
+
+    useEffect( () => {
+
+        getUnclaimedCount( projectId ).then( setUnclaimed ).catch( () => setUnclaimed( 0 ) );
+
+    }, [projectId, pathname, inventoryVersion])
+
     // Check Tree Unsaved
     const unsavedChanges = useAtomValue( treeRequiresSaveActionAtom );
 
@@ -98,6 +110,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
                         const Icon = item.icon;
                         const isActive = pathname === item.href;
                         const isOnAirPage = item.href === `/project/${projectId}/onair`
+                        const isCharacterPage = item.href === `/project/${projectId}/character`
 
                         return (
 
@@ -127,12 +140,18 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
                                             ) ) }
 
+                                            { isCharacterPage && unclaimed > 0 && (
+
+                                                <div className="absolute -top-0.5 -right-0.5 rounded-full w-2 aspect-square bg-red-600" aria-label={`未受け取りの報酬 ${unclaimed}件`}></div>
+
+                                            ) }
+
                                         </div>
 
                                     }/>
 
                                     <TooltipContent side="right" sideOffset={10}>
-                                        <p>{item.label}</p>
+                                        <p>{item.label}{ isCharacterPage && unclaimed > 0 ? `（未受け取りの報酬 ${unclaimed}）` : "" }</p>
                                     </TooltipContent>
 
                                 </Tooltip>

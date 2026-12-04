@@ -150,3 +150,35 @@ export function planXpGain( prevTotalXp: number, gained: number, curve: LevelCur
     return { before, after, segments, levelsGained: after.level - before.level };
 
 }
+
+// ---- Rive stages and thumbnails (MVP 7.5 character remake) -------------------------------------
+
+/** Default levels at which the Rive stages start (stage1.riv ... stage5.riv). */
+export const DEFAULT_RIVE_STAGE_LEVELS = [ 1, 5, 10, 25, 45 ] as const;
+
+export interface RiveStage {
+    /** 1-based stage number = Rive file `stage<N>.riv`. */
+    stage: number;
+    /** Highest stage number. */
+    maxStage: number;
+}
+
+/** Rive stage of a level (the stage files are independent of the XP curve's growth_step keys). */
+export function getRiveStage( level: number, stageLevels: readonly number[] | null | undefined ): RiveStage {
+
+    const levels = ( stageLevels?.length ? [ ...stageLevels ] : [ ...DEFAULT_RIVE_STAGE_LEVELS ] )
+        .filter( n => Number.isFinite( n ) ).sort( ( a, b ) => a - b );
+
+    let stage = 1;
+    levels.forEach( ( lv, i ) => { if( level >= lv ) stage = i + 1; } );
+
+    return { stage, maxStage: Math.max( 1, levels.length ) };
+
+}
+
+/** Rive file of a character at a stage. */
+export const riveFileOf = ( model: string | null | undefined, stage: number ) => `/character/rive/${model || "one"}/stage${stage}.riv`;
+
+/** Thumbnail URL of a character. */
+export const characterThumbnail = ( c: { thumbnail?: string | null; rive_model?: string | null } | null | undefined ) =>
+    `/character/thumbnail/${c?.thumbnail || `${c?.rive_model || "one"}.png`}`;

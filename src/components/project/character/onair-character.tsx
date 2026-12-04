@@ -11,17 +11,15 @@ const OnAirCharacter = ( { project }: { project: Project } ) => {
 
         if( !riveCharacterRef.current ) return;
 
-        if( Math.round( Math.random() ) === 1 )
-            riveCharacterRef.current.fireSuccess();
-        else
-            riveCharacterRef.current.fireFail();
+        // a little cheer while working, then back to the working loop
+        riveCharacterRef.current.react( Math.random() < 0.5 ? "encouraged" : "flexing" );
 
     }
 
     return (
         <div>
-            <RiveCharacter ref={riveCharacterRef} character_id={project.characters?.id ?? 1} className="h-full"
-                onMouseDown={onMouseDown} growth_step={project.characters?.growth_step}/>
+            <RiveCharacter ref={riveCharacterRef} character={project.characters} level={Number( project.character_level ) || 1} className="h-full"
+                onMouseDown={onMouseDown} onRiveReady={() => riveCharacterRef.current?.setHandsUp( true )}/>
         </div>
     )
 }

@@ -4,6 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Carousel, CarouselApi, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Image from "next/image";
 import { useEffect, useImperativeHandle, useState } from "react";
+import { characterThumbnail } from "@/lib/character/level";
+import { FOOD_BY_KEY, itemImage } from "@/lib/inventory/catalog";
 
 export interface CharacterPickCarouselHandle {
 
@@ -52,7 +54,7 @@ const CharacterPickCarousel = ( { ref, characters }: CharacterPickCarouselProps 
                             <Card className="py-0">
                                 <CardContent className={`flex aspect-square items-end justify-end p-6 relative`}>
                                     <Image
-                                        src={`/character/thumbnail/${encodeURIComponent(char.name)}.png`}
+                                        src={characterThumbnail( char )}
                                         alt={char.name}
                                         fill
                                         priority
@@ -67,6 +69,8 @@ const CharacterPickCarousel = ( { ref, characters }: CharacterPickCarouselProps 
 
                                         <h3 className="text-4xl font-bold flex items-end gap-3"> <p className="text-xl font-normal"> {char.group} </p> {char.name} </h3>
                                         <p className="text-xl font-light"> {char.description} </p>
+                                        <FoodPreferenceRow label="好物" keys={char.preferred_foods}/>
+                                        <FoodPreferenceRow label="苦手" keys={char.disliked_foods}/>
 
                                     </section>
                                 </CardContent>
@@ -79,6 +83,24 @@ const CharacterPickCarousel = ( { ref, characters }: CharacterPickCarouselProps 
             <CarouselNext className="-right-3"/>
         </Carousel>
     )
+}
+
+function FoodPreferenceRow( { label, keys }: { label: string; keys: string[] | null | undefined } ) {
+
+    if( !keys?.length ) return null;
+
+    return (
+        <div className="flex items-center gap-2 text-sm">
+            <span className="font-medium">{label}</span>
+            { keys.map( key => (
+                <span key={key} className="flex items-center gap-1 rounded-full bg-white/80 border px-2 py-0.5">
+                    <Image src={itemImage( "food", key )} alt="" width={20} height={20}/>
+                    { FOOD_BY_KEY.get( key )?.name ?? key }
+                </span>
+            ) ) }
+        </div>
+    )
+
 }
 
 export default CharacterPickCarousel

@@ -16,6 +16,8 @@ export interface RewardInput {
     growthStage: number;
     /** Highest growth stage (positive). */
     maxStage: number;
+    /** Task XP boosts from enhancements (Crystal of Momentum +0.10, ...). Sum of bonuses, default 0. */
+    effectBonus?: number;
 }
 
 export interface RewardFactors {
@@ -24,6 +26,8 @@ export interface RewardFactors {
     taskStreakFactor: number;
     aiFactor: number;
     characterFactor: number;
+    /** 1 + effectBonus (formula 1.1; absent on 1.0 snapshots). */
+    effectFactor?: number;
 }
 
 export interface RewardResult {
@@ -43,6 +47,7 @@ export function validateRewardInput( input: RewardInput ) {
     for( const [ name, value ] of Object.entries( input ) ) {
 
         if( name === "aiScore" && value === null ) continue;
+        if( name === "effectBonus" && value === undefined ) continue;
 
         if( typeof value !== "number" || !Number.isFinite( value ) )
             throw new RewardInputError( `${name} must be a finite number` );
@@ -54,13 +59,18 @@ export function validateRewardInput( input: RewardInput ) {
 
     if( input.maxStage <= 0 ) throw new RewardInputError( "maxStage must be positive" );
 
+    if( ( input.effectBonus ?? 0 ) < 0 ) throw new RewardInputError( "effectBonus must not be negative" );
+
     if( input.projectStreak < 0 || input.taskStreak < 0 ||
         !Number.isInteger( input.projectStreak ) || !Number.isInteger( input.taskStreak ) )
         throw new RewardInputError( "Streak counts must be nonnegative integers" );
 
 }
 
-/** Grinote Reward Engine v1.0 task XP formula. Rounds once, at the very end. */
+/**
+ * Grinote Reward Engine task XP formula (1.1 = 1.0 × enhancement effect factor). Rounds once, at
+ * the very end.
+ */
 export function calculateTaskReward( input: RewardInput, config: RewardConfig = REWARD_CONFIG ): RewardResult {
 
     validateRewardInput( input );
@@ -83,13 +93,15 @@ export function calculateTaskReward( input: RewardInput, config: RewardConfig = 
     const characterFactor = 1 + c.growthStageMaxBonus *
         clamp( input.growthStage, 0, input.maxStage ) / input.maxStage;
 
-    const rawXp = c.baseXp * timeFactor * projectStreakFactor * taskStreakFactor * aiFactor * characterFactor;
+    const effectFactor = 1 + ( input.effectBonus ?? 0 );
+
+    const rawXp = c.baseXp * timeFactor * projectStreakFactor * taskStreakFactor * aiFactor * characterFactor * effectFactor;
 
     return {
         formulaVersion: REWARD_FORMULA_VERSION,
         rawXp,
         awardedXp: Math.max( 0, Math.round( rawXp ) ),
-        factors: { timeFactor, projectStreakFactor, taskStreakFactor, aiFactor, characterFactor },
+        factors: { timeFactor, projectStreakFactor, taskStreakFactor, aiFactor, characterFactor, effectFactor },
     };
 
 }

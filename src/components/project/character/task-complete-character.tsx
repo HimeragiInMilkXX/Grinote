@@ -1,7 +1,8 @@
 "use client";
 
 import RiveCharacter, { RiveCharacterHandle } from "@/components/rive/rive-character";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getLevelState, buildLevelCurve } from "@/lib/character/level";
 import CharacterXPBar, { CharacterXPBarHandle } from "./character-xp-bar";
 import { markRewardShown } from "@/app/project/[projectId]/task_complete/serverActions";
 import { OnAirRecord } from "@/types/records";
@@ -31,36 +32,53 @@ const TaskCompleteCharacter = ( { record, project, initTotalXp, xpGained }: Task
 
     const characterXPBarRef = useRef<CharacterXPBarHandle>(null);
 
+    const [ level, setLevel ] = useState( () => getLevelState( initTotalXp, buildLevelCurve( project.characters?.growth_step ) ).level );
+    const [ animating, setAnimating ] = useState( false );
+    const [ skipToken, setSkipToken ] = useState( 0 );
+
     useEffect( () => {
 
         completeTutorialStep( 3 )
 
     }, [])
 
-    const onRiveReady = useCallback( () => {
-
-        riveCharacterRef.current?.fireSuccess();
-
-    }, [])
-
+    // The XP gain starts once the character file is loaded (so a stage change can play its
+    // evolution), or after a short wait if it doesn't load.
     const played = useRef<boolean>(false);
 
-    useEffect( () => {
+    const playReward = useCallback( () => {
 
         if( played.current ) return;
         played.current = true;
 
         if( xpGained > 0 ) characterXPBarRef.current?.playXpGain( xpGained );
 
+    }, [])
+
+    const onRiveReady = useCallback( () => {
+
+        riveCharacterRef.current?.fireSuccess();
+        playReward();
+
+    }, [])
+
+    useEffect( () => {
+
+        const fallback = setTimeout( playReward, 2000 );
+
         if( !record.reward_redeemed ) markRewardShown( record.id, project.id ).catch( () => {} );
+
+        return () => clearTimeout( fallback );
 
     }, [])
 
     return (
         <div>
-            <RiveCharacter growth_step={project.characters?.growth_step} ref={riveCharacterRef} character_id={project.characters?.id ?? 1} className="h-full" onRiveReady={onRiveReady}/>
+            <RiveCharacter character={project.characters} level={level} animating={animating} skipToken={skipToken}
+                ref={riveCharacterRef} className="h-full" onRiveReady={onRiveReady}/>
             <CharacterXPBar ref={characterXPBarRef} initTotalXp={initTotalXp} growth_step={project.characters!.growth_step}
-                onLevelUp={() => riveCharacterRef.current?.fireSuccess()}/>
+                onLevelUp={() => riveCharacterRef.current?.fireSuccess()}
+                onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}/>
         </div>
     )
 }

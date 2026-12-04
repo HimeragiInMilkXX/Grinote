@@ -23,10 +23,14 @@ export interface TaskRewardBreakdown {
         /** Growth stage before this reward. */
         growthStage: number;
         maxStage: number;
+        /** Enhancement task XP boosts used by this task (formula 1.1). */
+        effects?: { key: string; bonus: number; remainingAfter: number }[];
     };
     factors: RewardResult[ "factors" ];
     rawXp: number;
     awardedXp: number;
+    /** XP from loot conversions (duplicate recipes), added on top of awardedXp (records.loot). */
+    bonusXp?: number;
     /** Character XP / level right before and after this reward. */
     before: { totalXp: number; level: number };
     after: { totalXp: number; level: number };
@@ -42,6 +46,7 @@ export function buildRewardBreakdown( args: {
     after: { totalXp: number; level: number };
     now?: Date;
     config?: RewardConfig;
+    bonusXp?: number;
 } ): TaskRewardBreakdown {
 
     return {
@@ -51,6 +56,7 @@ export function buildRewardBreakdown( args: {
         factors: args.result.factors,
         rawXp: args.result.rawXp,
         awardedXp: args.result.awardedXp,
+        bonusXp: args.bonusXp ?? 0,
         before: args.before,
         after: args.after,
         levelXpScale: LEVEL_XP_REQUIREMENT_SCALE,

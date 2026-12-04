@@ -39,7 +39,7 @@ export const REWARD_CONFIG = {
 export type RewardConfig = { readonly [ K in keyof typeof REWARD_CONFIG ]: number };
 
 /** Stored with every awarded reward (`records.formula_version`). */
-export const REWARD_FORMULA_VERSION = "1.0";
+export const REWARD_FORMULA_VERSION = "1.1";
 
 /** Time zone that decides what "today" is for streaks. */
 export const REWARD_DAY_TIMEZONE = "Asia/Tokyo";
@@ -55,5 +55,4 @@ export const PROJECT_STREAK_LOOKBACK_DAYS = 400;
  */
 export const LEVEL_XP_REQUIREMENT_SCALE = 5;
 
-/** Resources (resource_id -> quantity) given for every completed task. */
-export const TASK_COMPLETION_RESOURCES: Readonly<Record<string, number>> = { 1: 1, 2: 1, 3: 1 };
+// Items given for completed tasks: see src/lib/inventory (loot.ts, config.ts).

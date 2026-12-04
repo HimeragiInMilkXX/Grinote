@@ -9,7 +9,9 @@ import { getProject } from '@/lib/projects';
 import { loadNextActionSummary } from '@/lib/next-action/data';
 import { OnAirRecord } from '@/types/records';
 import ProjectDashboardCharacter from '@/components/project/character/project-dashboard-character';
-import { createClient } from '@/utils/supabase/server';
+import { createClient, requireUser } from '@/utils/supabase/server';
+import ProjectDashboardStreaks from '@/components/project/dashboard/project-dashboard-streaks';
+import { loadInventorySummary } from '@/lib/inventory/data';
 import { getActiveTask, getPendingReport } from '../onair/serverActions';
 
 /** How many later days with unfinished entries the dashboard card lists. */
@@ -30,13 +32,16 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
     const project: Project = await getProject( projectId );
 
     const supabase = await createClient();
+    const user = await requireUser( supabase );
 
-    const [ activeTask, pendingReport, nextAction, schedule ]: [ OnAirRecord | null, { id: number } | null, Awaited<ReturnType<typeof loadNextActionSummary>>, ScheduleView | null ] = await Promise.all( [
+    const [ activeTask, pendingReport, nextAction, schedule, inventory ]: [ OnAirRecord | null, { id: number } | null, Awaited<ReturnType<typeof loadNextActionSummary>>, ScheduleView | null, Awaited<ReturnType<typeof loadInventorySummary>> ] = await Promise.all( [
         getActiveTask( projectId ),
         getPendingReport( projectId ),
         loadNextActionSummary( supabase, projectId ),
         // the dashboard still works when the schedule can't be read (e.g. migration not applied)
         loadScheduleView( supabase, projectId ).catch( e => { console.error( "[schedule] dashboard", e instanceof Error ? e.message : e ); return null; } ),
+        // never throws (null when the inventory can't be read)
+        loadInventorySummary( supabase, projectId, user.id ),
     ] );
 
     return (
@@ -61,6 +66,7 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                         hasActiveTask={!!activeTask}
                         hasPendingReport={!!pendingReport}/>
                 ) }
+                { inventory && <ProjectDashboardStreaks projectId={projectId} streak={inventory.streak} dailyStreak={inventory.dailyStreak} unclaimed={inventory.unclaimed}/> }
                 <ProjectDashboardProgressPanel project={project} scheduleCounts={ schedule ? dayCountsOf( schedule ) : {} }/>
                 <ProjectDashboardJourneyLink projectId={projectId} pendingReportId={pendingReport?.id ?? null}/>
             </div>

@@ -2,12 +2,15 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildLevelCurve, getGrowthStage, getLevelState, planXpGain } from "@/lib/character/level";
-import { normalizeWorkDays } from "@/lib/projects/work-days";
-import { getAiReviewScore } from "./ai-review";
+import { asJourneyAnalysis } from "@/lib/journey/analysis";
+import { consumeTaskEffects } from "@/lib/inventory/effects";
+import { buildTaskLoot } from "@/lib/inventory/loot";
+import { loadInventory, loadStreakStatus } from "@/lib/inventory/server";
+import { journalToAiReview } from "./ai-review";
 import { buildRewardBreakdown, intervalToMinutes, msToMinutes } from "./breakdown";
-import { PROJECT_STREAK_LOOKBACK_DAYS, REWARD_DAY_TIMEZONE, TASK_COMPLETION_RESOURCES } from "./config";
+import { REWARD_DAY_TIMEZONE } from "./config";
 import { calculateTaskReward } from "./engine";
-import { addDaysToKey, computeProjectStreak, computeTaskStreak, dateKeyInZone, startOfDayKey } from "./streaks";
+import { computeTaskStreak, dateKeyInZone, startOfDayKey } from "./streaks";
 
 const MAX_ATTEMPTS = 3;
 
@@ -19,11 +22,11 @@ export interface AwardTaskResult {
 
 /**
  * Completes a record whose report was reviewed ('reviewing', journal analysed or failed) and awards
- * its XP in one DB transaction (`complete_task_with_reward`, which also confirms the journal).
- * Safe to retry: a record that is already completed awards nothing.
+ * its XP and loot in one DB transaction (`complete_task_with_reward`, which also confirms the
+ * journal and writes the inventory). Safe to retry: a record that is already completed awards nothing.
  * Every input is read from the DB (tracked duration saved by finishTask, node estimate, AI score,
- * project XP/streak data). Streak days use the moment 完成 was pressed (`ended_at`), not the
- * moment the report was confirmed.
+ * project XP/streak data, inventory). Streak days use the moment 完成 was pressed (`ended_at`),
+ * not the moment the report was confirmed.
  */
 export async function awardTaskCompletion( supabase: SupabaseClient, args: { recordId: number; projectId: string; userId: string } ): Promise<AwardTaskResult> {
 
@@ -45,13 +48,22 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
 
     const node = record.nodes as unknown as { time_limit: string | null } | null;
 
-    // the estimate snapshot taken at 完成 (a tree edit while the report is pending can't change the reward)
-    const { data: journal, error: journalError } = await supabase.from( "task_journals" ).select( "estimated_minutes" ).eq( "record_id", recordId ).maybeSingle();
+    // the estimate snapshot taken at 完成 + the AI review (score and rubric)
+    const { data: journal, error: journalError } = await supabase
+        .from( "task_journals" )
+        .select( "estimated_minutes, analysis_status, ai_score, analysis, model" )
+        .eq( "record_id", recordId ).eq( "project_id", projectId )
+        .maybeSingle();
     if( journalError ) throw new Error( journalError.message );
+
     const snapshotMinutes = journal?.estimated_minutes != null ? Number( journal.estimated_minutes ) : NaN;
     const estimatedMinutes = Number.isFinite( snapshotMinutes ) && snapshotMinutes >= 0 ? snapshotMinutes : intervalToMinutes( node?.time_limit );
 
-    // -- streak inputs (they don't depend on XP, so they're read once) --
+    const aiReview = journalToAiReview( journal ? { analysis_status: journal.analysis_status, ai_score: journal.ai_score, analysis: journal.analysis, model: journal.model } : null );
+    const analysis = aiReview.source === "ai" ? asJourneyAnalysis( journal?.analysis ) : null;
+    const rubric = analysis ? { attempt: analysis.rubric.attempt.score, seriousness: analysis.rubric.seriousness.score } : null;
+
+    // -- task streak (doesn't depend on XP, so it's read once) --
     const now = new Date();
     const endedAt = record.ended_at ? new Date( record.ended_at ) : null;
     const dayRef = endedAt && Number.isFinite( endedAt.getTime() ) && endedAt <= now ? endedAt : now;
@@ -73,44 +85,23 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
             .map( r => ( { status: r.status as "completed" | "abandoned", at: r.completed_at ?? r.updated_at } ) )
     );
 
-    const aiReview = await getAiReviewScore( { supabase, projectId, recordId } );
-
     for( let attempt = 1; ; attempt++ ) {
 
-        const { data: project, error: projectError } = await supabase
-            .from( "projects" )
-            .select( "character_xp, created_at, work_days, characters ( growth_step )" )
-            .eq( "id", projectId ).eq( "user_id", userId )
-            .single();
+        const { project, state: loadedState, version } = await loadInventory( supabase, projectId, userId, now );
 
-        if( projectError ) throw new Error( projectError.message );
-
-        const createdKey = dateKeyInZone( new Date( project.created_at ), REWARD_DAY_TIMEZONE );
-        const lookbackKey = addDaysToKey( todayKey, -PROJECT_STREAK_LOOKBACK_DAYS );
-        const earliestDayKey = createdKey > lookbackKey ? createdKey : lookbackKey;
-
-        const { data: doneRows, error: doneError } = await supabase
-            .from( "records" )
-            .select( "completed_at" )
-            .eq( "project_id", projectId ).eq( "status", "completed" )
-            .gte( "completed_at", startOfDayKey( earliestDayKey, REWARD_DAY_TIMEZONE ).toISOString() );
-
-        if( doneError ) throw new Error( doneError.message );
-
-        const projectStreak = computeProjectStreak( {
-            completionDayKeys: ( doneRows ?? [] ).filter( r => r.completed_at ).map( r => dateKeyInZone( new Date( r.completed_at ), REWARD_DAY_TIMEZONE ) ),
-            todayKey,
-            workDays: normalizeWorkDays( project.work_days ),
-            earliestDayKey,
-            maxLookbackDays: PROJECT_STREAK_LOOKBACK_DAYS,
-        } );
+        // project streak with restores, before and after this task's day counts
+        const streakBefore = await loadStreakStatus( supabase, project, loadedState, { todayKey, excludeRecordId: recordId } );
+        const streakAfter = await loadStreakStatus( supabase, project, loadedState, { todayKey, excludeRecordId: recordId, extraDayKeys: [ todayKey ] } );
+        const projectStreak = streakAfter.effective;
 
         // -- growth stage BEFORE this reward (spec rule 2) --
-        const growthStep = ( project.characters as unknown as { growth_step: Record<string, number> } | null )?.growth_step;
-        const curve = buildLevelCurve( growthStep );
-        const prevXp = Number( project.character_xp ) || 0;
+        const curve = buildLevelCurve( project.growth_step );
+        const prevXp = project.character_xp;
         const before = getLevelState( prevXp, curve );
-        const stage = getGrowthStage( before.level, growthStep );
+        const stage = getGrowthStage( before.level, project.growth_step );
+
+        // enhancement task XP boosts (Crystal of Momentum, Shard of Ascension)
+        const effects = consumeTaskEffects( loadedState );
 
         const inputs = {
             estimatedMinutes,
@@ -120,6 +111,7 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
             ai: aiReview,
             growthStage: stage.stage,
             maxStage: stage.maxStage,
+            effects: effects.used,
         };
 
         const result = calculateTaskReward( {
@@ -130,12 +122,27 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
             aiScore: aiReview.score,
             growthStage: stage.stage,
             maxStage: stage.maxStage,
+            effectBonus: effects.factor - 1,
         } );
 
-        const plan = planXpGain( prevXp, result.awardedXp, curve );
+        const { state, loot } = buildTaskLoot( {
+            state: effects.state,
+            prefs: project.prefs,
+            factors: result.factors,
+            rubric,
+            streakBefore: streakBefore.effective,
+            streakAfter: streakAfter.effective,
+            dailyStreak: taskStreak + 1,
+            effects: effects.used,
+            rng: Math.random,
+        } );
+
+        const totalXp = result.awardedXp + loot.bonusXp;
+        const plan = planXpGain( prevXp, totalXp, curve );
 
         const breakdown = buildRewardBreakdown( {
             inputs, result, now,
+            bonusXp: loot.bonusXp,
             before: { totalXp: plan.before.totalXp, level: plan.before.level },
             after: { totalXp: plan.after.totalXp, level: plan.after.level },
         } );
@@ -143,66 +150,29 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
         const { data: rpc, error: rpcError } = await supabase.rpc( "complete_task_with_reward", {
             p_record_id: recordId,
             p_duration: durationMs,
-            p_xp: result.awardedXp,
+            p_xp: totalXp,
             p_breakdown: breakdown,
             p_formula_version: result.formulaVersion,
-            p_resources: TASK_COMPLETION_RESOURCES,
+            p_loot: loot,
             p_expected_xp: prevXp,
             p_new_level: plan.after.level,
             p_new_streak: projectStreak,
+            p_inventory_state: state,
+            p_expected_inventory_version: version,
+            p_events: [ { kind: "loot", payload: { grants: loot.grants, mailbox: loot.mailbox.length, timeBonus: loot.timeBonus, effects: loot.effects }, xp: loot.bonusXp } ],
+            p_mailbox: loot.mailbox,
         } );
 
         if( rpcError ) {
-            // XP changed between read and write (e.g. feeding in another tab): recompute
-            if( rpcError.message.includes( "xp_conflict" ) && attempt < MAX_ATTEMPTS ) continue;
+            // XP or inventory changed between read and write (e.g. feeding in another tab): recompute
+            const conflict = rpcError.message.includes( "xp_conflict" ) || rpcError.message.includes( "inventory_conflict" );
+            if( conflict && attempt < MAX_ATTEMPTS ) continue;
             throw new Error( rpcError.message );
         }
 
         const out = rpc as { record_id: number; already_completed: boolean; xp_change: number | null };
 
         return { recordId: out.record_id, alreadyCompleted: out.already_completed, xp: out.xp_change ?? 0 };
-
-    }
-
-}
-
-/**
- * Adds XP outside task completion (feeding resources). The level is derived on the server
- * from the stored XP; returns the new totals.
- */
-export async function addProjectXp( supabase: SupabaseClient, args: { projectId: string; userId: string; xp: number } ) {
-
-    const xp = Math.round( args.xp );
-    if( !Number.isFinite( xp ) || xp < 0 ) throw new Error( "XP must be a nonnegative number" );
-
-    for( let attempt = 1; ; attempt++ ) {
-
-        const { data: project, error } = await supabase
-            .from( "projects" )
-            .select( "character_xp, characters ( growth_step )" )
-            .eq( "id", args.projectId ).eq( "user_id", args.userId )
-            .single();
-
-        if( error ) throw new Error( error.message );
-
-        const growthStep = ( project.characters as unknown as { growth_step: Record<string, number> } | null )?.growth_step;
-        const curve = buildLevelCurve( growthStep );
-        const prevXp = Number( project.character_xp ) || 0;
-        const plan = planXpGain( prevXp, xp, curve );
-
-        const { error: rpcError } = await supabase.rpc( "add_character_xp", {
-            p_project_id: args.projectId,
-            p_xp: xp,
-            p_expected_xp: prevXp,
-            p_new_level: plan.after.level,
-        } );
-
-        if( rpcError ) {
-            if( rpcError.message.includes( "xp_conflict" ) && attempt < MAX_ATTEMPTS ) continue;
-            throw new Error( rpcError.message );
-        }
-
-        return { totalXp: plan.after.totalXp, level: plan.after.level };
 
     }
 

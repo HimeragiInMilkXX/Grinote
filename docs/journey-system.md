@@ -16,7 +16,7 @@ on-air 完成 ──► finishTask ──► records.status = 'reviewing'   (tim
                                   │        └─ failure   → journal 'failed' (再試行 or AIなしで受け取る)
                                   ▼
    確認して経験値を受け取る ─► confirmReport ─► awardTaskCompletion ─► RPC complete_task_with_reward
-                                  │   (record 'completed', XP/level/streak/resources, journal 'confirmed', in one transaction)
+                                  │   (record 'completed', XP/level/streak, inventory + loot, journal 'confirmed', in one transaction)
                                   ▼
                            task_complete page (XP animation)  ─►  journey timeline
 ```
@@ -165,3 +165,7 @@ Every record from 4.5 on has `records.timer` (the `TimerState` from `src/lib/tim
 - The analysis prompt also gets a one-line work pattern (`describeWorkPattern`, `src/lib/timer/pattern.ts`): timers, sessions, breaks, pauses. Pause reasons are never sent to the model. The system prompt says breaks and pauses are normal and never low effort.
 - `list_journey` / `read_journey_entry` return a `work` object (timers, sessions, breaks, break/pause minutes, resets) and totals `focus_minutes`, `focus_sessions`, `break_minutes`.
 - 作業に戻る re-opens the closed timer as a pause starting now (`reopen`), so report-writing time is never counted.
+
+## Loot on the journey (MVP 7.5)
+
+Each entry also shows the items the task gave (`records.loot`, `TaskLootCard`, selected in `JOURNEY_ENTRY_SELECT`), and the entry XP is the total (`awardedXp + bonusXp`). The stats card shows the time bonus accumulator, and 現在の連続 is the effective streak (with restores). See `docs/inventory-system.md`.

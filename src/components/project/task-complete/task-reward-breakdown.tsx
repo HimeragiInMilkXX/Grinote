@@ -2,6 +2,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import type { TaskRewardBreakdown } from "@/lib/rewards/breakdown";
 import { VERIFICATION_LABELS } from "@/lib/journey/journal";
+import { ENHANCEMENTS, ENHANCEMENT_BY_KEY } from "@/lib/inventory/catalog";
+
+/** Largest effect bonus (every task XP effect active at once). */
+const MAX_EFFECT_BONUS = ENHANCEMENTS.reduce( ( s, e ) => s + ( e.effect.kind === "task_xp_boost" ? e.effect.bonus : 0 ), 0 );
 
 type Row = {
     key: string;
@@ -42,7 +46,7 @@ function buildRows( b: TaskRewardBreakdown ): Row[] {
     const hasTime = i.estimatedMinutes > 0 && i.actualMinutes > 0;
     const ratio = hasTime ? i.estimatedMinutes / i.actualMinutes : 0;
 
-    return [
+    const rows: Row[] = [
         {
             key: "time",
             label: "時間ボーナス",
@@ -91,6 +95,23 @@ function buildRows( b: TaskRewardBreakdown ): Row[] {
         },
     ];
 
+    // formula 1.1: enhancement effects (only shown when one was active)
+    if( f.effectFactor !== undefined && f.effectFactor !== 1 ) {
+        const used = i.effects ?? [];
+        rows.push( {
+            key: "effect",
+            label: "強化アイテムの効果",
+            detail: used.length
+                ? used.map( e => `${ ENHANCEMENT_BY_KEY.get( e.key )?.name ?? e.key } +${ pct( e.bonus ) }（残り${ e.remainingAfter }タスク）` ).join( "、" )
+                : "強化アイテムの効果",
+            factor: f.effectFactor,
+            fill: MAX_EFFECT_BONUS > 0 ? Math.min( 1, ( f.effectFactor - 1 ) / MAX_EFFECT_BONUS ) : 0,
+            maxBonus: MAX_EFFECT_BONUS,
+        } );
+    }
+
+    return rows;
+
 }
 
 /** Shows how a task's XP was calculated, from the snapshot stored at completion. */
@@ -107,7 +128,7 @@ const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdow
             <CardHeader>
                 <CardTitle className="flex items-baseline justify-between gap-3">
                     <span>獲得XPの内訳</span>
-                    <span className="text-2xl font-bold tabular-nums text-green-600">+{ breakdown.awardedXp } XP</span>
+                    <span className="text-2xl font-bold tabular-nums text-green-600">+{ breakdown.awardedXp + ( breakdown.bonusXp ?? 0 ) } XP</span>
                 </CardTitle>
                 <CardDescription>
                     基本XPに各ボーナスの倍率を掛けて、最後に一度だけ四捨五入します。
@@ -150,6 +171,13 @@ const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdow
                 <div className="mt-1 rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed break-words">
                     { base } × { rows.map( r => x2( r.factor ) ).join( " × " ) } = { breakdown.rawXp.toFixed( 2 ) } → <span className="font-bold">{ breakdown.awardedXp } XP</span>
                 </div>
+
+                { ( breakdown.bonusXp ?? 0 ) > 0 && (
+                    <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium">重複レシピのボーナス（報酬アイテムの変換）</span>
+                        <span className="tabular-nums font-semibold text-green-600">+{ breakdown.bonusXp } XP</span>
+                    </div>
+                )}
 
                 <p className="text-[11px] text-muted-foreground">計算式 v{ breakdown.formulaVersion }</p>
 

@@ -10,6 +10,8 @@ import { normalizeWorkDays } from "@/lib/projects/work-days";
 import { createActionClient } from "@/utils/supabase/actions";
 import { createClient, requireUser } from "@/utils/supabase/server";
 import { errorMessage } from "@/utils/utils";
+import { loadInventorySummary } from "@/lib/inventory/data";
+import { INVENTORY_CONFIG } from "@/lib/inventory/config";
 
 /** A journey entry with its uploaded files (signed URLs for display). */
 export type JourneyEntryView = JourneyEntry & { evidence: EvidenceView[] };
@@ -19,6 +21,8 @@ export interface JourneyData {
     entries: JourneyEntryView[];
     /** record id of a finished task whose report is still pending */
     pendingReportId: number | null;
+    /** time bonus accumulator: each `per` gives a recipe/discovery choice (null when the inventory can't be read) */
+    timeBonus: { value: number; per: number } | null;
 }
 
 export const getJourney = async ( projectId: string ): Promise<JourneyData> => {
@@ -28,9 +32,12 @@ export const getJourney = async ( projectId: string ): Promise<JourneyData> => {
 
     const supabase = await createClient();
 
-    const [ entries, pending ] = await Promise.all( [
+    const user = await requireUser( supabase );
+
+    const [ entries, pending, inventory ] = await Promise.all( [
         loadJourneyEntries( supabase, projectId ),
         supabase.from( "records" ).select( "id" ).eq( "project_id", projectId ).eq( "status", "reviewing" ).limit( 1 ),
+        loadInventorySummary( supabase, projectId, user.id ),
     ] );
 
     if( pending.error ) throw new Error( pending.error.message );
@@ -39,8 +46,13 @@ export const getJourney = async ( projectId: string ): Promise<JourneyData> => {
     const signed = await withSignedUrls( supabase, entries.flatMap( e => e.journal?.evidence ?? [] ) );
     const byId = new Map( signed.map( v => [ v.id, v ] ) );
 
+    const stats = computeJourneyStats( entries, { created_at: new Date( project.created_at ).toISOString(), work_days: normalizeWorkDays( project.work_days ) } );
+    // the current streak includes streak restores (enhancements)
+    if( inventory ) stats.currentStreak = inventory.streak.effective;
+
     return {
-        stats: computeJourneyStats( entries, { created_at: new Date( project.created_at ).toISOString(), work_days: normalizeWorkDays( project.work_days ) } ),
+        stats,
+        timeBonus: inventory ? { value: inventory.state.timeBonus, per: INVENTORY_CONFIG.timeBonusPerChoice } : null,
         entries: entries.map( e => ( { ...e, evidence: ( e.journal?.evidence ?? [] ).map( item => byId.get( item.id ) ?? { ...item, url: null } ) } ) ),
         pendingReportId: pending.data?.[0]?.id ?? null,
     };

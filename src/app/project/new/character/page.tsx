@@ -5,7 +5,7 @@ const NewProjectCharacterDefPage = async () => {
 
     const supabase = await createClient();
 
-    const { data: characters, error } = await supabase.from( 'characters' ).select( "id, name, group, description" )
+    const { data: characters, error } = await supabase.from( 'characters' ).select( "id, name, group, description, preferred_foods, disliked_foods, rive_model, thumbnail" ).order( "id" )
 
     if( error ) throw error;
 

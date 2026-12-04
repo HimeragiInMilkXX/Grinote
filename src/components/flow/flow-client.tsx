@@ -37,6 +37,7 @@ import { scheduleTodayHighlightAtom, scheduleVersionAtom } from "@/atoms/schedul
 import { getScheduleView } from "@/lib/schedule/actions";
 import { todayHighlights } from "@/lib/schedule/days";
 import type { ScheduleHighlight } from "@/lib/schedule/types";
+import { ActiveEffectsBadges } from "@/components/inventory/active-effects-badges";
 
 const nodeTypes = {
     taskNode: TaskNode
@@ -921,6 +922,11 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
                         <Button onClick={() => setIsEditMode(true)}> まずは作ろう </Button>
                     </FlowNotice>
                 ) }
+
+                {/* Active enhancement effects (display only) */}
+                <Panel position="bottom-left" className="max-w-[60%]">
+                    <ActiveEffectsBadges projectId={project_id}/>
+                </Panel>
 
                 {/* Switching mode */}
                 { !hasActiveTask && (

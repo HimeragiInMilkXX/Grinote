@@ -13,6 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`, node env, `@/` alias via `vitest.config.ts`). No lint script. Use `npm run build` (or `npx tsc --noEmit`) to type-check.
 - `npm run eval:tree`: slow model eval (`scripts/eval-tree-agent.eval.ts`, `vitest.eval.config.ts`) that runs scripted tree-edit requests against local Ollama models with a fixture graph. `EVAL_MODELS=a,b` limits models, `EVAL_OUT=path.json` writes the report. Not part of `npm test`.
 - `npm run eval:journey`: same setup for the task report analysis (`scripts/eval-journey.eval.ts`: effort, failure-but-tried, streak farming, prompt injection, clarify cases).
+- `npm run items:icons`: renders the item PNGs in `public/items/` from `scripts/items/glyphs.mjs` (sharp, `node --experimental-strip-types`; `--keep-existing` renders only missing ones).
 - `.npmrc` sets `legacy-peer-deps=true` because `use-undoable` declares only React 17/18 peers. Keep it.
 
 Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY` (Google AI Studio key for Gemini; without it Gemini is hidden and GPT-OSS becomes the default), `AI_BASE_URL` (default `http://localhost:11434/v1`, Ollama), `AI_API_KEY`, `TAVILY_API_KEY` (web_search tool), optional `JOURNEY_AI_MODEL` (report analysis model, default `DEFAULT_MODEL`), optional `JOURNEY_EVIDENCE_MODEL` (Gemini model for report evidence).
@@ -32,7 +33,7 @@ Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PU
 - `actions.ts` `createActionClient()`: for Server Actions that write or change auth. It writes cookies.
 - `client.ts`: browser client. `middleware.ts`: used by `proxy.ts`.
 - Auth guards: `redirectIfNotAuthenticated(path)` / `redirectIfAuthenticated` in `src/utils/`, called from layouts.
-- Tables in use: `projects`, `nodes`, `materials`, `material_nodes`, `records` (with `timer` jsonb), `task_journals`, `next_actions`, `schedule_items`, `resources`, `project_resources`, `profile`, `characters`. RPCs: `reset_project_progress`, `complete_task_with_reward`, `add_character_xp`. Storage buckets: `materials_media` (public), `journey_evidence` (private). There's no full schema in the repo; changes since the project settings feature are kept as SQL files in `supabase/migrations/` (applied through the Supabase MCP or the SQL editor).
+- Tables in use: `projects`, `nodes`, `materials`, `material_nodes`, `records` (with `timer` jsonb), `task_journals`, `next_actions`, `schedule_items`, `project_inventory`, `inventory_events`, `reward_mailbox`, `profile`, `characters`. RPCs: `reset_project_progress`, `complete_task_with_reward`, `commit_inventory`. Storage buckets: `materials_media` (public), `journey_evidence` (private). There's no full schema in the repo; changes since the project settings feature are kept as SQL files in `supabase/migrations/` (applied through the Supabase MCP or the SQL editor).
 
 ### Materials
 - `materials` has `is_favourite` and `pinned_at` (null = not pinned; pins are ordered by it). The pin limit is `MATERIAL_PIN_LIMIT` in `src/lib/materials/config.ts`, enforced in `setMaterialPinned`. `getProjectMaterials` excludes pinned rows; `getPinnedMaterials` lists them above the table regardless of search/filter.
@@ -48,7 +49,7 @@ Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PU
 - Rules live in `src/lib/projects/settings.ts` (`buildSettingsPatch`, unit-tested). It's used both as the form's resolver and in the `updateProjectSettings` server action. A changed target date must be today or later; an unchanged one isn't re-checked.
 - DB safety net: the `BEFORE UPDATE` trigger `projects_guard_settings` raises `project_locked_field` / `project_character_name_locked` / `project_active_task` (mapped to Japanese by `describeProjectSettingsError`). It stamps `character_name_changed_at` on the first rename. XP/level/tutorial updates pass through.
 - No settings change, reset or delete while the project has a `records` row in `active`/`paused`/`reviewing` (a pending task report counts as an active task).
-- Reset is the RPC `reset_project_progress` (security invoker). It deletes non-root nodes (with records and material links), records and `project_resources`, and sets XP 0 / Lv 1 / streak 0. It keeps settings and materials.
+- Reset is the RPC `reset_project_progress` (security invoker). It deletes non-root nodes (with records and material links), records, inventory events and the mailbox, empties `project_inventory.state`, and sets XP 0 / Lv 1 / streak 0. It keeps settings and materials.
 - `deleteProject` removes storage files under `materials/{id}/` and `materials/{id}/memo/` first (storage RLS needs the material rows), then deletes the project. Everything else cascades, including `materials`.
 - Unsaved edits: `projectSettingsDirtyAtom` (read by `project-navigation.tsx`) plus `beforeunload` via `useUnsavedSettings`.
 - `work_days` is `smallint[]` of ISO weekdays (1 = Mon … 7 = Sun), sorted and unique, with a CHECK constraint. Use the helpers in `src/lib/projects/work-days.ts` (`WEEKDAYS`, `normalizeWorkDays`, `isWorkDay`, `workDayNames`).
@@ -142,18 +143,28 @@ Full details are in `docs/schedule.md`.
 
 ### Rewards / XP
 Full details are in `docs/reward-engine.md`, and the AI placeholder is covered in `docs/ai-review-integration.md`.
-- Task XP follows the Reward Engine v1.0 formula: `calculateTaskReward` in `src/lib/rewards/engine.ts`. All constants are in `src/lib/rewards/config.ts` (`REWARD_CONFIG`, `REWARD_FORMULA_VERSION`, `REWARD_DAY_TIMEZONE`, `LEVEL_XP_REQUIREMENT_SCALE`, `TASK_COMPLETION_RESOURCES`). The spec acceptance tests are in `engine.test.ts`.
-- XP is awarded once, on the server, when the task report is confirmed. `confirmReport` → `awardTaskCompletion` (`src/lib/rewards/award-task.ts`) → RPC `complete_task_with_reward` writes the record, node progress, XP, level, streak, resources and the journal confirmation in one transaction. It needs a `reviewing` record with an analysed (or failed) journal. It's idempotent (an already completed record awards nothing), and an `xp_conflict` means the reward is recomputed. The task_complete page never writes XP. `markRewardShown` only sets `reward_redeemed` ("animation shown").
+- Task XP follows the Reward Engine v1.1 formula (v1.0 + `effectFactor` from enhancement items): `calculateTaskReward` in `src/lib/rewards/engine.ts`. All constants are in `src/lib/rewards/config.ts` (`REWARD_CONFIG`, `REWARD_FORMULA_VERSION`, `REWARD_DAY_TIMEZONE`, `LEVEL_XP_REQUIREMENT_SCALE`). The spec acceptance tests are in `engine.test.ts`.
+- XP is awarded once, on the server, when the task report is confirmed. `confirmReport` → `awardTaskCompletion` (`src/lib/rewards/award-task.ts`) → RPC `complete_task_with_reward` writes the record, node progress, XP, level, streak, the inventory + `records.loot` and the journal confirmation in one transaction. It needs a `reviewing` record with an analysed (or failed) journal. It's idempotent (an already completed record awards nothing), and an `xp_conflict` / `inventory_conflict` means the reward is recomputed. The task_complete page never writes XP. `markRewardShown` only sets `reward_redeemed` ("animation shown").
 - `records.reward_breakdown` (`TaskRewardBreakdown`, `src/lib/rewards/breakdown.ts`) snapshots the inputs, factors, config, and the XP/level before and after. `TaskRewardBreakdownCard` renders it. Never recompute past rewards.
 - Streak rules are in `src/lib/rewards/streaks.ts`. The project streak is work-day aware and saved to `projects.streak`. The task streak counts today's earlier completions and is reset by an abandoned task. Both use the Tokyo day.
 - `src/lib/rewards/ai-review.ts` reads the analysed journal (`journalToAiReview`): `source: "ai"` with the score, model, conclusion and verification, else `null` (factor ×1, shown as AI分析なし). The RPC checks that the snapshot score matches `task_journals.ai_score`. Never present a simulated score as an AI review.
-- Other XP gains (feeding) go through `addCharacterXp` → RPC `add_character_xp`. Never write `character_xp`/`character_level` directly from the client.
+- Other XP gains (feeding, mailbox) go through `commitInventoryChange` → RPC `commit_inventory`. Never write `character_xp`/`character_level` directly from the client.
+- The project streak used for rewards is the effective streak (`analyzeStreak`, with streak restores from enhancement items).
+
+### Inventory (items, MVP 7.5)
+Full details and the guides for adding items and characters are in `docs/inventory-system.md`.
+- Items (foods, ingredients, recipes, enhancements, discoveries) are in `src/lib/inventory/catalog.ts`; every number is in `config.ts` (`INVENTORY_CONFIG`). Rules are pure and unit-tested: `feeding.ts` (XP, per-category saturation), `loot.ts` (`buildTaskLoot`, special cases in `resolveGrants`), `effects.ts`, `mailbox.ts`, `state.ts` (`InventoryState`, tolerant `parseInventoryState`, lazy hourly decay).
+- One jsonb document per project: `project_inventory.state` + `version`. Writes: `commitInventoryChange` (`server.ts`) → RPC `commit_inventory` (version + XP check, events, mailbox, claim), or `complete_task_with_reward` at report confirm (`award-task.ts`). Server actions in `actions.ts`; reads in `data.ts` (`loadInventoryView`, `loadInventorySummary` never throws).
+- `records.loot` (`TaskLoot`, `asTaskLoot`) is a snapshot: never recompute. Duplicate recipes add `bonusXp` to the task XP (`breakdown.bonusXp`).
+- Choices go to `reward_mailbox` (task_complete auto-opens them; navbar red dot on キャラクター). Bump `inventoryVersionAtom` after any write.
+- Item icons: `public/items/<kind>/<key>.png`, generated by `npm run items:icons` from `scripts/items/glyphs.mjs` (`catalog.test.ts` checks they exist).
+- `/test` is the simulation panel (dev or `ENABLE_TEST_PANEL=1`, else 404; `src/lib/inventory/test-actions.ts`).
 
 ### Assets
-Character Rive files: `public/character/rive/<characterId>/<level>.riv` (levels 1/5/10/25/45/50), with thumbnails in `public/character/thumbnail/`. Level logic is in `src/lib/character/level.ts`, the single source for both server and client:
+Characters (4, same rig, different food preferences) are rows of `characters` with `preferred_foods`, `disliked_foods`, `rive_model`, `rive_stage_levels` and `thumbnail`. Rive files: `public/character/rive/<rive_model>/stage<N>.riv` (state machine `Stage`, triggers idle/working/happy/fail/encouraged/flexing/evolve; `RiveCharacter` takes `level` and plays `evolve` when the XP bar crosses a stage). Thumbnails: `public/character/thumbnail/` via `characterThumbnail`. Level logic is in `src/lib/character/level.ts`, the single source for both server and client:
 - Total XP is authoritative, and `character_level` is a cache written by the server.
 - The curve is `growth_step × LEVEL_XP_REQUIREMENT_SCALE`.
-- `getGrowthStage` picks the `.riv` stage.
-- `planXpGain` gives the animation segments that `CharacterXPBar` plays (`onLevelUp` hook).
+- `getGrowthStage` gives the reward growth stage; `getRiveStage(level, rive_stage_levels)` picks the `.riv` file.
+- `planXpGain` gives the animation segments that `CharacterXPBar` plays (`onLevelUp` hook, スキップ button).
 
 `src/hooks/useCharacterLevel.ts` is a thin client state hook over it and saves nothing.

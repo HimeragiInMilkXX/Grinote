@@ -168,7 +168,7 @@ export const deleteProject = async ( project_id: string, confirmName: string ): 
 
     }
 
-    // nodes, records, materials, material_nodes and project_resources cascade
+    // nodes, records, materials, material_nodes, project_inventory, inventory_events and reward_mailbox cascade
     const { error } = await supabase.from( "projects" ).delete().eq( "id", project_id ).eq( "user_id", user.id );
 
     if( error ) return { ok: false, message: describeProjectSettingsError( error.message ) };

@@ -12,6 +12,7 @@ import { toJournalView, type JournalView, type TaskJournalRow } from "./journal"
 import type { HistorySummary } from "./prompt";
 import { summarizeStoredTimer } from "@/lib/timer/summary";
 import type { TimerSummary } from "@/lib/timer/types";
+import { asTaskLoot, type TaskLoot } from "@/lib/inventory/loot";
 
 export interface JourneyEntry {
     recordId: number;
@@ -25,6 +26,8 @@ export interface JourneyEntry {
     actualMinutes: number;
     xp: number;
     breakdown: TaskRewardBreakdown | null;
+    /** Items the task gave (inventory system); null for older records. */
+    loot: TaskLoot | null;
     /** sessions / breaks / pauses / timers used; null for records before 4.5 */
     timer: TimerSummary | null;
     /** null for records completed before the journey system (4.0). */
@@ -55,12 +58,13 @@ type EntryRow = {
     duration: number | string | null;
     xp_change: number | null;
     reward_breakdown: unknown;
+    loot?: unknown;
     timer?: unknown;
     nodes: { task_name: string; description: string | null; time_limit: string | null } | { task_name: string; description: string | null; time_limit: string | null }[] | null;
     task_journals: TaskJournalRow | TaskJournalRow[] | null;
 };
 
-export const JOURNEY_ENTRY_SELECT = "id, node_id, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
+export const JOURNEY_ENTRY_SELECT = "id, node_id, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, loot, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
 
 export function toJourneyEntry( row: EntryRow ): JourneyEntry {
 
@@ -82,8 +86,10 @@ export function toJourneyEntry( row: EntryRow ): JourneyEntry {
         durationMs,
         estimatedMinutes: Number.isFinite( estimatedMinutes ) ? estimatedMinutes : 0,
         actualMinutes: msToMinutes( durationMs ),
-        xp: breakdown?.awardedXp ?? row.xp_change ?? 0,
+        // total XP of the task: formula XP + loot bonus XP (duplicate recipes)
+        xp: breakdown ? breakdown.awardedXp + ( breakdown.bonusXp ?? 0 ) : row.xp_change ?? 0,
         breakdown,
+        loot: asTaskLoot( row.loot ),
         timer: summarizeStoredTimer( row.timer ),
         journal: journalRow ? toJournalView( journalRow ) : null,
     };

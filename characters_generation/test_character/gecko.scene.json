@@ -1,0 +1,2331 @@
+{
+  "artboard": { "name": "Gecko", "width": 600, "height": 600 },
+  "groups": [
+    { "id": "root", "x": 270, "y": 560 },
+    { "id": "headG", "parent": "root", "x": 0, "y": 0 },
+    { "id": "tailRoot", "parent": "root", "x": 55.35, "y": -96.75 },
+    { "id": "lidL", "parent": "headG", "x": -98.55, "y": -469.8 },
+    { "id": "lidR", "parent": "headG", "x": 46.35, "y": -465.75 },
+    { "id": "mouthG", "parent": "root", "x": 0, "y": 0 },
+    { "id": "tearG", "parent": "headG", "x": 0, "y": 0 },
+    {
+      "id": "tearL",
+      "parent": "tearG",
+      "x": -108.9,
+      "y": -393.75,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "tearR",
+      "parent": "tearG",
+      "x": 56.25,
+      "y": -391.5,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "laptop",
+      "parent": "root",
+      "x": -30.15,
+      "y": -175.05,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "food",
+      "parent": "root",
+      "x": -25.65,
+      "y": -231.75,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "z1",
+      "parent": "root",
+      "x": 100.35,
+      "y": -470.25,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "z2",
+      "parent": "root",
+      "x": 112.35,
+      "y": -470.25,
+      "scaleX": 0,
+      "scaleY": 0
+    },
+    {
+      "id": "z3",
+      "parent": "root",
+      "x": 126.35,
+      "y": -470.25,
+      "scaleX": 0,
+      "scaleY": 0
+    }
+  ],
+  "images": [
+    {
+      "id": "tail",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\tail.png",
+      "parent": "tailRoot",
+      "x": 93.38,
+      "y": -93.38,
+      "scale": 0.45
+    },
+    {
+      "id": "base",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\base.png",
+      "parent": "root",
+      "x": 0,
+      "y": -264.6,
+      "scale": 0.45,
+      "mesh": { "columns": 1, "rows": 2 }
+    },
+    {
+      "id": "lidL_img",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\lid.png",
+      "parent": "lidL",
+      "x": 0,
+      "y": 41,
+      "scale": 0.45
+    },
+    {
+      "id": "lidR_img",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\lid.png",
+      "parent": "lidR",
+      "x": 0,
+      "y": 41,
+      "scale": 0.45
+    },
+    {
+      "id": "cov_smile",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\cov_smile.png",
+      "parent": "mouthG",
+      "x": -27,
+      "y": -357.53,
+      "scale": 0.45
+    },
+    {
+      "id": "cov_frown",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\cov_frown.png",
+      "parent": "mouthG",
+      "x": -27,
+      "y": -357.53,
+      "scale": 0.45
+    },
+    {
+      "id": "cov_flat",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\cov_flat.png",
+      "parent": "mouthG",
+      "x": -27,
+      "y": -357.53,
+      "scale": 0.45
+    },
+    {
+      "id": "tearL_i",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\tear.png",
+      "parent": "tearL",
+      "x": 0,
+      "y": 0,
+      "scale": 0.45
+    },
+    {
+      "id": "tearR_i",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\tear.png",
+      "parent": "tearR",
+      "x": 0,
+      "y": 0,
+      "scale": 0.45
+    },
+    {
+      "id": "lap_img",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\laptop.png",
+      "parent": "laptop",
+      "x": 0,
+      "y": 5,
+      "scale": 0.45
+    },
+    {
+      "id": "lap_logo",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\logo.png",
+      "parent": "laptop",
+      "x": 0,
+      "y": -2,
+      "scale": 0.45
+    },
+    {
+      "id": "apple_img",
+      "pngPath": "E:\\FYP Plan\\characters_generation\\test_character\\parts\\apple.png",
+      "parent": "food",
+      "x": 0,
+      "y": -4.5,
+      "scale": 0.45
+    }
+  ],
+  "shapes": [
+    {
+      "id": "z1_s",
+      "type": "polygon",
+      "parent": "z1",
+      "x": 0,
+      "y": 0,
+      "points": [
+        { "x": -10, "y": -10 },
+        { "x": 10, "y": -10 },
+        { "x": 10, "y": -6 },
+        { "x": -4, "y": 6 },
+        { "x": 10, "y": 6 },
+        { "x": 10, "y": 10 },
+        { "x": -10, "y": 10 },
+        { "x": -10, "y": 6 },
+        { "x": 4, "y": -6 },
+        { "x": -10, "y": -6 }
+      ],
+      "fill": { "color": "#6f9be8" },
+      "stroke": { "color": "#3d63b8", "thickness": 1.6 }
+    },
+    {
+      "id": "z2_s",
+      "type": "polygon",
+      "parent": "z2",
+      "x": 0,
+      "y": 0,
+      "points": [
+        { "x": -10, "y": -10 },
+        { "x": 10, "y": -10 },
+        { "x": 10, "y": -6 },
+        { "x": -4, "y": 6 },
+        { "x": 10, "y": 6 },
+        { "x": 10, "y": 10 },
+        { "x": -10, "y": 10 },
+        { "x": -10, "y": 6 },
+        { "x": 4, "y": -6 },
+        { "x": -10, "y": -6 }
+      ],
+      "fill": { "color": "#6f9be8" },
+      "stroke": { "color": "#3d63b8", "thickness": 1.6 }
+    },
+    {
+      "id": "z3_s",
+      "type": "polygon",
+      "parent": "z3",
+      "x": 0,
+      "y": 0,
+      "points": [
+        { "x": -10, "y": -10 },
+        { "x": 10, "y": -10 },
+        { "x": 10, "y": -6 },
+        { "x": -4, "y": 6 },
+        { "x": 10, "y": 6 },
+        { "x": 10, "y": 10 },
+        { "x": -10, "y": 10 },
+        { "x": -10, "y": 6 },
+        { "x": 4, "y": -6 },
+        { "x": -10, "y": -6 }
+      ],
+      "fill": { "color": "#6f9be8" },
+      "stroke": { "color": "#3d63b8", "thickness": 1.6 }
+    }
+  ],
+  "animations": [
+    {
+      "name": "reset",
+      "fps": 60,
+      "duration": 6,
+      "loop": "oneShot",
+      "tracks": [
+        {
+          "target": "root",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": 560 }]
+        },
+        {
+          "target": "root",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 1 }]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 1 }]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": -627 }]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -627 }]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 627 }]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -627 }]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "cov_smile",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "cov_frown",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "cov_flat",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "tearL",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -393.75 }]
+        },
+        {
+          "target": "tearL",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "tearL",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "tearR",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -391.5 }]
+        },
+        {
+          "target": "tearR",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "tearR",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "laptop",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -175.05 }]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "lap_logo",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0.45 }]
+        },
+        {
+          "target": "lap_logo",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0.45 }]
+        },
+        {
+          "target": "food",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": -25.65 }]
+        },
+        {
+          "target": "food",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -231.75 }]
+        },
+        {
+          "target": "food",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "food",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z1",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 100.35 }]
+        },
+        {
+          "target": "z1",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -470.25 }]
+        },
+        {
+          "target": "z1",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z1",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z2",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 112.35 }]
+        },
+        {
+          "target": "z2",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -470.25 }]
+        },
+        {
+          "target": "z2",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z2",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z3",
+          "property": "x",
+          "keyframes": [{ "frame": 0, "value": 126.35 }]
+        },
+        {
+          "target": "z3",
+          "property": "y",
+          "keyframes": [{ "frame": 0, "value": -470.25 }]
+        },
+        {
+          "target": "z3",
+          "property": "scaleX",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        },
+        {
+          "target": "z3",
+          "property": "scaleY",
+          "keyframes": [{ "frame": 0, "value": 0 }]
+        }
+      ]
+    },
+    {
+      "name": "idle",
+      "fps": 60,
+      "duration": 240,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -611, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 180, "value": -643, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -633, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 180, "value": -633, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 60, "value": 643, "easing": "ease-in-out" },
+            { "frame": 120, "value": 627, "easing": "ease-in-out" },
+            { "frame": 180, "value": 611, "easing": "ease-in-out" },
+            { "frame": 240, "value": 627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -633, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 180, "value": -633, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 3.96, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 180, "value": -3.96, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": -1.49, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 180, "value": -1.49, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 2.38, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 180, "value": -2.38, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": -0.89, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 180, "value": -0.89, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 120, "value": 1.01, "easing": "ease-in-out" },
+            { "frame": 240, "value": 1, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0.99, "easing": "ease-in-out" },
+            { "frame": 240, "value": 1, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": -5, "easing": "ease-in-out" },
+            { "frame": 120, "value": 6, "easing": "ease-in-out" },
+            { "frame": 240, "value": -5, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 166, "value": 0 },
+            { "frame": 170, "value": 1 },
+            { "frame": 176, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 166, "value": 0 },
+            { "frame": 170, "value": 1 },
+            { "frame": 176, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "happy",
+      "fps": 60,
+      "duration": 120,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "root",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 560, "easing": "ease-out" },
+            { "frame": 18, "value": 524, "easing": "ease-in" },
+            { "frame": 36, "value": 560 },
+            { "frame": 60, "value": 560, "easing": "ease-out" },
+            { "frame": 78, "value": 524, "easing": "ease-in" },
+            { "frame": 96, "value": 560 },
+            { "frame": 120, "value": 560, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.96, "easing": "ease-out" },
+            { "frame": 18, "value": 1.05, "easing": "ease-in" },
+            { "frame": 36, "value": 0.94, "easing": "ease-out" },
+            { "frame": 48, "value": 1 },
+            { "frame": 60, "value": 0.96, "easing": "ease-out" },
+            { "frame": 78, "value": 1.05, "easing": "ease-in" },
+            { "frame": 96, "value": 0.94, "easing": "ease-out" },
+            { "frame": 108, "value": 1 },
+            { "frame": 120, "value": 0.96, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 1.03, "easing": "ease-out" },
+            { "frame": 18, "value": 0.97, "easing": "ease-in" },
+            { "frame": 36, "value": 1.04, "easing": "ease-out" },
+            { "frame": 48, "value": 1 },
+            { "frame": 60, "value": 1.03, "easing": "ease-out" },
+            { "frame": 78, "value": 0.97, "easing": "ease-in" },
+            { "frame": 96, "value": 1.04, "easing": "ease-out" },
+            { "frame": 108, "value": 1 },
+            { "frame": 120, "value": 1.03, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": -12, "easing": "ease-in-out" },
+            { "frame": 15, "value": 14, "easing": "ease-in-out" },
+            { "frame": 30, "value": -12, "easing": "ease-in-out" },
+            { "frame": 45, "value": 14, "easing": "ease-in-out" },
+            { "frame": 60, "value": -12, "easing": "ease-in-out" },
+            { "frame": 75, "value": 14, "easing": "ease-in-out" },
+            { "frame": 90, "value": -12, "easing": "ease-in-out" },
+            { "frame": 105, "value": 14, "easing": "ease-in-out" },
+            { "frame": 120, "value": -12, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 18, "value": -605, "easing": "ease-in-out" },
+            { "frame": 36, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -627, "easing": "ease-in-out" },
+            { "frame": 78, "value": -649, "easing": "ease-in-out" },
+            { "frame": 96, "value": -627, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 18, "value": -657, "easing": "ease-in-out" },
+            { "frame": 36, "value": -607, "easing": "ease-in-out" },
+            { "frame": 60, "value": -627, "easing": "ease-in-out" },
+            { "frame": 78, "value": -657, "easing": "ease-in-out" },
+            { "frame": 96, "value": -607, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 18, "value": 649, "easing": "ease-in-out" },
+            { "frame": 36, "value": 627, "easing": "ease-in-out" },
+            { "frame": 60, "value": 627, "easing": "ease-in-out" },
+            { "frame": 78, "value": 605, "easing": "ease-in-out" },
+            { "frame": 96, "value": 627, "easing": "ease-in-out" },
+            { "frame": 120, "value": 627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 18, "value": -657, "easing": "ease-in-out" },
+            { "frame": 36, "value": -607, "easing": "ease-in-out" },
+            { "frame": 60, "value": -627, "easing": "ease-in-out" },
+            { "frame": 78, "value": -657, "easing": "ease-in-out" },
+            { "frame": 96, "value": -607, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 18, "value": 5.45, "easing": "ease-in-out" },
+            { "frame": 36, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 78, "value": -5.45, "easing": "ease-in-out" },
+            { "frame": 96, "value": 0, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 18, "value": -7.42, "easing": "ease-in-out" },
+            { "frame": 36, "value": 4.95, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 78, "value": -7.42, "easing": "ease-in-out" },
+            { "frame": 96, "value": 4.95, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 18, "value": 3.27, "easing": "ease-in-out" },
+            { "frame": 36, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 78, "value": -3.27, "easing": "ease-in-out" },
+            { "frame": 96, "value": 0, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 18, "value": -4.46, "easing": "ease-in-out" },
+            { "frame": 36, "value": 2.97, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 78, "value": -4.46, "easing": "ease-in-out" },
+            { "frame": 96, "value": 2.97, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "eating",
+      "fps": 60,
+      "duration": 240,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "food",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -25.65 },
+            { "frame": 30, "value": -25.65, "easing": "ease-in-out" },
+            { "frame": 70, "value": -27 },
+            { "frame": 240, "value": -27 }
+          ]
+        },
+        {
+          "target": "food",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -231.75 },
+            { "frame": 30, "value": -231.75, "easing": "ease-in-out" },
+            { "frame": 70, "value": -346.5 },
+            { "frame": 240, "value": -346.5 }
+          ]
+        },
+        {
+          "target": "food",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out-back" },
+            { "frame": 14, "value": 1.6 },
+            { "frame": 70, "value": 1.6, "easing": "ease-out" },
+            { "frame": 80, "value": 1.12 },
+            { "frame": 100, "value": 1.12, "easing": "ease-out" },
+            { "frame": 108, "value": 0.72 },
+            { "frame": 128, "value": 0.72, "easing": "ease-out" },
+            { "frame": 136, "value": 0.35 },
+            { "frame": 156, "value": 0.35, "easing": "ease-out" },
+            { "frame": 162, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "food",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out-back" },
+            { "frame": 14, "value": 1.6 },
+            { "frame": 70, "value": 1.6, "easing": "ease-out" },
+            { "frame": 80, "value": 1.12 },
+            { "frame": 100, "value": 1.12, "easing": "ease-out" },
+            { "frame": 108, "value": 0.72 },
+            { "frame": 128, "value": 0.72, "easing": "ease-out" },
+            { "frame": 136, "value": 0.35 },
+            { "frame": 156, "value": 0.35, "easing": "ease-out" },
+            { "frame": 162, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "cov_smile",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "hold" },
+            { "frame": 70, "value": 0.45, "easing": "hold" },
+            { "frame": 80, "value": 0, "easing": "hold" },
+            { "frame": 90, "value": 0.45, "easing": "hold" },
+            { "frame": 100, "value": 0, "easing": "hold" },
+            { "frame": 110, "value": 0.45, "easing": "hold" },
+            { "frame": 120, "value": 0, "easing": "hold" },
+            { "frame": 130, "value": 0.45, "easing": "hold" },
+            { "frame": 140, "value": 0, "easing": "hold" },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -627, "easing": "ease-in-out" },
+            { "frame": 70, "value": -627, "easing": "ease-in-out" },
+            { "frame": 80, "value": -627, "easing": "ease-in-out" },
+            { "frame": 90, "value": -627, "easing": "ease-in-out" },
+            { "frame": 100, "value": -627, "easing": "ease-in-out" },
+            { "frame": 110, "value": -627, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 130, "value": -627, "easing": "ease-in-out" },
+            { "frame": 140, "value": -627, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -641, "easing": "ease-in-out" },
+            { "frame": 70, "value": -605, "easing": "ease-in-out" },
+            { "frame": 80, "value": -627, "easing": "ease-in-out" },
+            { "frame": 90, "value": -605, "easing": "ease-in-out" },
+            { "frame": 100, "value": -627, "easing": "ease-in-out" },
+            { "frame": 110, "value": -605, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 130, "value": -605, "easing": "ease-in-out" },
+            { "frame": 140, "value": -627, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 60, "value": 627, "easing": "ease-in-out" },
+            { "frame": 70, "value": 627, "easing": "ease-in-out" },
+            { "frame": 80, "value": 627, "easing": "ease-in-out" },
+            { "frame": 90, "value": 627, "easing": "ease-in-out" },
+            { "frame": 100, "value": 627, "easing": "ease-in-out" },
+            { "frame": 110, "value": 627, "easing": "ease-in-out" },
+            { "frame": 120, "value": 627, "easing": "ease-in-out" },
+            { "frame": 130, "value": 627, "easing": "ease-in-out" },
+            { "frame": 140, "value": 627, "easing": "ease-in-out" },
+            { "frame": 240, "value": 627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 60, "value": -641, "easing": "ease-in-out" },
+            { "frame": 70, "value": -605, "easing": "ease-in-out" },
+            { "frame": 80, "value": -627, "easing": "ease-in-out" },
+            { "frame": 90, "value": -605, "easing": "ease-in-out" },
+            { "frame": 100, "value": -627, "easing": "ease-in-out" },
+            { "frame": 110, "value": -605, "easing": "ease-in-out" },
+            { "frame": 120, "value": -627, "easing": "ease-in-out" },
+            { "frame": 130, "value": -605, "easing": "ease-in-out" },
+            { "frame": 140, "value": -627, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 70, "value": 0, "easing": "ease-in-out" },
+            { "frame": 80, "value": 0, "easing": "ease-in-out" },
+            { "frame": 90, "value": 0, "easing": "ease-in-out" },
+            { "frame": 100, "value": 0, "easing": "ease-in-out" },
+            { "frame": 110, "value": 0, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 130, "value": 0, "easing": "ease-in-out" },
+            { "frame": 140, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": -3.47, "easing": "ease-in-out" },
+            { "frame": 70, "value": 5.45, "easing": "ease-in-out" },
+            { "frame": 80, "value": 0, "easing": "ease-in-out" },
+            { "frame": 90, "value": 5.45, "easing": "ease-in-out" },
+            { "frame": 100, "value": 0, "easing": "ease-in-out" },
+            { "frame": 110, "value": 5.45, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 130, "value": 5.45, "easing": "ease-in-out" },
+            { "frame": 140, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0, "easing": "ease-in-out" },
+            { "frame": 70, "value": 0, "easing": "ease-in-out" },
+            { "frame": 80, "value": 0, "easing": "ease-in-out" },
+            { "frame": 90, "value": 0, "easing": "ease-in-out" },
+            { "frame": 100, "value": 0, "easing": "ease-in-out" },
+            { "frame": 110, "value": 0, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 130, "value": 0, "easing": "ease-in-out" },
+            { "frame": 140, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 60, "value": -2.08, "easing": "ease-in-out" },
+            { "frame": 70, "value": 3.27, "easing": "ease-in-out" },
+            { "frame": 80, "value": 0, "easing": "ease-in-out" },
+            { "frame": 90, "value": 3.27, "easing": "ease-in-out" },
+            { "frame": 100, "value": 0, "easing": "ease-in-out" },
+            { "frame": 110, "value": 3.27, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0, "easing": "ease-in-out" },
+            { "frame": 130, "value": 3.27, "easing": "ease-in-out" },
+            { "frame": 140, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": -4, "easing": "ease-in-out" },
+            { "frame": 60, "value": 4, "easing": "ease-in-out" },
+            { "frame": 120, "value": -4, "easing": "ease-in-out" },
+            { "frame": 180, "value": 4, "easing": "ease-in-out" },
+            { "frame": 240, "value": -4, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 201, "value": 0 },
+            { "frame": 205, "value": 1 },
+            { "frame": 211, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 201, "value": 0 },
+            { "frame": 205, "value": 1 },
+            { "frame": 211, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sleep_in",
+      "fps": 60,
+      "duration": 45,
+      "loop": "oneShot",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -547, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -563, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 45, "value": 707, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -563, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 19.8, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 15.84, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 11.88, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 9.5, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in" },
+            { "frame": 30, "value": 1 },
+            { "frame": 45, "value": 1 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in" },
+            { "frame": 30, "value": 1 },
+            { "frame": 45, "value": 1 }
+          ]
+        },
+        {
+          "target": "cov_smile",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "hold" },
+            { "frame": 20, "value": 0.45, "easing": "hold" },
+            { "frame": 45, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": -5, "easing": "ease-in-out" },
+            { "frame": 45, "value": 2, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 45, "value": 1.01, "easing": "ease-in-out" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sleeping",
+      "fps": 60,
+      "duration": 360,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -547, "easing": "ease-in-out" },
+            { "frame": 180, "value": -551, "easing": "ease-in-out" },
+            { "frame": 360, "value": -547, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -563, "easing": "ease-in-out" },
+            { "frame": 180, "value": -555, "easing": "ease-in-out" },
+            { "frame": 360, "value": -563, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 707, "easing": "ease-in-out" },
+            { "frame": 180, "value": 703, "easing": "ease-in-out" },
+            { "frame": 360, "value": 707, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -563, "easing": "ease-in-out" },
+            { "frame": 180, "value": -555, "easing": "ease-in-out" },
+            { "frame": 360, "value": -563, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 19.8, "easing": "ease-in-out" },
+            { "frame": 180, "value": 18.81, "easing": "ease-in-out" },
+            { "frame": 360, "value": 19.8, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 15.84, "easing": "ease-in-out" },
+            { "frame": 180, "value": 17.82, "easing": "ease-in-out" },
+            { "frame": 360, "value": 15.84, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 11.88, "easing": "ease-in-out" },
+            { "frame": 180, "value": 11.29, "easing": "ease-in-out" },
+            { "frame": 360, "value": 11.88, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 9.5, "easing": "ease-in-out" },
+            { "frame": 180, "value": 10.69, "easing": "ease-in-out" },
+            { "frame": 360, "value": 9.5, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1 },
+            { "frame": 360, "value": 1 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1 },
+            { "frame": 360, "value": 1 }
+          ]
+        },
+        {
+          "target": "cov_smile",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0.45, "easing": "hold" },
+            { "frame": 360, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1.01, "easing": "ease-in-out" },
+            { "frame": 180, "value": 1.03, "easing": "ease-in-out" },
+            { "frame": 360, "value": 1.01, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 180, "value": 0.99, "easing": "ease-in-out" },
+            { "frame": 360, "value": 1, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": 2, "easing": "ease-in-out" },
+            { "frame": 180, "value": 5, "easing": "ease-in-out" },
+            { "frame": 360, "value": 2, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "z1",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 30, "value": 0.9 },
+            { "frame": 120, "value": 0.9, "easing": "ease-in" },
+            { "frame": 150, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z1",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 30, "value": 0.9 },
+            { "frame": 120, "value": 0.9, "easing": "ease-in" },
+            { "frame": 150, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 100.35 },
+            { "frame": 150, "value": 132.35 },
+            { "frame": 360, "value": 132.35 }
+          ]
+        },
+        {
+          "target": "z1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -470.25 },
+            { "frame": 150, "value": -528.25 },
+            { "frame": 360, "value": -528.25 }
+          ]
+        },
+        {
+          "target": "z2",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 100, "value": 0, "easing": "ease-out" },
+            { "frame": 130, "value": 1.25 },
+            { "frame": 220, "value": 1.25, "easing": "ease-in" },
+            { "frame": 250, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z2",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 100, "value": 0, "easing": "ease-out" },
+            { "frame": 130, "value": 1.25 },
+            { "frame": 220, "value": 1.25, "easing": "ease-in" },
+            { "frame": 250, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z2",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 112.35 },
+            { "frame": 100, "value": 112.35 },
+            { "frame": 250, "value": 144.35 },
+            { "frame": 360, "value": 144.35 }
+          ]
+        },
+        {
+          "target": "z2",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -470.25 },
+            { "frame": 100, "value": -470.25 },
+            { "frame": 250, "value": -528.25 },
+            { "frame": 360, "value": -528.25 }
+          ]
+        },
+        {
+          "target": "z3",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 200, "value": 0, "easing": "ease-out" },
+            { "frame": 230, "value": 1.6 },
+            { "frame": 320, "value": 1.6, "easing": "ease-in" },
+            { "frame": 350, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z3",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 200, "value": 0, "easing": "ease-out" },
+            { "frame": 230, "value": 1.6 },
+            { "frame": 320, "value": 1.6, "easing": "ease-in" },
+            { "frame": 350, "value": 0 },
+            { "frame": 360, "value": 0 }
+          ]
+        },
+        {
+          "target": "z3",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 126.35 },
+            { "frame": 200, "value": 126.35 },
+            { "frame": 350, "value": 158.35 },
+            { "frame": 360, "value": 158.35 }
+          ]
+        },
+        {
+          "target": "z3",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -470.25 },
+            { "frame": 200, "value": -470.25 },
+            { "frame": 350, "value": -528.25 },
+            { "frame": 360, "value": -528.25 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "work_in",
+      "fps": 60,
+      "duration": 45,
+      "loop": "oneShot",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -577, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 45, "value": 627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -577, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 12.38, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 7.42, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 45, "value": 0.25 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 45, "value": 0.25 }
+          ]
+        },
+        {
+          "target": "cov_flat",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "hold" },
+            { "frame": 20, "value": 0.45, "easing": "hold" },
+            { "frame": 45, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out-back" },
+            { "frame": 30, "value": 1.25 },
+            { "frame": 45, "value": 1.25 }
+          ]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out-back" },
+            { "frame": 30, "value": 1.25 },
+            { "frame": 45, "value": 1.25 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "working",
+      "fps": 60,
+      "duration": 240,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 40, "value": -617, "easing": "ease-in-out" },
+            { "frame": 80, "value": -635, "easing": "ease-in-out" },
+            { "frame": 120, "value": -619, "easing": "ease-in-out" },
+            { "frame": 160, "value": -637, "easing": "ease-in-out" },
+            { "frame": 200, "value": -627, "easing": "ease-in-out" },
+            { "frame": 240, "value": -627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -577, "easing": "ease-in-out" },
+            { "frame": 40, "value": -571, "easing": "ease-in-out" },
+            { "frame": 80, "value": -577, "easing": "ease-in-out" },
+            { "frame": 120, "value": -571, "easing": "ease-in-out" },
+            { "frame": 160, "value": -577, "easing": "ease-in-out" },
+            { "frame": 200, "value": -571, "easing": "ease-in-out" },
+            { "frame": 240, "value": -577, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 40, "value": 637, "easing": "ease-in-out" },
+            { "frame": 80, "value": 619, "easing": "ease-in-out" },
+            { "frame": 120, "value": 635, "easing": "ease-in-out" },
+            { "frame": 160, "value": 617, "easing": "ease-in-out" },
+            { "frame": 200, "value": 627, "easing": "ease-in-out" },
+            { "frame": 240, "value": 627, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -577, "easing": "ease-in-out" },
+            { "frame": 40, "value": -571, "easing": "ease-in-out" },
+            { "frame": 80, "value": -577, "easing": "ease-in-out" },
+            { "frame": 120, "value": -571, "easing": "ease-in-out" },
+            { "frame": 160, "value": -577, "easing": "ease-in-out" },
+            { "frame": 200, "value": -571, "easing": "ease-in-out" },
+            { "frame": 240, "value": -577, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 40, "value": 2.48, "easing": "ease-in-out" },
+            { "frame": 80, "value": -1.98, "easing": "ease-in-out" },
+            { "frame": 120, "value": 1.98, "easing": "ease-in-out" },
+            { "frame": 160, "value": -2.48, "easing": "ease-in-out" },
+            { "frame": 200, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 12.38, "easing": "ease-in-out" },
+            { "frame": 40, "value": 13.86, "easing": "ease-in-out" },
+            { "frame": 80, "value": 12.38, "easing": "ease-in-out" },
+            { "frame": 120, "value": 13.86, "easing": "ease-in-out" },
+            { "frame": 160, "value": 12.38, "easing": "ease-in-out" },
+            { "frame": 200, "value": 13.86, "easing": "ease-in-out" },
+            { "frame": 240, "value": 12.38, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 40, "value": 1.49, "easing": "ease-in-out" },
+            { "frame": 80, "value": -1.19, "easing": "ease-in-out" },
+            { "frame": 120, "value": 1.19, "easing": "ease-in-out" },
+            { "frame": 160, "value": -1.49, "easing": "ease-in-out" },
+            { "frame": 200, "value": 0, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 7.42, "easing": "ease-in-out" },
+            { "frame": 40, "value": 8.32, "easing": "ease-in-out" },
+            { "frame": 80, "value": 7.42, "easing": "ease-in-out" },
+            { "frame": 120, "value": 8.32, "easing": "ease-in-out" },
+            { "frame": 160, "value": 7.42, "easing": "ease-in-out" },
+            { "frame": 200, "value": 8.32, "easing": "ease-in-out" },
+            { "frame": 240, "value": 7.42, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.25 },
+            { "frame": 116, "value": 0.25 },
+            { "frame": 120, "value": 1 },
+            { "frame": 126, "value": 0.25 },
+            { "frame": 240, "value": 0.25 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.25 },
+            { "frame": 116, "value": 0.25 },
+            { "frame": 120, "value": 1 },
+            { "frame": 126, "value": 0.25 },
+            { "frame": 240, "value": 0.25 }
+          ]
+        },
+        {
+          "target": "cov_flat",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0.45, "easing": "hold" },
+            { "frame": 240, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 1 },
+            { "frame": 240, "value": 1 }
+          ]
+        },
+        {
+          "target": "laptop",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1 },
+            { "frame": 240, "value": 1 }
+          ]
+        },
+        {
+          "target": "laptop",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -175.05 },
+            { "frame": 12, "value": -176.65 },
+            { "frame": 24, "value": -175.05 },
+            { "frame": 36, "value": -176.65 },
+            { "frame": 48, "value": -175.05 },
+            { "frame": 60, "value": -176.65 },
+            { "frame": 72, "value": -175.05 },
+            { "frame": 84, "value": -176.65 },
+            { "frame": 96, "value": -175.05 },
+            { "frame": 108, "value": -176.65 },
+            { "frame": 120, "value": -175.05 },
+            { "frame": 132, "value": -176.65 },
+            { "frame": 144, "value": -175.05 },
+            { "frame": 156, "value": -176.65 },
+            { "frame": 168, "value": -175.05 },
+            { "frame": 180, "value": -176.65 },
+            { "frame": 192, "value": -175.05 },
+            { "frame": 204, "value": -176.65 },
+            { "frame": 216, "value": -175.05 },
+            { "frame": 228, "value": -176.65 },
+            { "frame": 240, "value": -175.05 }
+          ]
+        },
+        {
+          "target": "lap_logo",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 30, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 90, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 150, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 180, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 210, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0.45, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lap_logo",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 30, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 60, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 90, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 150, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 180, "value": 0.45, "easing": "ease-in-out" },
+            { "frame": 210, "value": 0.61, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0.45, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": 3, "easing": "ease-in-out" },
+            { "frame": 60, "value": -3, "easing": "ease-in-out" },
+            { "frame": 120, "value": 3, "easing": "ease-in-out" },
+            { "frame": 180, "value": -3, "easing": "ease-in-out" },
+            { "frame": 240, "value": 3, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 120, "value": 1.01, "easing": "ease-in-out" },
+            { "frame": 240, "value": 1, "easing": "ease-in-out" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sad_in",
+      "fps": 60,
+      "duration": 45,
+      "loop": "oneShot",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -663, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -557, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 627, "easing": "ease-in-out" },
+            { "frame": 45, "value": 591, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -627, "easing": "ease-in-out" },
+            { "frame": 45, "value": -557, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": -8.91, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 17.32, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": -5.35, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-in-out" },
+            { "frame": 45, "value": 10.4, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 45, "value": 0.4 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 45, "value": 0.4 }
+          ]
+        },
+        {
+          "target": "cov_frown",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "hold" },
+            { "frame": 15, "value": 0.45, "easing": "hold" },
+            { "frame": 45, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": -5, "easing": "ease-in-out" },
+            { "frame": 45, "value": 20, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 1, "easing": "ease-in-out" },
+            { "frame": 45, "value": 0.98, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 560, "easing": "ease-in-out" },
+            { "frame": 45, "value": 564, "easing": "ease-in-out" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sad",
+      "fps": 60,
+      "duration": 240,
+      "loop": "loop",
+      "tracks": [
+        {
+          "target": "base#v0_0",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -663, "easing": "ease-in-out" },
+            { "frame": 120, "value": -663, "easing": "ease-in-out" },
+            { "frame": 240, "value": -663, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_0",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -557, "easing": "ease-in-out" },
+            { "frame": 120, "value": -549, "easing": "ease-in-out" },
+            { "frame": 240, "value": -557, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": 591, "easing": "ease-in-out" },
+            { "frame": 120, "value": 591, "easing": "ease-in-out" },
+            { "frame": 240, "value": 591, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "base#v0_1",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -557, "easing": "ease-in-out" },
+            { "frame": 120, "value": -549, "easing": "ease-in-out" },
+            { "frame": 240, "value": -557, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -8.91, "easing": "ease-in-out" },
+            { "frame": 120, "value": -8.91, "easing": "ease-in-out" },
+            { "frame": 240, "value": -8.91, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "headG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 17.32, "easing": "ease-in-out" },
+            { "frame": 120, "value": 19.31, "easing": "ease-in-out" },
+            { "frame": 240, "value": 17.32, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "x",
+          "keyframes": [
+            { "frame": 0, "value": -5.35, "easing": "ease-in-out" },
+            { "frame": 120, "value": -5.35, "easing": "ease-in-out" },
+            { "frame": 240, "value": -5.35, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "mouthG",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 10.4, "easing": "ease-in-out" },
+            { "frame": 120, "value": 11.58, "easing": "ease-in-out" },
+            { "frame": 240, "value": 10.4, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "lidL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.4 },
+            { "frame": 150, "value": 0.4 },
+            { "frame": 156, "value": 1 },
+            { "frame": 162, "value": 0.4 },
+            { "frame": 240, "value": 0.4 }
+          ]
+        },
+        {
+          "target": "lidR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.4 },
+            { "frame": 150, "value": 0.4 },
+            { "frame": 156, "value": 1 },
+            { "frame": 162, "value": 0.4 },
+            { "frame": 240, "value": 0.4 }
+          ]
+        },
+        {
+          "target": "cov_frown",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0.45, "easing": "hold" },
+            { "frame": 240, "value": 0.45, "easing": "hold" }
+          ]
+        },
+        {
+          "target": "tailRoot",
+          "property": "rotation",
+          "keyframes": [
+            { "frame": 0, "value": 20, "easing": "ease-in-out" },
+            { "frame": 120, "value": 24, "easing": "ease-in-out" },
+            { "frame": 240, "value": 20, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": 564 },
+            { "frame": 240, "value": 564 }
+          ]
+        },
+        {
+          "target": "root",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0.98, "easing": "ease-in-out" },
+            { "frame": 120, "value": 0.97, "easing": "ease-in-out" },
+            { "frame": 240, "value": 0.98, "easing": "ease-in-out" }
+          ]
+        },
+        {
+          "target": "tearL",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 10, "value": 1 },
+            { "frame": 70, "value": 1, "easing": "ease-in" },
+            { "frame": 85, "value": 0 },
+            { "frame": 120, "value": 0, "easing": "ease-out" },
+            { "frame": 130, "value": 1 },
+            { "frame": 190, "value": 1, "easing": "ease-in" },
+            { "frame": 205, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "tearL",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0, "easing": "ease-out" },
+            { "frame": 10, "value": 1 },
+            { "frame": 70, "value": 1, "easing": "ease-in" },
+            { "frame": 85, "value": 0 },
+            { "frame": 120, "value": 0, "easing": "ease-out" },
+            { "frame": 130, "value": 1 },
+            { "frame": 190, "value": 1, "easing": "ease-in" },
+            { "frame": 205, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "tearL",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -393.75 },
+            { "frame": 85, "value": -351.75 },
+            { "frame": 120, "value": -393.75 },
+            { "frame": 205, "value": -351.75 },
+            { "frame": 240, "value": -351.75 }
+          ]
+        },
+        {
+          "target": "tearR",
+          "property": "scaleX",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 50, "value": 0, "easing": "ease-out" },
+            { "frame": 60, "value": 1 },
+            { "frame": 120, "value": 1, "easing": "ease-in" },
+            { "frame": 135, "value": 0 },
+            { "frame": 170, "value": 0, "easing": "ease-out" },
+            { "frame": 180, "value": 1 },
+            { "frame": 215, "value": 1, "easing": "ease-in" },
+            { "frame": 230, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "tearR",
+          "property": "scaleY",
+          "keyframes": [
+            { "frame": 0, "value": 0 },
+            { "frame": 50, "value": 0, "easing": "ease-out" },
+            { "frame": 60, "value": 1 },
+            { "frame": 120, "value": 1, "easing": "ease-in" },
+            { "frame": 135, "value": 0 },
+            { "frame": 170, "value": 0, "easing": "ease-out" },
+            { "frame": 180, "value": 1 },
+            { "frame": 215, "value": 1, "easing": "ease-in" },
+            { "frame": 230, "value": 0 },
+            { "frame": 240, "value": 0 }
+          ]
+        },
+        {
+          "target": "tearR",
+          "property": "y",
+          "keyframes": [
+            { "frame": 0, "value": -391.5 },
+            { "frame": 50, "value": -391.5 },
+            { "frame": 135, "value": -349.5 },
+            { "frame": 170, "value": -391.5 },
+            { "frame": 230, "value": -349.5 },
+            { "frame": 240, "value": -349.5 }
+          ]
+        }
+      ]
+    }
+  ],
+  "stateMachine": {
+    "name": "Character",
+    "inputs": [
+      { "name": "idle", "type": "trigger" },
+      { "name": "happy", "type": "trigger" },
+      { "name": "eating", "type": "trigger" },
+      { "name": "sleeping", "type": "trigger" },
+      { "name": "working", "type": "trigger" },
+      { "name": "sad", "type": "trigger" }
+    ],
+    "states": [
+      { "name": "Reset_Idle", "animation": "reset" },
+      { "name": "Reset_Happy", "animation": "reset" },
+      { "name": "Reset_Eating", "animation": "reset" },
+      { "name": "Reset_SleepIn", "animation": "reset" },
+      { "name": "Reset_WorkIn", "animation": "reset" },
+      { "name": "Reset_SadIn", "animation": "reset" },
+      { "name": "Idle", "animation": "idle" },
+      { "name": "Happy", "animation": "happy" },
+      { "name": "Eating", "animation": "eating" },
+      { "name": "SleepIn", "animation": "sleep_in" },
+      { "name": "Sleeping", "animation": "sleeping" },
+      { "name": "WorkIn", "animation": "work_in" },
+      { "name": "Working", "animation": "working" },
+      { "name": "SadIn", "animation": "sad_in" },
+      { "name": "Sad", "animation": "sad" }
+    ],
+    "transitions": [
+      { "from": "entry", "to": "Reset_Idle" },
+      { "from": "Reset_Idle", "to": "Idle", "exitTimeMs": 100 },
+      { "from": "Reset_Happy", "to": "Happy", "exitTimeMs": 100 },
+      { "from": "Reset_Eating", "to": "Eating", "exitTimeMs": 100 },
+      { "from": "Reset_SleepIn", "to": "SleepIn", "exitTimeMs": 100 },
+      { "from": "Reset_WorkIn", "to": "WorkIn", "exitTimeMs": 100 },
+      { "from": "Reset_SadIn", "to": "SadIn", "exitTimeMs": 100 },
+      {
+        "from": "Idle",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "Idle",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "Idle",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "Idle",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      { "from": "Idle", "to": "Reset_SadIn", "condition": { "input": "sad" } },
+      { "from": "Happy", "to": "Reset_Idle", "condition": { "input": "idle" } },
+      {
+        "from": "Happy",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "Happy",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "Happy",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      { "from": "Happy", "to": "Reset_SadIn", "condition": { "input": "sad" } },
+      {
+        "from": "Eating",
+        "to": "Reset_Idle",
+        "condition": { "input": "idle" }
+      },
+      {
+        "from": "Eating",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "Eating",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "Eating",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      {
+        "from": "Eating",
+        "to": "Reset_SadIn",
+        "condition": { "input": "sad" }
+      },
+      {
+        "from": "SleepIn",
+        "to": "Reset_Idle",
+        "condition": { "input": "idle" }
+      },
+      {
+        "from": "SleepIn",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "SleepIn",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "SleepIn",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      {
+        "from": "SleepIn",
+        "to": "Reset_SadIn",
+        "condition": { "input": "sad" }
+      },
+      {
+        "from": "Sleeping",
+        "to": "Reset_Idle",
+        "condition": { "input": "idle" }
+      },
+      {
+        "from": "Sleeping",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "Sleeping",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "Sleeping",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      {
+        "from": "Sleeping",
+        "to": "Reset_SadIn",
+        "condition": { "input": "sad" }
+      },
+      {
+        "from": "WorkIn",
+        "to": "Reset_Idle",
+        "condition": { "input": "idle" }
+      },
+      {
+        "from": "WorkIn",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "WorkIn",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "WorkIn",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "WorkIn",
+        "to": "Reset_SadIn",
+        "condition": { "input": "sad" }
+      },
+      {
+        "from": "Working",
+        "to": "Reset_Idle",
+        "condition": { "input": "idle" }
+      },
+      {
+        "from": "Working",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "Working",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "Working",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "Working",
+        "to": "Reset_SadIn",
+        "condition": { "input": "sad" }
+      },
+      { "from": "SadIn", "to": "Reset_Idle", "condition": { "input": "idle" } },
+      {
+        "from": "SadIn",
+        "to": "Reset_Happy",
+        "condition": { "input": "happy" }
+      },
+      {
+        "from": "SadIn",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "SadIn",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "SadIn",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      { "from": "Sad", "to": "Reset_Idle", "condition": { "input": "idle" } },
+      { "from": "Sad", "to": "Reset_Happy", "condition": { "input": "happy" } },
+      {
+        "from": "Sad",
+        "to": "Reset_Eating",
+        "condition": { "input": "eating" }
+      },
+      {
+        "from": "Sad",
+        "to": "Reset_SleepIn",
+        "condition": { "input": "sleeping" }
+      },
+      {
+        "from": "Sad",
+        "to": "Reset_WorkIn",
+        "condition": { "input": "working" }
+      },
+      { "from": "SleepIn", "to": "Sleeping", "exitTimeMs": 750 },
+      { "from": "WorkIn", "to": "Working", "exitTimeMs": 750 },
+      { "from": "SadIn", "to": "Sad", "exitTimeMs": 750 }
+    ]
+  }
+}

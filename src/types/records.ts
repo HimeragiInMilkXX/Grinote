@@ -20,7 +20,8 @@ export type OnAirRecord = {
     projects: Project;
     /** true once the reward animation was shown (XP itself is awarded at completion) */
     reward_redeemed: boolean;
-    resource_gained: Record<string, number>
+    /** What the task gave (TaskLoot, src/lib/inventory/loot.ts, use asTaskLoot); null before the inventory system */
+    loot?: unknown;
     /** Reward snapshot (TaskRewardBreakdown, src/lib/rewards/breakdown.ts); null on records before Reward Engine v1.0 */
     reward_breakdown?: unknown;
     formula_version?: string | null;

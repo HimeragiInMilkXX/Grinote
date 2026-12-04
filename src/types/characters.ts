@@ -4,40 +4,19 @@ type Character = {
     name: string;
     group: string;
     description: string;
-    growth_step: Record<number, number>
+    /** Level -> XP per level-up from that level on (XP curve and the reward's growth stage). */
+    growth_step: Record<number, number>;
+    /** Food keys (src/lib/inventory/catalog.ts) the character loves / dislikes. */
+    preferred_foods: string[];
+    disliked_foods: string[];
+    /** Rive rig folder: public/character/rive/<rive_model>/stage<N>.riv */
+    rive_model: string;
+    /** Level each Rive stage starts at (stage1 = first entry). */
+    rive_stage_levels: number[];
+    /** File in public/character/thumbnail/ (null = "<rive_model>.png"). */
+    thumbnail: string | null;
 
 }
 
 /** Columns selected when listing characters to pick from. */
-type CharacterSummary = Pick<Character, "id" | "name" | "group" | "description">
-
-type CharacterLevelChanges = {
-
-    prev_lv: number,
-    prev_xp: number,
-    xp_gained: number,
-
-    growth_step: Record<number, number>
-
-}
-
-type Resource = {
-
-    id: string;
-    type: "food" | "sweet" | "drink",
-    xp: number;
-    name: string,
-    description: string
-
-}
-
-type ProjectResource = {
-
-    id: number;
-    project_id: string;
-    resource_id: number;
-    quantity: number;
-    
-    resources?: Resource;
-
-}
+type CharacterSummary = Pick<Character, "id" | "name" | "group" | "description" | "preferred_foods" | "disliked_foods" | "rive_model" | "thumbnail">

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { buildSettingsPatch, canRenameCharacter, CHARACTER_NAME_MAX, DAILY_GOAL_MAX_HOURS, projectToSettingsInput, type ProjectSettingsInput } from "@/lib/projects/settings";
 import { WEEKDAYS } from "@/lib/projects/work-days";
+import { characterThumbnail } from "@/lib/character/level";
 import { format } from "date-fns";
 import { Lock, Pencil, RadioTower } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -188,7 +189,7 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
                     <div className="flex gap-4 items-center">
 
                         { characterName && (
-                            <Image src={`/character/thumbnail/${encodeURIComponent( characterName )}.png`} width={72} height={72} className="aspect-square object-cover rounded-lg bg-muted" alt={characterName}/>
+                            <Image src={characterThumbnail( project.characters )} width={72} height={72} className="aspect-square object-cover rounded-lg bg-muted" alt={characterName}/>
                         )}
 
                         <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm flex-1">

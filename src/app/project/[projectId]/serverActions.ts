@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient, requireUser } from "@/utils/supabase/server";
-import { updateResource } from "./character/serverActions";
+import { grantStarterPack } from "@/lib/inventory/actions";
 
 export const updateTutorialProgress = async ( project_id: string, index: number ) => {
 
@@ -36,8 +36,9 @@ export const updateTutorialProgress = async ( project_id: string, index: number 
 
     if( updateError ) throw updateError?.message;
 
+    // finishing the tutorial gives the inventory starter pack (once)
     if( newProgress[newProgress.length - 1] )
-        await updateResource( project_id, {"1": 1, "2": 1, "3": 1} )
+        await grantStarterPack( project_id )
 
     return true
 

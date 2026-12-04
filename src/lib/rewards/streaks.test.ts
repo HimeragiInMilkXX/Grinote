@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDaysToKey, computeCurrentStreak, computeLongestStreak, computeProjectStreak, computeTaskStreak, dateKeyInZone, isoWeekdayOfKey, startOfDayKey } from "./streaks";
+import { analyzeStreak } from "./streaks";
 
 // 2026-11-23 is a Monday
 const MON = "2026-11-23";
@@ -125,6 +126,57 @@ describe( "computeLongestStreak", () => {
     it( "treats every day as a work day when work_days is empty", () => {
         const keys = [ "2026-11-20", MON ];
         expect( computeLongestStreak( { completionDayKeys: keys, todayKey: MON, workDays: [] } ) ).toBe( 1 );
+    });
+
+});
+
+describe( "analyzeStreak (streak restores)", () => {
+
+    // 2026-12-01 is a Tuesday; every day is a work day unless workDays says otherwise
+    const days = ( ...keys: string[] ) => keys;
+
+    it( "matches the current streak without breaks", () => {
+        const s = analyzeStreak( { completionDayKeys: days( "2026-11-29", "2026-11-30", "2026-12-01" ), todayKey: "2026-12-01", workDays: [], earliestDayKey: "2026-11-29" } );
+        expect( s ).toMatchObject( { current: 3, effective: 3, breakKey: null, anchorKey: null, lost: 0 } );
+    });
+
+    it( "finds the lost streak at the last break", () => {
+        // 11-26..11-29 done, 11-30 missed, 12-01 done
+        const s = analyzeStreak( { completionDayKeys: days( "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-12-01" ), todayKey: "2026-12-01", workDays: [] } );
+        expect( s ).toMatchObject( { current: 1, breakKey: "2026-11-30", anchorKey: "2026-11-29", lost: 4, restored: false } );
+    });
+
+    it( "today without a completion yet doesn't break, yesterday missed does", () => {
+        const alive = analyzeStreak( { completionDayKeys: days( "2026-11-30" ), todayKey: "2026-12-01", workDays: [], earliestDayKey: "2026-11-30" } );
+        expect( alive ).toMatchObject( { current: 1, breakKey: null } );
+        const broken = analyzeStreak( { completionDayKeys: days( "2026-11-28", "2026-11-29" ), todayKey: "2026-12-01", workDays: [] } );
+        expect( broken ).toMatchObject( { current: 0, breakKey: "2026-11-30", anchorKey: "2026-11-29", lost: 2 } );
+    });
+
+    it( "a restore adds its days while no further work day is missed", () => {
+        const base = { completionDayKeys: days( "2026-11-27", "2026-11-28", "2026-11-29", "2026-12-01" ), workDays: [] as number[] };
+        const restores = [ { anchorKey: "2026-11-29", amount: 3, usedOnKey: "2026-12-01" } ];
+        const s = analyzeStreak( { ...base, todayKey: "2026-12-01", restores } );
+        expect( s ).toMatchObject( { current: 1, bonus: 3, effective: 4, restored: true } );
+
+        // continuing the next day keeps it
+        const next = analyzeStreak( { ...base, completionDayKeys: [ ...base.completionDayKeys, "2026-12-02" ], todayKey: "2026-12-02", restores } );
+        expect( next.effective ).toBe( 5 );
+
+        // missing a work day after the restore breaks it again; the lost streak includes the bonus
+        const lost = analyzeStreak( { ...base, todayKey: "2026-12-03", restores } );
+        expect( lost ).toMatchObject( { current: 0, bonus: 0, breakKey: "2026-12-02", anchorKey: "2026-12-01", lost: 4 } );
+    });
+
+    it( "the days before the first completion are a break with nothing lost", () => {
+        const s = analyzeStreak( { completionDayKeys: days( "2026-11-30" ), todayKey: "2026-12-01", workDays: [] } );
+        expect( s ).toMatchObject( { current: 1, breakKey: "2026-11-29", anchorKey: null, lost: 0 } );
+    });
+
+    it( "skips non-work days", () => {
+        // work days Mon-Fri; 11-28 Sat, 11-29 Sun free
+        const s = analyzeStreak( { completionDayKeys: days( "2026-11-27", "2026-11-30" ), todayKey: "2026-11-30", workDays: [ 1, 2, 3, 4, 5 ], earliestDayKey: "2026-11-27" } );
+        expect( s ).toMatchObject( { current: 2, breakKey: null } );
     });
 
 });

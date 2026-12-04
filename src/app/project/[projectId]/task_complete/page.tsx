@@ -12,7 +12,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import NextActionPrompt from "@/components/next-action/next-action-prompt";
 import { loadNextActionSummary } from "@/lib/next-action/data";
-import { createClient } from "@/utils/supabase/server";
+import { createClient, requireUser } from "@/utils/supabase/server";
+import TaskCompleteRewards from "@/components/project/task-complete/task-complete-rewards";
+import { asTaskLoot } from "@/lib/inventory/loot";
+import { loadInventoryView } from "@/lib/inventory/data";
 
 const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/project/[projectId]/task_complete"> ) => {
 
@@ -30,9 +33,15 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
     // XP was awarded at completion. First visit: animate before -> after. Revisit: show the result.
     const firstView = !record.reward_redeemed;
     const initTotalXp = breakdown ? ( firstView ? breakdown.before.totalXp : breakdown.after.totalXp ) : Number( project.character_xp );
-    const xpGained = breakdown && firstView ? breakdown.awardedXp : 0;
+    // after - before also covers loot bonus XP (duplicate recipes)
+    const xpGained = breakdown && firstView ? breakdown.after.totalXp - breakdown.before.totalXp : 0;
 
-    const nextAction = await loadNextActionSummary( await createClient(), projectId );
+    const supabase = await createClient();
+    const nextAction = await loadNextActionSummary( supabase, projectId );
+
+    const loot = asTaskLoot( record.loot );
+    const user = await requireUser( supabase );
+    const inventory = loot?.mailbox.length ? await loadInventoryView( supabase, projectId, user.id ).catch( () => null ) : null;
 
     const time = getMsFormatted( record.duration );
     const timer = summarizeStoredTimer( record.timer );
@@ -74,7 +83,8 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                 </div>
             </div>
 
-            <div className="lg:basis-0 lg:grow">
+            <div className="flex flex-col gap-4 lg:basis-0 lg:grow">
+                <TaskCompleteRewards projectId={projectId} recordId={record.id} loot={loot} view={inventory} autoOpen={firstView}/>
                 {
                     breakdown
                         ? <TaskRewardBreakdownCard breakdown={breakdown}/>

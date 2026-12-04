@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import type { NextActionState } from "@/lib/next-action/actions";
 import type { NextActionView } from "@/lib/next-action/types";
 import { Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAtomValue } from "jotai";
+import { rewardChoicesPendingAtom } from "@/atoms/inventory_atoms";
 import NextActionDialog from "./next-action-dialog";
 import NextActionPlan from "./next-action-plan";
 
@@ -28,14 +30,18 @@ const NextActionPrompt = ( { projectId, autoOpen, candidateCount, saved: initial
     const [ saved, setSaved ] = useState( initialSaved );
     const [ today, setToday ] = useState( todayKey );
 
+    // reward choices of the task (inventory) open first; this popup waits until they're closed
+    const choicesPending = useAtomValue( rewardChoicesPendingAtom );
+    const autoOpened = useRef( false );
+
     useEffect( () => {
 
-        if( !autoOpen || candidateCount === 0 ) return;
+        if( !autoOpen || candidateCount === 0 || choicesPending || autoOpened.current ) return;
 
-        const timer = setTimeout( () => setOpen( true ), AUTO_OPEN_DELAY_MS );
+        const timer = setTimeout( () => { autoOpened.current = true; setOpen( true ); }, AUTO_OPEN_DELAY_MS );
         return () => clearTimeout( timer );
 
-    }, [ autoOpen, candidateCount ] );
+    }, [ autoOpen, candidateCount, choicesPending ] );
 
     const onChanged = ( state: NextActionState ) => { setSaved( state.saved ); setToday( state.todayKey ); };
 
