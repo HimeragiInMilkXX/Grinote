@@ -26,12 +26,12 @@ const PreviewTaskNode = ( { data }: NodeProps<TaskNodeType> ) => {
             children={
 
                 <div
-                    className={`task-node relative p-3 rounded-[3px] min-w-36 text-center hover:shadow-sm ${ primary ? BORDER[primary] : "border border-gray-700" } ${data.task.isCompleted && '*:pointer-events-none opacity-30'}`}
+                    className={`task-node relative p-3 rounded-[3px] w-max min-w-36 max-w-60 text-center hover:shadow-sm ${ primary ? BORDER[primary] : "border border-gray-700" } ${data.task.isCompleted && '*:pointer-events-none opacity-30'}`}
                     style={{ backgroundColor: data.task.bg_color ?? "#fff", color: data.task.text_color ?? "#000" }}
                     >
                     <div className="rounded-[3px]">
                         { !data.task.isRoot && <Handle type="target" position={Position.Left} id="target" />}
-                        <div className={`font-normal text-[12px] ${ isDeleted ? "line-through" : "" }`}>{data.task.task_name}</div>
+                        <div className={`font-normal text-[12px] leading-[18px] break-words line-clamp-3 ${ isDeleted ? "line-through" : "" }`} title={data.task.task_name}>{data.task.task_name}</div>
                         <Handle type="source" position={Position.Right} id="source" />
                     </div>
                     { change && (

@@ -56,7 +56,7 @@ const ProjectDashboardSchedule = ( { projectId, todayKey, today, upcoming, hasAc
                     { today.length === 0
                         ? <p className="text-xs text-muted-foreground"> 今日の予定はすべて終わりました。 </p>
                         : (
-                            <ul className="flex flex-col gap-1">
+                            <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
                                 { today.map( e => (
                                     <li key={e.id} className="flex items-center gap-2 rounded-lg border px-2 py-1">
                                         { e.isLoop && <Repeat className="size-3 shrink-0 text-muted-foreground" aria-label="繰り返し"/> }

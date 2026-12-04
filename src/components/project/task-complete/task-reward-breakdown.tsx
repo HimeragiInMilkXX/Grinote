@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import type { TaskRewardBreakdown } from "@/lib/rewards/breakdown";
@@ -114,8 +115,25 @@ function buildRows( b: TaskRewardBreakdown ): Row[] {
 
 }
 
+/** The detailed rows: inline, or behind a native disclosure (works in server components). */
+function Details( { collapsible, children }: { collapsible: boolean; children: ReactNode } ) {
+
+    if( !collapsible ) return <>{ children }</>;
+
+    return (
+        <details className="group flex flex-col">
+            <summary className="cursor-pointer list-none text-sm font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">内訳を見る ▾</span>
+                <span className="hidden group-open:inline">内訳を閉じる ▴</span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-3">{ children }</div>
+        </details>
+    );
+
+}
+
 /** Shows how a task's XP was calculated, from the snapshot stored at completion. */
-const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdown } ) => {
+const TaskRewardBreakdownCard = ( { breakdown, collapsible = false }: { breakdown: TaskRewardBreakdown; /** factor chips always, the detailed rows behind 内訳を見る */ collapsible?: boolean } ) => {
 
     const rows = buildRows( breakdown );
     const base = breakdown.config.baseXp;
@@ -137,6 +155,19 @@ const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdow
             </CardHeader>
 
             <CardContent className="flex flex-col gap-3">
+
+                { collapsible && (
+                    <ul className="flex flex-wrap gap-1.5" aria-label="ボーナス倍率">
+                        <li className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">基本 { base }</li>
+                        { rows.map( row => (
+                            <li key={row.key} className={ `rounded-full px-2 py-0.5 text-xs tabular-nums ${ row.factor > 1 ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400" : "bg-muted text-muted-foreground" }` }>
+                                { row.label } ×{ x2( row.factor ) }
+                            </li>
+                        ) ) }
+                    </ul>
+                ) }
+
+                <Details collapsible={collapsible}>
 
                 <div className="flex items-center justify-between text-sm">
                     <span className="font-medium">基本XP</span>
@@ -180,6 +211,8 @@ const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdow
                 )}
 
                 <p className="text-[11px] text-muted-foreground">計算式 v{ breakdown.formulaVersion }</p>
+
+                </Details>
 
             </CardContent>
         </Card>

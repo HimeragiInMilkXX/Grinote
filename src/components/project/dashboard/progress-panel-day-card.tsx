@@ -30,7 +30,7 @@ const ProgressPanelDayCard = ( { project_id, today, date, label, isWorkDay, star
 
     return (
         <div className={
-            `p-4 w-100 items-center flex justify-start leading-tight bg-gray-200
+            `px-4 py-3 w-full items-center rounded-lg flex justify-start leading-tight bg-gray-200
             ${!isWorkDay && 'opacity-38'} ${ isSameDay( today, date ) && 'box-border [box-shadow:inset_0_0_0_2px_#43ff52] cursor-pointer' }`}
             onClick={() => {
 

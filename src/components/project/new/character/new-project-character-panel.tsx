@@ -40,7 +40,7 @@ const NewProjectCharacterPanel = ( { characters }: {
             </CardContent>
 
             <CardFooter>
-                <Button className="w-full" disabled={isLoading} onClick={handleSubmit}> { isLoading ? "送信中..." : "次へ" } </Button>
+                <Button className="w-full" disabled={!!isLoading} onClick={handleSubmit}> { isLoading ? "送信中..." : "次へ" } </Button>
             </CardFooter>
 
         </Card>

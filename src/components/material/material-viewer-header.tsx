@@ -10,8 +10,8 @@ import LinkNodesDialog from "./link/link-nodes-dialog"
 import { MaterialFlagButtons } from "./material-flag-buttons"
 import { useMaterialActions } from "./use-material-actions"
 
-/** Name, type, favourite/pin buttons, "link to task" button and linked-task chips. Used as the title of every material view. */
-const MaterialViewerHeader = ( { material, onChange }: { material: Material, onChange: ( patch: Partial<Material> ) => void } ) => {
+/** Name, type, favourite/pin buttons, "link to task" button, extra `actions` and linked-task chips. Used as the title of every material view. */
+const MaterialViewerHeader = ( { material, onChange, actions }: { material: Material, onChange: ( patch: Partial<Material> ) => void, actions?: React.ReactNode } ) => {
 
     const { toggleFavourite, togglePin, bumpVersion } = useMaterialActions();
 
@@ -40,6 +40,7 @@ const MaterialViewerHeader = ( { material, onChange }: { material: Material, onC
                 <button type="button" onClick={() => setLinkOpen( true )} className="flex items-center gap-1 text-sm px-2 py-1 rounded hover:bg-muted cursor-pointer shrink-0" title="タスクにリンク">
                     <Link2 size={16}/> タスクにリンク
                 </button>
+                { actions }
             </div>
             { links.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">

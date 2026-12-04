@@ -3,8 +3,11 @@
 import { fetchPlayableMaterial, fetchReadonlyMaterial, getMaterial } from "@/app/project/[projectId]/materials/serverActions";
 import { supported_audio_format } from "@/lib/file-formats";
 import { Material } from "@/types/materials";
+import { Maximize2, PanelBottomOpen } from "lucide-react";
 import { useEffect, useState } from "react";
+import { usePanelRef } from "react-resizable-panels";
 import ExternalView from "./external/external-view";
+import MaterialSplit from "./material-split";
 import MaterialViewerHeader from "./material-viewer-header";
 import MemoSection from "./memo/memo-section";
 import MemoView from "./memo/memo-view";
@@ -13,12 +16,19 @@ import VideoView from "./playable/video-view";
 import ImageView from "./readonly/image-view";
 import PdfView from "./readonly/pdf/pdf-view";
 
-/** Renders any material by type, with the shared header and (for non-memo types) a memo section at the bottom. */
-const MaterialViewer = ( { project_id, material_id, memoHeightClass }: { project_id: string, material_id: number, memoHeightClass?: string } ) => {
+/**
+ * Renders any material by type, with the shared header. Non-memo types get a resizable split:
+ * the viewer above and the memo section below (the memo can be collapsed to enlarge the viewer).
+ * `layoutId` is the localStorage key of the split; `memoHeightClass` sizes the editor of memo-only materials.
+ */
+const MaterialViewer = ( { project_id, material_id, memoHeightClass, layoutId = "material-viewer-split", className = "" }: { project_id: string, material_id: number, memoHeightClass?: string, layoutId?: string, className?: string } ) => {
 
     const [ material, setMaterial ] = useState<Material | null>( null );
     const [ media, setMedia ] = useState<{ url: string, ext: string | undefined } | null>( null );
     const [ error, setError ] = useState<string | null>( null );
+
+    const memoRef = usePanelRef();
+    const [ memoCollapsed, setMemoCollapsed ] = useState( false );
 
     useEffect( () => {
 
@@ -52,7 +62,16 @@ const MaterialViewer = ( { project_id, material_id, memoHeightClass }: { project
 
     if( !material ) return <p className="p-6 text-muted-foreground"> 読み込み中… </p>;
 
-    const title = <MaterialViewerHeader material={material} onChange={patch => setMaterial( m => m ? { ...m, ...patch } : m )} />;
+    const memoToggle = material.type === "memos" ? null : (
+        // Show the memo at its default 35% (expand() would restore only the min size after a reload)
+        <button type="button" onClick={() => memoCollapsed ? memoRef.current?.resize( "35%" ) : memoRef.current?.collapse()}
+            className="flex items-center gap-1 text-sm px-2 py-1 rounded hover:bg-muted cursor-pointer shrink-0"
+            title={memoCollapsed ? "メモを表示する" : "メモを閉じてビューアを広げる"}>
+            { memoCollapsed ? <><PanelBottomOpen size={16}/> メモを表示</> : <><Maximize2 size={16}/> ビューアを広げる</> }
+        </button>
+    );
+
+    const title = <MaterialViewerHeader material={material} onChange={patch => setMaterial( m => m ? { ...m, ...patch } : m )} actions={memoToggle} />;
 
     let view: React.ReactNode = null;
 
@@ -73,10 +92,9 @@ const MaterialViewer = ( { project_id, material_id, memoHeightClass }: { project
     }
 
     return (
-        <>
-            { view ?? <p className="p-6 text-muted-foreground"> 読み込み中… </p> }
-            <MemoSection material={material} heightClass={memoHeightClass} />
-        </>
+        <MaterialSplit layoutId={layoutId} memoRef={memoRef} onMemoCollapsedChange={setMemoCollapsed} className={className}
+            view={view ?? <p className="p-6 text-muted-foreground"> 読み込み中… </p>}
+            memo={<MemoSection material={material} fill />} />
     );
 
 }

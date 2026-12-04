@@ -65,21 +65,23 @@ export function TaskLootCard( { loot, compact = false }: { loot: TaskLoot; compa
                 </div>
             </div>
 
-            <ul className="flex flex-col gap-1.5">
+            {/* tiles fill the width, so every item stays visible without a long single column */}
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
                 { loot.grants.map( ( g, i ) => {
                     const note = outcomeNote( g );
                     const roll = rollNote( g );
                     const rarity = g.kind === "enhancement" ? ENHANCEMENT_BY_KEY.get( g.key )?.rarity : undefined;
                     return (
-                        <li key={i} className="flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-sm">
-                            <Image src={itemImage( g.kind, g.key )} alt="" width={36} height={36} className={g.outcome === "added_locked" ? "grayscale" : ""}/>
-                            <div className="flex min-w-0 flex-col">
+                        <li key={i} className="flex items-start gap-2 rounded-lg border bg-background px-2 py-1.5 text-sm" title={[ LOOT_SOURCE_LABEL[g.source], roll, note ].filter( Boolean ).join( " / " )}>
+                            <Image src={itemImage( g.kind, g.key )} alt="" width={40} height={40} className={cn( "shrink-0", g.outcome === "added_locked" && "grayscale" )}/>
+                            <div className="flex min-w-0 flex-col leading-snug">
                                 <span className="font-medium">
                                     {itemName( g.kind, g.key )}
                                     { rarity && <span className="ml-1 text-xs text-amber-700">{RARITY_LABEL[rarity]}</span> }
                                 </span>
-                                <span className="text-xs text-muted-foreground">{LOOT_SOURCE_LABEL[g.source]}{ roll ? ` ・ ${roll}` : "" }</span>
-                                { note && <span className="text-xs text-orange-700">{note}</span> }
+                                <span className="text-[11px] text-muted-foreground">{LOOT_SOURCE_LABEL[g.source]}</span>
+                                { roll && <span className="text-[11px] text-muted-foreground">{roll}</span> }
+                                { note && <span className="text-[11px] text-orange-700">{note}</span> }
                             </div>
                         </li>
                     );

@@ -23,9 +23,16 @@ const ProjectPageTree = async ( { searchParams, params }: Props ) => {
 
     const { projectId } = await params;
 
-    const activeTask: OnAirRecord | null = await getActiveTask( projectId );
+    const supabase = await createClient();
+
     // the node of a finished task must stay as it is until its report is confirmed
-    const pendingReport = await getPendingReport( projectId );
+    const [ activeTask, pendingReport, { nodes, edges }, nextAction, scheduleHighlights ] = await Promise.all( [
+        getActiveTask( projectId ) as Promise<OnAirRecord | null>,
+        getPendingReport( projectId ),
+        fetchGraph( projectId ),
+        loadNextActionSummary( supabase, projectId ),
+        loadTodayScheduleHighlights( supabase, projectId ),
+    ] );
 
     if( activeTask || pendingReport ) {
 
@@ -33,13 +40,6 @@ const ProjectPageTree = async ( { searchParams, params }: Props ) => {
 
     }
 
-    const { nodes, edges } = await fetchGraph(projectId);
-
-    const supabase = await createClient();
-    const [ nextAction, scheduleHighlights ] = await Promise.all( [
-        loadNextActionSummary( supabase, projectId ),
-        loadTodayScheduleHighlights( supabase, projectId ),
-    ] );
 
     return (
         <ReactFlowProvider>

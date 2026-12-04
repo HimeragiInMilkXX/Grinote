@@ -6,6 +6,7 @@ import { Inbox } from "lucide-react";
 import { toast } from "sonner";
 import { useSetAtom } from "jotai";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { inventoryVersionAtom } from "@/atoms/inventory_atoms";
 import { claimMailboxItem } from "@/lib/inventory/actions";
@@ -120,7 +121,7 @@ function ClaimPanel( { item, state, prefs, busy, onClaim }: { item: MailboxItem;
                         );
                     } ) }
                 </div>
-                <Button disabled={left !== 0 || busy} onClick={() => onClaim( { type: "foods", keys } )}>受け取る</Button>
+                <Button disabled={left !== 0 || busy} onClick={() => onClaim( { type: "foods", keys } )}>{ busy ? <><Spinner/> 受け取り中…</> : "受け取る" }</Button>
             </div>
         );
 
@@ -151,7 +152,7 @@ function ClaimPanel( { item, state, prefs, busy, onClaim }: { item: MailboxItem;
                 <span className="text-xs text-muted-foreground">発見</span>
                 <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">{ options.discoveries.map( k => <Choice key={k} type="discovery" k={k}/> ) }</div>
             </> }
-            <Button disabled={!choice || busy} onClick={() => choice && onClaim( choice )}>受け取る</Button>
+            <Button disabled={!choice || busy} onClick={() => choice && onClaim( choice )}>{ busy ? <><Spinner/> 受け取り中…</> : "受け取る" }</Button>
         </div>
     );
 

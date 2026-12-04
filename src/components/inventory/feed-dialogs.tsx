@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, ChefHat, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -114,6 +115,8 @@ export function FeedDialog( { target, state, prefs, busy, onClose, onFeed, onCus
                 )}
 
                 <DialogFooter className="gap-2">
+
+                    { busy && <Spinner className="self-center" aria-label="処理中"/> }
                     <Button variant="outline" onClick={onClose} disabled={busy}>キャンセル</Button>
                     <Button variant="secondary" onClick={() => onCustom( { kind: t.kind, key: t.key } )} disabled={busy || qty < 1}>個数を指定</Button>
                     <Button onClick={() => onFeed( { kind: t.kind, key: t.key, quantity: 1 } )} disabled={busy || qty < 1}>1個あげる</Button>
@@ -213,6 +216,7 @@ export function QuantityDialog( { request, state, prefs, busy, onClose, onFeed }
                 )}
                 { !valid && value !== "" && <p className="text-sm text-destructive">個数は1〜{Math.max( 1, max )}で入力してください。</p> }
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="処理中"/> }
                     <Button variant="outline" onClick={onClose} disabled={busy}>キャンセル</Button>
                     <Button onClick={() => valid && onFeed( { ...r, quantity: n } )} disabled={!valid || busy}>あげる</Button>
                 </DialogFooter>

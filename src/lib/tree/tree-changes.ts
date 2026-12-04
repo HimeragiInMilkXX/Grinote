@@ -125,7 +125,7 @@ export const makeTreeEdge = ( source: string, target: string ): Edge => ({
     targetHandle: "target",
     deletable: true,
     type: "smoothstep",
-    animated: true,
+    animated: false,
 });
 
 const norm = ( s: string ) => s.trim().toLowerCase();

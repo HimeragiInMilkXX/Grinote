@@ -63,7 +63,7 @@ const NewProjectGoalForm = () => {
             </CardContent>
 
             <CardFooter>
-                <Button type="submit" form="new-project-goal-form" className="w-full" disabled={isLoading}> { isLoading ? "送信中..." : "次へ" } </Button>
+                <Button type="submit" form="new-project-goal-form" className="w-full" disabled={!!isLoading}> { isLoading ? "送信中..." : "次へ" } </Button>
             </CardFooter>
 
         </Card>

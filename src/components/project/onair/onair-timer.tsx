@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { formatMinutes } from "@/components/project/journey/format";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useSetAtom } from "jotai";
+import { isLoadingAtom } from "@/components/miscellaneous/loading-overlay";
+import { Spinner } from "@/components/ui/spinner";
 import { AbandonDialog, BreakEndDialog, BreakOfferDialog, PauseReasonDialog, StarterCheckDialog, TimerChangeDialog } from "./timer/timer-dialogs";
 import { notifyTimer } from "./timer/timer-notify";
 
@@ -42,6 +45,7 @@ const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
 
     const [ task, setTask ] = useState<OnAirRecord>( activeTask );
     const [ busy, setBusy ] = useState( false );
+    const setOverlay = useSetAtom( isLoadingAtom );
     const [ ended, setEnded ] = useState( false );
     const [ dialog, setDialog ] = useState<null | "pause" | "abandon" | "change">( null );
     const [ breakEndDismissed, setBreakEndDismissed ] = useState( false );
@@ -141,13 +145,16 @@ const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
 
     // ---- actions ----
 
+    // both end in a server redirect: block the page until the next one is shown
     const complete = async () => {
         setEnded( true );
+        setOverlay( "タスクを完成しています…" );
         await finishTask( task.id, task.project_id );
     };
 
     const abandon = async () => {
         setEnded( true );
+        setOverlay( "タスクを終了しています…" );
         await abandonTask( task.id, task.project_id );
     };
 
@@ -181,7 +188,7 @@ const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
             </div>
 
             <div className={cn( "flex flex-col items-center gap-1 rounded-xl border p-4", timer.phase === "break" || timer.phase === "awaiting" ? "bg-emerald-50 dark:bg-emerald-950/30" : timer.phase === "paused" ? "bg-amber-50 dark:bg-amber-950/30" : "bg-background" )}>
-                <p className="text-sm text-muted-foreground">{phaseLabel}</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{phaseLabel}{ busy && <Spinner className="size-3.5" aria-label="保存中"/> }</p>
 
                 {
                     isCustomBreak

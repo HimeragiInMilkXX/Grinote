@@ -17,9 +17,9 @@ const ProjectDashboardCharacter = ( { activeTask, project }: { activeTask: OnAir
     }, [activeTask])
 
     return (
-        // capped so a taller side column (e.g. the next action card) can't push the page sideways
-        <div className="max-h-[80vh] shrink-0">
-            <RiveCharacter character={project.characters} level={Number( project.character_level ) || 1} ref={riveCharacterRef} className="h-full" onRiveReady={onRiveReady}/>
+        // fixed responsive size: it no longer follows the height of the card columns
+        <div className="flex justify-center self-center">
+            <RiveCharacter character={project.characters} level={Number( project.character_level ) || 1} ref={riveCharacterRef} className="size-[min(42dvh,22rem)]" onRiveReady={onRiveReady}/>
         </div>
     )
 }

@@ -125,6 +125,11 @@
 }
 
 :root {
+  /* space kept free for the floating project navigation (nav left offset + pill width + gap) */
+  --nav-gutter: 6.75rem;
+  @media (width >= 64rem) {
+    --nav-gutter: 10rem;
+  }
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);

@@ -6,7 +6,7 @@ const ProjectPageMaterial = async ( { params }: PageProps<"/project/[projectId]/
 
     return (
 
-        <div className="w-full pl-[7.5vw] pr-[2.5vw]">
+        <div className="h-dvh w-full pl-(--nav-gutter) pr-2">
             <MaterialTabs project_id={projectId}/>
         </div>
 

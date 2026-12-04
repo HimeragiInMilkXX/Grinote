@@ -65,13 +65,13 @@ const AudioView = ( { src, title = "マテリアル名", className = "" }: { src
     return (
 
         <>
-            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3">
+            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3 shrink-0">
                 { typeof title === "string" ? <h3 className="text-2xl"> { title } </h3> : title }
                 {/* Play */}
                 <Button variant="ghost" className={`${ isPlaying ? "bg-red-300 hover:bg-red-400" : "bg-green-300 hover:bg-green-400"} py-3 px-4.5`} onClick={onPlayPause}> { isPlaying ? <div className="flex items-center gap-1.5 leading-tight">Pause <Pause/></div> : <div className="flex items-center gap-1.5 leading-tight">Play <Play/></div> } </Button>
             </div>
-            <div className={cn( className, "flex flex-col gap-3 w-full" )}>
-                <div className="flex flex-col gap-6 pb-3 overflow-auto py-6 min-h-fit max-w-full">
+            <div className={cn( className, "flex flex-col gap-3 w-full flex-1 min-h-0" )}>
+                <div className="flex flex-col gap-6 pb-3 overflow-auto py-6 min-h-0 max-w-full">
                     <WavesurferPlayer
                         height={100}
                         waveColor="black"

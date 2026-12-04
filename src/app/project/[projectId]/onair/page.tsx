@@ -1,3 +1,4 @@
+import PageShell from "@/components/layout/page-shell";
 import { redirect } from "next/navigation";
 import { getActiveTask, getPendingReport, getTaskFromNode } from "./serverActions";
 import { OnAirRecord } from "@/types/records";
@@ -18,10 +19,8 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
     const { projectId } = await params;
 
     // a finished task waits for its report before anything else can start
-    const pendingReport = await getPendingReport( projectId );
+    const [ pendingReport, activeTask ]: [ Awaited<ReturnType<typeof getPendingReport>>, OnAirRecord | null ] = await Promise.all( [ getPendingReport( projectId ), getActiveTask( projectId ) ] );
     if( pendingReport ) redirect( `/project/${projectId}/task_report?recordId=${pendingReport.id}` );
-
-    const activeTask: OnAirRecord | null = await getActiveTask( projectId );
 
     if( !activeTask ) {
 
@@ -33,9 +32,9 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
             if( task?.isAction && !task.isCompleted ) {
 
                 return (
-                    <div className="flex justify-center">
+                    <PageShell size="lg" className="items-center">
                         <TimerStartPanel projectId={projectId} nodeId={nodeId} taskName={task.task_name}/>
-                    </div>
+                    </PageShell>
                 );
 
             }
@@ -49,18 +48,19 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
     // a task is already running: the requested node can't start
     if( nodeId && nodeId !== activeTask.node_id ) redirect( `/project/${projectId}/onair` );
 
-    const project: Project = await getProject( projectId );
-
-    const linkedMaterials: MaterialSummary[] = await getNodeLinks( projectId, activeTask.node_id ).catch( () => [] );
+    const [ project, linkedMaterials ]: [ Project, MaterialSummary[] ] = await Promise.all( [
+        getProject( projectId ),
+        getNodeLinks( projectId, activeTask.node_id ).catch( (): MaterialSummary[] => [] ),
+    ] );
 
     return (
-        <div className="flex flex-col items-center gap-6">
-            <div className="flex gap-3">
+        <PageShell size="xl" className="items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-3">
                 <OnAirCharacter project={project}/>
                 <OnAirTimer activeTask={activeTask} serverNow={Date.now()}/>
             </div>
             <OnAirLinkedMaterials project_id={projectId} node_id={activeTask.node_id} initialMaterials={linkedMaterials}/>
-        </div>
+        </PageShell>
     )
 }
 

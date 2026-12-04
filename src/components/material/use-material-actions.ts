@@ -15,6 +15,7 @@ export const useMaterialActions = () => {
 
     const toggleFavourite = async ( material: Flags ): Promise<boolean | null> => {
 
+        const pending = toast.loading( "お気に入りを更新中…" );
         try {
             await setMaterialFavourite( material.project_id, material.id, !material.is_favourite );
             bumpVersion( v => v + 1 );
@@ -22,12 +23,15 @@ export const useMaterialActions = () => {
         } catch( e ) {
             toast.error( String( e ) );
             return null;
+        } finally {
+            toast.dismiss( pending );
         }
 
     }
 
     const togglePin = async ( material: Flags ): Promise<string | null | false> => {
 
+        const pending = toast.loading( "ピン留めを更新中…" );
         try {
             const pinned = !material.pinned_at;
             const res = await setMaterialPinned( material.project_id, material.id, pinned );
@@ -37,6 +41,8 @@ export const useMaterialActions = () => {
         } catch( e ) {
             toast.error( String( e ) );
             return false;
+        } finally {
+            toast.dismiss( pending );
         }
 
     }

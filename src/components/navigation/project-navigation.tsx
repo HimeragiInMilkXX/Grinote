@@ -1,8 +1,7 @@
 "use client";
 
-import { getActiveTask, getPendingReport } from "@/app/project/[projectId]/onair/serverActions";
 import { House, Network, RadioTower, Cat, FolderBookmark, Settings, BookOpenText, CalendarDays } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
@@ -11,7 +10,7 @@ import { memoUnsavedAtom } from "@/atoms/material_atoms";
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { useAtomValue } from "jotai/react";
 import { inventoryVersionAtom } from "@/atoms/inventory_atoms";
-import { getUnclaimedCount } from "@/lib/inventory/actions";
+import { getNavStatus } from "@/lib/navigation/actions";
 
 type Props = {
 
@@ -66,24 +65,25 @@ const ProjectNavigation = ( { projectId }: Props ) => {
         }
     ];
 
-    const [ hasActiveTask, setHasActiveTask ] = useState( false );
-
-    useEffect( () => {
-
-        // a finished task with a pending report also shows the dot (on-air leads to the report)
-        Promise.all( [ getActiveTask( projectId ), getPendingReport( projectId ) ] )
-            .then( ( [ active, pending ] ) => setHasActiveTask( active != null || pending != null ) )
-            .catch( () => setHasActiveTask( false ) );
-
-    }, [projectId, pathname])
-
-    // unclaimed rewards in the mailbox (red dot on the character item)
+    // open task (a finished task with a pending report counts: on-air leads to the report)
+    // and unclaimed mailbox rewards, in one server round trip
     const inventoryVersion = useAtomValue( inventoryVersionAtom );
+    const [ hasActiveTask, setHasActiveTask ] = useState( false );
     const [ unclaimed, setUnclaimed ] = useState( 0 );
 
     useEffect( () => {
 
-        getUnclaimedCount( projectId ).then( setUnclaimed ).catch( () => setUnclaimed( 0 ) );
+        let cancelled = false;
+
+        getNavStatus( projectId ).then( status => {
+
+            if( cancelled ) return;
+            setHasActiveTask( status.hasOpenTask );
+            setUnclaimed( status.unclaimed );
+
+        } );
+
+        return () => { cancelled = true; };
 
     }, [projectId, pathname, inventoryVersion])
 
@@ -99,7 +99,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
     const hasUnsavedChanges = useMemo( () => ( unsavedChanges.projectId === projectId && unsavedChanges.requiresSave ) || unsavedMemoIds.length > 0 || unsavedSettings, [ unsavedChanges, unsavedMemoIds, unsavedSettings, projectId ] );
 
     return (
-        <nav className="absolute top-1/2 -translate-y-1/2 left-16 z-10">
+        <nav className="absolute top-1/2 -translate-y-1/2 left-4 lg:left-16 z-10">
 
             <ul className="list-none flex flex-col gap-8 bg-gray-200/50 p-6 py-8 rounded-full">
 
@@ -122,7 +122,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
                                         <div>
 
-                                            <Link href={item.href}
+                                            <Link href={item.href} className="relative block"
 
                                                 onNavigate={e => {
 
@@ -132,7 +132,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
                                                 }}
 
-                                            ><Icon size={30} aria-label={item.label}/></Link>
+                                            ><Icon size={30} aria-label={item.label}/><NavLinkPending/></Link>
 
                                             { isOnAirPage && ( hasActiveTask && (
 
@@ -168,6 +168,19 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
         </nav>
     )
+
+}
+
+/** Spinner over the clicked icon while the next page loads (slow networks). */
+const NavLinkPending = () => {
+
+    const { pending } = useLinkStatus();
+
+    return pending ? (
+        <span className="pointer-events-none absolute inset-0 -m-1.5 flex items-center justify-center" aria-hidden>
+            <span className="size-full animate-spin rounded-full border-2 border-gray-400/60 border-t-transparent"/>
+        </span>
+    ) : null;
 
 }
 

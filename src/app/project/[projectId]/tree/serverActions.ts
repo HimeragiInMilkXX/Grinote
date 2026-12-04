@@ -291,7 +291,7 @@ const convertToRfFormat = ( tableTaskRows: ({ time_limit: string } & TableTaskRo
             targetHandle: "target",
             deletable: row.isCompleted ? false : true,
             type: "smoothstep",
-            animated: true
+            animated: false
 
         } )
 

@@ -45,6 +45,8 @@ const MaterialRow = ( { material, reloadList }: MaterialRowProps ) => {
 
         if( !window.confirm( `「${material.name}」を削除しますか？タスクとのリンクも解除されます。この操作は元に戻せません。` ) ) return;
 
+        const pending = toast.loading( "削除中…" );
+
         try {
 
             await deleteMaterial(material);
@@ -56,6 +58,7 @@ const MaterialRow = ( { material, reloadList }: MaterialRowProps ) => {
 
         } finally {
 
+            toast.dismiss( pending );
             reloadList();
 
         }

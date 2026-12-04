@@ -30,7 +30,7 @@ const DashboardProjectList = ( { projects }: Props ) => {
     }, [projects])
 
     return (
-        <div className="w-full h-[30vh] overflow-scroll scrollbar-none flex flex-col gap-1.5">
+        <div className="w-full max-h-[70dvh] overflow-y-auto flex flex-col gap-1.5 pr-1">
 
             {
 

@@ -34,7 +34,7 @@ const ProjectDashboardNextAction = ( { projectId, saved: initialSaved, hasDraft:
     const [ hasDraft, setHasDraft ] = useState( initialHasDraft );
     const [ todayKey, setTodayKey ] = useState( initialToday );
     const [ pending, startTransition ] = useTransition();
-    // compact by default: the card sits next to the character, whose size follows the column height
+    // compact by default (reasons on demand)
     const [ showDetails, setShowDetails ] = useState( false );
 
     const onChanged = ( state: NextActionState ) => {
@@ -77,7 +77,9 @@ const ProjectDashboardNextAction = ( { projectId, saved: initialSaved, hasDraft:
 
             { saved && (
                 <>
-                    <NextActionPlan plan={saved} todayKey={todayKey} projectId={projectId} startable startDisabledReason={startDisabledReason} compact={!showDetails}/>
+                    <div className="max-h-[45dvh] overflow-y-auto">
+                        <NextActionPlan plan={saved} todayKey={todayKey} projectId={projectId} startable startDisabledReason={startDisabledReason} compact={!showDetails}/>
+                    </div>
                     { ( saved.message || saved.items.some( i => i.reason ) ) && (
                         <Button size="xs" variant="link" className="self-start px-0" onClick={() => setShowDetails( v => !v )}>
                             { showDetails ? "理由を閉じる" : "理由を見る" }

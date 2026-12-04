@@ -73,9 +73,10 @@ const TaskCompleteCharacter = ( { record, project, initTotalXp, xpGained }: Task
     }, [])
 
     return (
-        <div>
+        <div className="flex flex-col items-center gap-2">
+            {/* capped: at full column width the character alone was taller than the screen */}
             <RiveCharacter character={project.characters} level={level} animating={animating} skipToken={skipToken}
-                ref={riveCharacterRef} className="h-full" onRiveReady={onRiveReady}/>
+                ref={riveCharacterRef} className="size-[min(34dvh,18rem)]" onRiveReady={onRiveReady}/>
             <CharacterXPBar ref={characterXPBarRef} initTotalXp={initTotalXp} growth_step={project.characters!.growth_step}
                 onLevelUp={() => riveCharacterRef.current?.fireSuccess()}
                 onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}/>

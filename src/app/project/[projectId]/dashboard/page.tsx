@@ -1,3 +1,4 @@
+import PageShell from '@/components/layout/page-shell';
 import ProjectDashboardProgressPanel from '@/components/project/dashboard/project-dashboard-progress-panel';
 import ProjectDashboardJourneyLink from '@/components/project/dashboard/project-dashboard-journey-link';
 import ProjectDashboardNextAction from '@/components/project/dashboard/project-dashboard-next-action';
@@ -45,9 +46,11 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
     ] );
 
     return (
-        <div className='flex gap-3'>
+        <PageShell size="xl">
+            {/* xl: character | next action + schedule | streaks + week + journey. lg: the third column goes under the character */}
+            <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
             <ProjectDashboardCharacter activeTask={activeTask} project={project}/>
-            <div className="flex flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-3">
                 <ProjectDashboardNextAction
                     projectId={projectId}
                     saved={nextAction.saved}
@@ -66,11 +69,14 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                         hasActiveTask={!!activeTask}
                         hasPendingReport={!!pendingReport}/>
                 ) }
+            </div>
+            <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 xl:col-start-auto">
                 { inventory && <ProjectDashboardStreaks projectId={projectId} streak={inventory.streak} dailyStreak={inventory.dailyStreak} unclaimed={inventory.unclaimed}/> }
                 <ProjectDashboardProgressPanel project={project} scheduleCounts={ schedule ? dayCountsOf( schedule ) : {} }/>
                 <ProjectDashboardJourneyLink projectId={projectId} pendingReportId={pendingReport?.id ?? null}/>
             </div>
-        </div>
+            </div>
+        </PageShell>
     )
 }
 

@@ -26,7 +26,7 @@ const PdfView = ( { src, className = "", title }: { src: string, className?: str
     return (
 
         <>
-            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3">
+            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3 shrink-0">
                 { title ?? <h3 className="text-2xl"> マテリアル名 </h3> }
                 <div className={cn( "flex gap-3 items-center", isSaving && 'opacity-80 pointer-events-none' )}>
 
@@ -39,8 +39,8 @@ const PdfView = ( { src, className = "", title }: { src: string, className?: str
 
                 </div>
             </div>
-            <div className={cn( className, "flex flex-col gap-3 w-full relative")}>
-                <PdfEditor ref={pdfEditorRef} src={src} onSavingChange={setIsSaving} className="min-h-100"/>
+            <div className={cn( className, "flex flex-col gap-3 w-full relative flex-1 min-h-48")}>
+                <PdfEditor ref={pdfEditorRef} src={src} onSavingChange={setIsSaving} className="flex-1 min-h-0"/>
             </div>
         </>
 

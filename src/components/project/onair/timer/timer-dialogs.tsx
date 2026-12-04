@@ -7,6 +7,7 @@ import { FREE_TIMER_CHANGES, TIMER_CONFIG, timerModeLabel } from "@/lib/timer/co
 import type { TimerChoice, TimerMode, TimerState } from "@/lib/timer/types";
 import { useEffect, useState } from "react";
 import TimerPicker from "./timer-picker";
+import { Spinner } from "@/components/ui/spinner";
 
 const MIN = 60_000;
 
@@ -32,6 +33,7 @@ export function PauseReasonDialog( { open, onCancel, onConfirm, busy }: { open: 
                     rows={3}
                 />
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="保存中"/> }
                     <Button variant="outline" onClick={ () => onConfirm( null ) } disabled={busy}>理由なしで一時停止</Button>
                     <Button onClick={ () => onConfirm( reason.trim() || null ) } disabled={busy || !reason.trim()}>理由を記録して一時停止</Button>
                 </DialogFooter>
@@ -56,6 +58,7 @@ export function BreakOfferDialog( { open, kind, onAccept, onSkip, busy }: { open
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="保存中"/> }
                     <Button variant="outline" onClick={onSkip} disabled={busy}>スキップして続ける</Button>
                     <Button onClick={onAccept} disabled={busy}>{minutes}分休憩する</Button>
                 </DialogFooter>
@@ -78,6 +81,7 @@ export function BreakEndDialog( { open, onResume, onChangeTimer, onLater, busy, 
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="保存中"/> }
                     <Button variant="outline" onClick={onChangeTimer} disabled={busy}>タイマーを変更</Button>
                     { !needsSwitch && <Button onClick={onResume} disabled={busy}>作業を再開</Button> }
                 </DialogFooter>
@@ -121,6 +125,7 @@ export function TimerChangeDialog( { open, state, onCancel, onConfirm, busy }: {
                 }
                 <TimerPicker value={choice} onChange={setChoice} disabledModes={disabled}/>
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="保存中"/> }
                     <Button variant="outline" onClick={onCancel} disabled={busy}>キャンセル</Button>
                     <Button variant={ willReset ? "destructive" : "default" } onClick={ () => onConfirm( choice ) } disabled={busy || same}>
                         { willReset ? "リセットして変更" : "変更する" }
@@ -155,6 +160,7 @@ export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }
                                 <DialogDescription>このまま続けますか？（タイマーはカウントアップで進んでいます）</DialogDescription>
                             </DialogHeader>
                             <DialogFooter>
+                                { busy && <Spinner className="self-center" aria-label="保存中"/> }
                                 <Button variant="outline" onClick={ () => setStep( "stop" ) } disabled={busy}>やめる</Button>
                                 <Button onClick={ () => pick( { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } ) } disabled={busy}>続ける</Button>
                             </DialogFooter>
@@ -186,6 +192,7 @@ export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }
                             </DialogHeader>
                             <TimerPicker value={choice} onChange={setChoice} disabledModes={ [ "starter" ] }/>
                             <DialogFooter>
+                                { busy && <Spinner className="self-center" aria-label="保存中"/> }
                                 <Button variant="outline" onClick={ () => setStep( "ask" ) } disabled={busy}>戻る</Button>
                                 <Button onClick={ () => onSwitch( choice ) } disabled={busy || choice.mode === "starter"}>このタイマーで続ける</Button>
                             </DialogFooter>
@@ -209,6 +216,7 @@ export function AbandonDialog( { open, onCancel, onConfirm, busy }: { open: bool
                     <DialogDescription>タイマーを止めて、このタスクの記録を終了します。XPはもらえません。</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
+                    { busy && <Spinner className="self-center" aria-label="保存中"/> }
                     <Button variant="outline" onClick={onCancel} disabled={busy}>やめておく</Button>
                     <Button variant="destructive" onClick={onConfirm} disabled={busy}>諦める</Button>
                 </DialogFooter>

@@ -21,7 +21,7 @@ const Dashboard = async () => {
     const isIntroductionDone = await hasDoneIntroduction();
 
     return (
-        <div className="flex flex-col gap-3">
+        <div className="flex w-full max-w-2xl flex-col gap-3 px-4">
 
             <section className="flex items-center justify-between gap-6">
                 <h2 className="text-xl"> Grinoteへようこそ </h2>

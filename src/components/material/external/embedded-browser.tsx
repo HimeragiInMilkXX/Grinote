@@ -7,9 +7,7 @@ const EmbeddedBrowser = ( { className = '', src }: { className?: string, src: st
         
             src={src}
             title="Embedded Browser"
-            width="100%"
-            height="100%"
-            className={`${className} border-none pb-3 overflow-hidden`}
+            className={`${className} w-full h-full min-h-0 border-none pb-3 overflow-hidden`}
 
         />
     )

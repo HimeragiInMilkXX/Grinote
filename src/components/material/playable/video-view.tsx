@@ -9,11 +9,11 @@ const VideoView = ( { src, className = "", title }: { src: string, className?: s
 
     return (
         <>
-            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3">
+            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3 shrink-0">
                 { title ?? <h3 className="text-2xl"> マテリアル名 </h3> }
             </div>
-            <div className={cn( className, "flex flex-col gap-3 w-full" )}>
-                <div className="pb-3 overflow-auto max-w-full pt-3">
+            <div className={cn( className, "flex flex-col gap-3 w-full flex-1 min-h-0" )}>
+                <div className="pb-3 overflow-auto max-w-full pt-3 min-h-0">
                     <VideoPlayer>
                         <VideoSkin className="aspect-video">
                             <YouTubeVideo src={src} />

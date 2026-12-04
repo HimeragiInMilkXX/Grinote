@@ -279,7 +279,7 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
 
         if( !canEdit ) return;
 
-        const newEdge = { ...connection, type: ConnectionLineType.SmoothStep, animated: true };
+        const newEdge = { ...connection, type: ConnectionLineType.SmoothStep, animated: false };
 
         setElements((current) => ({
             ...current,
@@ -549,7 +549,7 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
                 sourceHandle: connectingNodeInfo.handle_id,
                 target: newNode.id,
                 type: "smoothstep",
-                animated: true
+                animated: false
 
             }
 

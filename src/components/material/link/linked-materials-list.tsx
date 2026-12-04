@@ -41,9 +41,10 @@ const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクさ
                     </ul>
                 ) }
             <Sheet open={openId !== null} onOpenChange={open => { if( !open ) closeSheet() }}>
-                <SheetContent side="right" className="w-[min(900px,95vw)]! max-w-none! sm:max-w-none! overflow-y-auto p-6">
+                {/* flex column: the viewer fills the sheet's height (memo-only materials scroll inside it) */}
+                <SheetContent side="right" className="flex flex-col w-[95vw]! max-w-none! sm:max-w-3xl! xl:max-w-5xl! overflow-y-auto p-6">
                     <SheetHeader className="sr-only"><SheetTitle> マテリアル </SheetTitle></SheetHeader>
-                    { openId !== null && <MaterialViewer project_id={project_id} material_id={openId} memoHeightClass="h-[40vh]" /> }
+                    { openId !== null && <MaterialViewer project_id={project_id} material_id={openId} memoHeightClass="h-[40vh]" layoutId="material-viewer-sheet-split" className="flex-1" /> }
                 </SheetContent>
             </Sheet>
         </>

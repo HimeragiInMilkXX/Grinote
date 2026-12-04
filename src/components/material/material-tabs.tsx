@@ -48,7 +48,7 @@ const MaterialTabs = ( { project_id }: { project_id: string }) => {
     }
 
     return (
-        <Tabs className="flex-row-reverse p-6 gap-0 h-screen" orientation="vertical" value={currentTab} onValueChange={setCurrentTab}>
+        <Tabs className="flex-row-reverse py-6 pl-0 pr-4 gap-0 h-dvh" orientation="vertical" value={currentTab} onValueChange={setCurrentTab}>
             <TabsList className="bg-transparent! gap-3 p-0! h-full! relative justify-between">
 
                 <div className="max-h-full pb-12">

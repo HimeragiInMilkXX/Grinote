@@ -50,7 +50,7 @@ const ProjectDashboardProgressPanel = ( { project, scheduleCounts }: Props ) => 
     }, [week] )
 
     return (
-        <section className='flex gap-1.5 flex-col items-center'>
+        <section className='flex w-full gap-1.5 flex-col items-center'>
             {
 
                 WEEKDAYS.map( ( day, i ) => (

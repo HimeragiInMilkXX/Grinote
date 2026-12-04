@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import PageShell from "@/components/layout/page-shell";
 import TaskReportFlow from "@/components/project/task-report/task-report-flow";
 import { getReport } from "./serverActions";
 
@@ -14,9 +15,9 @@ const ProjectTaskReportPage = async ( { searchParams, params }: PageProps<"/proj
     const report = await getReport( id, projectId );
 
     return (
-        <div className="flex h-[90vh] w-full justify-center overflow-y-auto">
+        <PageShell size="lg" className="items-center">
             <TaskReportFlow report={report}/>
-        </div>
+        </PageShell>
     );
 
 };
