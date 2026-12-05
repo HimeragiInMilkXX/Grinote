@@ -5,14 +5,22 @@ import type { ScheduleHighlight } from "@/lib/schedule/types"
 import { useReactFlow } from "@xyflow/react"
 import { taskMinutes } from "@/lib/timer/suggest"
 import { formatMinutes } from "@/components/project/journey/format"
+import { cn } from "cn"
 
 type Status = { label: string, className: string }
+
+type Props = { nodeId: string, task: Task, isRunning: boolean, scheduled?: ScheduleHighlight }
+    & React.ComponentProps<"div">
 
 /**
  * Read-only details of a node while a task is running or its report is pending (the tree can't be
  * edited then, so the tooltip shows more instead of edit hints). Rendered only when it opens.
+ *
+ * It's used as the Base UI tooltip popup (`render` of `TooltipContent`), so it must pass the props it
+ * gets (ref, hover handlers, data-open/closed, className) to its root element, or the tooltip never closes.
+ * `children` (the shadcn arrow) is dropped, like the plain `<div>` popups do.
  */
-export default function ActiveTaskTooltip( { nodeId, task, isRunning, scheduled }: { nodeId: string, task: Task, isRunning: boolean, scheduled?: ScheduleHighlight } ) {
+export default function ActiveTaskTooltip( { nodeId, task, isRunning, scheduled, className, children: _arrow, ...rest }: Props ) {
 
     const { getEdges, getNode } = useReactFlow()
 
@@ -31,7 +39,7 @@ export default function ActiveTaskTooltip( { nodeId, task, isRunning, scheduled 
     const required = Math.max( 1, Number( task.repetitions_required ) || 1 )
 
     return (
-        <div className="flex max-w-72 flex-col items-start gap-1.5 bg-white/90 p-1 text-left text-gray-800">
+        <div {...rest} className={cn( className, "flex max-w-72 flex-col items-start gap-1.5 bg-white/90 p-1 text-left text-gray-800" )}>
             <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`rounded px-1.5 py-px text-[10px] font-bold ${status.className}`}>{ status.label }</span>
                 { task.isAction && <span className="text-[10px] text-gray-500">{ task.isLoop ? "繰り返しタスク" : "1回のタスク" }</span> }
