@@ -28,7 +28,11 @@ export default function FormTextField<T extends FieldValues>( { control, name, i
             render={ ( { field, fieldState } ) => (
                 <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={id}> {label} </FieldLabel>
-                    { description && <FieldDescription> {description} </FieldDescription> }
+                    {/* FieldDescription is a <p>: block content (e.g. the password hint list) needs a <div>, or the HTML is invalid and hydration fails */}
+                    { description && ( typeof description === "string"
+                        ? <FieldDescription> {description} </FieldDescription>
+                        : <div data-slot="field-description" className="text-left text-sm leading-normal font-normal text-muted-foreground"> {description} </div>
+                    ) }
                     { type === "password"
                         ? <PasswordInput { ...field } id={id} aria-invalid={fieldState.invalid} placeholder={placeholder} autoComplete={autoComplete} disabled={disabled} />
                         : <Input { ...field } id={id} type={type} aria-invalid={fieldState.invalid} placeholder={placeholder} autoComplete={autoComplete} disabled={disabled} />

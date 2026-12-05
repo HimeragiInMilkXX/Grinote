@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod/v4"
 
-import dynamic from "next/dynamic";
+import { DurationField } from "@/components/ui/duration-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { redirect } from "next/navigation";
@@ -20,10 +20,6 @@ import { WEEKDAYS } from "@/lib/projects/work-days";
 import { PROJECT_COLOR_KEYS, type ProjectColor } from "@/lib/projects/colors";
 import ProjectColorPicker from "@/components/project/project-color-picker";
 
-const DurationPicker = dynamic(() => import("react-duration-picker"), {
-    ssr: false,
-    loading: () => <div className="text-sm text-muted-foreground">Loading…</div>,
-});
 
 export const newProjectDetailsFormSchema = z.object({
 
@@ -148,10 +144,12 @@ const NewProjectDetailsForm = ( { defaultColor }: { defaultColor: ProjectColor }
                             render={({ field, fieldState }) => (
                                 <Field data-invalid={fieldState.invalid}>
                                     <FieldLabel htmlFor="new-project-details-form-daily-time-goal"> 目標時間（毎日） </FieldLabel>
-                                    <DurationPicker
+                                    <DurationField
+                                        id="new-project-details-form-daily-time-goal"
+                                        value={field.value}
                                         onChange={field.onChange}
-                                        initialDuration={{ hours: 0, minutes: 0, seconds: 0}}
                                         maxHours={10}
+                                        aria-invalid={fieldState.invalid}
                                     />
                                     {fieldState.invalid && (
                                         <FieldError errors={[fieldState.error]} />

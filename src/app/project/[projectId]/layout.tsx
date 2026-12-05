@@ -9,6 +9,7 @@ import { redirectIfNotAuthenticated } from "@/utils/redirectIfNotAuthenticated";
 import { redirect } from "next/navigation";
 import { ChatProvider } from "@/providers/chat-provider";
 import { errorMessage } from "@/utils/utils";
+import ProjectOpenedTracker from "@/components/project/project-opened-tracker";
 
 export default async function ProjectPageLayout({ children, params }: LayoutProps<"/project/[projectId]">) {
 
@@ -31,6 +32,7 @@ export default async function ProjectPageLayout({ children, params }: LayoutProp
 	return (
 		<main className="relative h-dvh w-full overflow-hidden">
 			<ProjectNavigation projectId={projectId}/>
+			<ProjectOpenedTracker projectId={projectId}/>
             {children}
 			<AppMenuMount/>
 			<ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/>

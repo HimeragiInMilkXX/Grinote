@@ -57,7 +57,7 @@ export interface DayPanelRow {
     isWorkDay: boolean;
     /** the goal date is before this day */
     pastGoal: boolean;
-    /** unfinished scheduled tasks of the day (carried ones first on today) */
+    /** unfinished scheduled tasks of the day (overdue ones stay on their past day) */
     tasks: CalendarScheduleEntry[];
     /** done entries scheduled for the day */
     doneCount: number;
@@ -104,11 +104,8 @@ export function buildDayPanel( { projects, plans, entries, focusKey, todayKey }:
             const workDays = p.work_days ?? [];
             const onThisDay = plan && ( plan.scheduledFor === focusKey || ( isToday && plan.scheduledFor < todayKey ) );
 
-            // the focused day: its unfinished entries; today also shows carried ones (oldest first)
-            const tasks = own.filter( e =>
-                ( e.dayKey === focusKey && ( e.state === "open" || e.state === "carried" ) )
-                || ( isToday && e.state === "carried" && e.dayKey !== focusKey ),
-            ).sort( ( a, b ) => ( a.dayKey === focusKey ? 1 : 0 ) - ( b.dayKey === focusKey ? 1 : 0 ) || byDayThenTree( a, b ) );
+            // the focused day: its unfinished entries (a past day keeps its overdue ones until the user moves them)
+            const tasks = own.filter( e => e.dayKey === focusKey && ( e.state === "open" || e.state === "overdue" ) ).sort( byDayThenTree );
 
             const nextKey = own.find( e => e.state === "open" && e.dayKey > focusKey )?.dayKey ?? null;
 
@@ -130,14 +127,14 @@ export function buildDayPanel( { projects, plans, entries, focusKey, todayKey }:
 
 }
 
-/** Unfinished scheduled tasks per "projectId|dayKey" (carried ones count on today), for calendar badges. */
+/** Unfinished scheduled tasks per "projectId|dayKey" (overdue ones on their own day), for calendar badges. */
 export function pendingCounts( entries: readonly CalendarScheduleEntry[], todayKey: string ): Map<string, number> {
 
     const map = new Map<string, number>();
 
     for( const e of entries ) {
-        if( e.state !== "open" && e.state !== "carried" ) continue;
-        const key = `${e.projectId}|${e.state === "carried" ? todayKey : e.dayKey}`;
+        if( e.state !== "open" && e.state !== "overdue" ) continue;
+        const key = `${e.projectId}|${e.dayKey}`;
         map.set( key, ( map.get( key ) ?? 0 ) + 1 );
     }
 

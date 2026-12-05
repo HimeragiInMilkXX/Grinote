@@ -9,6 +9,14 @@ import { getNodeLinks } from "../materials/serverActions";
 import OnAirLinkedMaterials from "@/components/project/onair/onair-linked-materials";
 import { MaterialSummary } from "@/types/materials";
 import TimerStartPanel from "@/components/project/onair/timer/timer-start-panel";
+import OnAirTaskDetail from "@/components/project/onair/onair-task-detail";
+import { createClient } from "@/utils/supabase/server";
+import { loadScheduleView, loadTodayFocusMs, scheduleTodayKey } from "@/lib/schedule/data";
+import { entriesForDay } from "@/lib/schedule/days";
+import { isPending } from "@/lib/schedule/rules";
+import { intervalToMinutes } from "@/lib/rewards/breakdown";
+import { taskMinutes } from "@/lib/timer/suggest";
+import type { OnAirGoals } from "@/components/project/onair/onair-timer";
 
 const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[projectId]/onair"> ) => {
 
@@ -48,18 +56,42 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
     // a task is already running: the requested node can't start
     if( nodeId && nodeId !== activeTask.node_id ) redirect( `/project/${projectId}/onair` );
 
-    const [ project, linkedMaterials ]: [ Project, MaterialSummary[] ] = await Promise.all( [
+    const supabase = await createClient();
+    const todayKey = scheduleTodayKey();
+    const parentId = activeTask.nodes?.parent_node_id ?? null;
+
+    // the extras are best-effort: the timer must show even when one of them fails
+    const [ project, linkedMaterials, todayOtherFocusMs, schedule, parent ]: [ Project, MaterialSummary[], number, Awaited<ReturnType<typeof loadScheduleView>>, { task_name: string; isRoot: boolean } | null ] = await Promise.all( [
         getProject( projectId ),
         getNodeLinks( projectId, activeTask.node_id ).catch( (): MaterialSummary[] => [] ),
+        loadTodayFocusMs( supabase, projectId, todayKey, { excludeRecordId: activeTask.id } ).catch( () => 0 ),
+        loadScheduleView( supabase, projectId ).catch( () => null ),
+        parentId
+            ? Promise.resolve( supabase.from( "nodes" ).select( "task_name, isRoot" ).eq( "id", parentId ).maybeSingle() ).then( r => r.data as { task_name: string; isRoot: boolean } | null, () => null )
+            : Promise.resolve( null ),
     ] );
+
+    const goals: OnAirGoals = {
+        taskGoalMs: activeTask.nodes ? Math.round( taskMinutes( activeTask.nodes.time_limit ) * 60_000 ) : 0,
+        dailyGoalMs: intervalToMinutes( project.daily_time_goal ) * 60_000,
+        todayOtherFocusMs,
+    };
+
+    const todayPlanned = schedule
+        ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( e => isPending( e ) && e.nodeId === activeTask.node_id ).length
+        : 0;
 
     return (
         <PageShell size="xl" className="items-center gap-6">
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            {/* character on the left, the timer next to it */}
+            <div className="flex w-full flex-col items-center justify-center gap-6 md:flex-row md:items-start">
                 <OnAirCharacter project={project}/>
-                <OnAirTimer activeTask={activeTask} serverNow={Date.now()}/>
+                <OnAirTimer activeTask={activeTask} serverNow={Date.now()} goals={goals}/>
             </div>
-            <OnAirLinkedMaterials project_id={projectId} node_id={activeTask.node_id} initialMaterials={linkedMaterials}/>
+            <div className="grid w-full max-w-4xl gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                { activeTask.nodes && <OnAirTaskDetail task={activeTask.nodes} parentName={ parent && !parent.isRoot ? parent.task_name : null } todayPlanned={todayPlanned}/> }
+                <OnAirLinkedMaterials project_id={projectId} node_id={activeTask.node_id} initialMaterials={linkedMaterials}/>
+            </div>
         </PageShell>
     )
 }

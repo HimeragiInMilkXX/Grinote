@@ -24,7 +24,7 @@ export function AskUserPart({ part }: { part: AskUserToolPart }) {
             <StatusIcon />
           </TraceIcon>
           <TraceTitle>
-            Asked {count} {count === 1 ? "question" : "questions"}
+            {count}件の質問をしました
           </TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>

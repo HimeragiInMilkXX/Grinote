@@ -31,6 +31,7 @@ import type { GraphEditRequest } from "@/atoms/graph_edit_request_atom";
 import { nextActionHighlightAtom } from "@/atoms/next_action_atom";
 import NextActionDialog from "@/components/next-action/next-action-dialog";
 import { afterTreeSave } from "@/lib/next-action/actions";
+import { NEXT_ACTION_ENABLED } from "@/lib/next-action/config";
 import { planHighlights } from "@/lib/next-action/resolve";
 import type { PlanItemRole } from "@/lib/next-action/types";
 import { scheduleTodayHighlightAtom, scheduleVersionAtom } from "@/atoms/schedule_atoms";
@@ -56,6 +57,8 @@ interface FlowClientProps {
     saveGraphToNodes: ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string ) => Promise<{ idMap: IdMap }>;
     isInitialEditMode?: boolean
     /** nodes of the saved next action (highlighted) */
+    /** node of the running task (or the pending report) */
+    activeNodeId?: string | null
     nextActionHighlights?: Record<string, PlanItemRole>
     /** nodes with pending schedule entries today (highlighted) */
     scheduleHighlights?: Record<string, ScheduleHighlight>
@@ -63,6 +66,9 @@ interface FlowClientProps {
 }
 
 export const hasActiveTaskAtom = atom(false);
+
+/** node id of the running task (or the one whose report is pending), for the tree tooltip */
+export const activeTaskNodeIdAtom = atom<string | null>(null);
 
 /**
  * Accepted AI drafts were built against the saved tree; give their new nodes fresh ids if any
@@ -138,7 +144,7 @@ const FlowNotice = ( { children }: { children: React.ReactNode } ) => (
     </Panel>
 )
 
-function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNodes, project_id, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
+function FlowClient( { hasActiveTask, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
 
     // For onboarding
     const advanceTutorial = useTutorialStep( project_id );
@@ -153,6 +159,11 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
     // Determine whether nodes are interactable
     const setHasActiveTaskAtom = useSetAtom(hasActiveTaskAtom)
     useEffect( () => setHasActiveTaskAtom( hasActiveTask ), [hasActiveTask, setHasActiveTaskAtom]);
+    const setActiveTaskNodeId = useSetAtom(activeTaskNodeIdAtom)
+    useEffect( () => {
+        setActiveTaskNodeId( activeNodeId );
+        return () => setActiveTaskNodeId( null );
+    }, [activeNodeId, setActiveTaskNodeId]);
 
     // Next action: highlighted nodes + the "plan the next task?" popup after a save
     const setNextActionHighlights = useSetAtom( nextActionHighlightAtom );
@@ -619,7 +630,7 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
             await advanceTutorial( 1 );
 
             // ask for a next action only when the plan is missing or the edit invalidated it
-            afterTreeSave( project_id ).then( ( { ask, highlights } ) => {
+            if( NEXT_ACTION_ENABLED ) afterTreeSave( project_id ).then( ( { ask, highlights } ) => {
                 setNextActionHighlights( highlights );
                 if( ask && hadChanges ) setNextActionOpen( true );
             } );
@@ -908,12 +919,12 @@ function FlowClient( { hasActiveTask, initialNodes, initialEdges, saveGraphToNod
 
                 />
 
-                <NextActionDialog
+                { NEXT_ACTION_ENABLED && <NextActionDialog
                     projectId={project_id}
                     open={nextActionOpen}
                     onOpenChange={setNextActionOpen}
                     origin="tree_saved"
-                    onChanged={state => setNextActionHighlights( planHighlights( state.saved ) )}/>
+                    onChanged={state => setNextActionHighlights( planHighlights( state.saved ) )}/> }
 
                 {/* Reminder of if there is less than two node */}
                 { (elements.nodes.length <= 1 && !isEditMode) && (

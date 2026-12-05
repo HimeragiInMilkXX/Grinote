@@ -141,6 +141,8 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
 
         const row: Record<string, unknown> = { ...node };
         SYSTEM_COLUMNS.forEach( column => delete row[column] );
+        // the cached timer suggestion is written only by getTimerSuggestion (a stale canvas must not overwrite it)
+        delete row.suggested_timer;
 
         return { ...row, ...systemColumns, id, project_id, parent_node_id: null, time_limit }
 

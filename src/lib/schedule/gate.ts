@@ -11,7 +11,7 @@
 
 export interface ScheduleGateInput {
     todayKey: string;
-    /** open + carried entries shown on today */
+    /** open entries planned for today */
     todayPending: number;
     /** today's focus reached daily_time_goal (false when there is no goal) */
     goalReached: boolean;

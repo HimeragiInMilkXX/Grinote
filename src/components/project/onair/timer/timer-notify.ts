@@ -34,14 +34,14 @@ function beep() {
 }
 
 /** Toast + sound, plus a system notification when the tab is in the background. */
-export function notifyTimer( title: string, body?: string, opts: { sound?: boolean } = {} ) {
+export function notifyTimer( title: string, body?: string, opts: { sound?: boolean, tag?: string } = {} ) {
 
     toast( title, { description: body } );
     if( opts.sound !== false ) beep();
 
     try {
         if( typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState === "hidden" ) {
-            new Notification( title, { body, tag: "grinote-timer" } );
+            new Notification( title, { body, tag: opts.tag ?? "grinote-timer" } );
         }
     } catch { /* some browsers only allow notifications from a service worker */ }
 

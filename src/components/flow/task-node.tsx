@@ -5,7 +5,8 @@ import { Handle, NodeProps, Position, useNodeId } from "@xyflow/react"
 import { Repeat, StickyNote, Check } from 'lucide-react';
 import PlainTextToolTip from "../miscellaneous/plain-text-tooltip";
 import { useAtomValue } from "jotai";
-import { hasActiveTaskAtom } from "./flow-client";
+import { activeTaskNodeIdAtom, hasActiveTaskAtom } from "./flow-client";
+import ActiveTaskTooltip from "./active-task-tooltip";
 import { nextActionHighlightAtom } from "@/atoms/next_action_atom";
 import { ROLE_LABELS } from "@/lib/next-action/labels";
 import { scheduleTodayHighlightAtom } from "@/atoms/schedule_atoms";
@@ -27,12 +28,13 @@ const scheduleOutline = ( withRing: boolean ) => `outline-3 outline-violet-400 $
 const SCHEDULE_BADGE = "bg-violet-400 text-violet-950";
 
 const scheduleBadgeText = ( h: ScheduleHighlight ) =>
-    `${h.carried ? "持ち越し" : "今日"}${h.count > 1 ? ` ×${h.count}` : ""}`;
+    `今日${h.count > 1 ? ` ×${h.count}` : ""}`;
 
 const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
 
     const hasActiveTask = useAtomValue( hasActiveTaskAtom );
     const nodeId = useNodeId();
+    const isRunning = useAtomValue( activeTaskNodeIdAtom ) === nodeId && nodeId !== null;
     const nextActionRole = useAtomValue( nextActionHighlightAtom )[ nodeId ?? "" ];
     const scheduled = useAtomValue( scheduleTodayHighlightAtom )[ nodeId ?? "" ];
 
@@ -60,6 +62,11 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
                             { scheduleBadgeText( scheduled ) }
                         </span>
                     ) }
+                    { isRunning && (
+                        <span className="pointer-events-none absolute -top-3 right-0 rounded-full bg-rose-500 px-1.5 py-px text-[9px] font-bold whitespace-nowrap text-white shadow-sm">
+                            実行中
+                        </span>
+                    ) }
                     { data.task.isCompleted && <Check className="action-attached-icon absolute -left-2.25 -top-2.25 stroke-green-600!" size={24} strokeWidth={4}/> }
                     { data.task.isLoop && <Repeat className="action-attached-icon absolute -right-1.75 -top-2 stroke-black!" size={16} strokeWidth={2.5}/> }
                     { (data.task.isAction && !data.task.isLoop) && <StickyNote className="action-attached-icon absolute -right-1.25 -top-1.5 stroke-black!" size={13} strokeWidth={2.5}/> }
@@ -69,7 +76,7 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
 
             popupElement={
 
-                hasActiveTask ? <div>{data.task.description ? data.task.description : "説明入っていない"}</div> :
+                hasActiveTask ? <ActiveTaskTooltip nodeId={nodeId ?? ""} task={data.task} isRunning={isRunning} scheduled={scheduled}/> :
 
                 ( (!data.task.isRoot && !data.task.isCompleted) ? (
 
@@ -77,7 +84,7 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
 
                         { nextActionRole && <p className="font-semibold"> 次のアクション（{ ROLE_LABELS[ nextActionRole ] }） </p> }
 
-                        { scheduled && <p className="font-semibold"> 今日の予定（{ scheduled.count }回）{ scheduled.carried ? "・持ち越しあり" : "" }{ scheduled.startable ? "" : "・サブタスク待ち" } </p> }
+                        { scheduled && <p className="font-semibold"> 今日の予定（{ scheduled.count }回）{ scheduled.startable ? "" : "・サブタスク待ち" } </p> }
 
                         { data.task.description && <p> {data.task.description} </p>}
 

@@ -50,19 +50,26 @@ const optionalReflectionField = z.string()
     .transform( s => s.trim() )
     .pipe( z.string().max( REFLECTION_MAX_LENGTH, `${REFLECTION_MAX_LENGTH}文字以内で書いてください` ) );
 
-/** With evidence uploaded the reflections are optional (still recommended): either one is enough. */
+/** Every answer is optional (MVP 8.6); only the length limit applies. */
 export const optionalReflectionSchema = z.object( {
     learned: optionalReflectionField,
     difficult: optionalReflectionField,
     next: optionalReflectionField,
 } );
 
-/** The report form's schema: all three answers without evidence, any of them with evidence. */
-export const reportSchema = ( hasEvidence: boolean ) => hasEvidence ? optionalReflectionSchema : reflectionSchema;
+/**
+ * The report form's schema. Since MVP 8.6 the whole report is optional: any answers, with or
+ * without evidence. A report with nothing at all (no answers, no files) is sent without AI
+ * analysis and scores 0 (`submitEmptyReport`). `hasEvidence` is kept for the callers.
+ */
+export const reportSchema = ( _hasEvidence?: boolean ) => optionalReflectionSchema;
 
-export const isReflectionEmpty = ( r: Reflection ) => !r.learned.trim() && !r.difficult.trim() && !r.next.trim();
+export const isReflectionEmpty = ( r: Partial<Reflection> ) => !( r.learned ?? "" ).trim() && !( r.difficult ?? "" ).trim() && !( r.next ?? "" ).trim();
 
-/** Every answer is long enough (what a report without evidence needs). */
+/** Nothing to analyse: no answers and no evidence files (sent as an empty report, score 0). */
+export const isReportEmpty = ( r: Partial<Reflection>, evidenceCount: number ) => evidenceCount === 0 && isReflectionEmpty( r );
+
+/** Every answer is long enough (a "complete" reflection for the 充実度 indicator). */
 export const isReflectionComplete = ( r: Partial<Reflection> ) => ( [ "learned", "difficult", "next" ] as const ).every( k => ( r[ k ] ?? "" ).trim().length >= REFLECTION_MIN_LENGTH );
 
 export const EMPTY_REFLECTION: Reflection = { learned: "", difficult: "", next: "" };
@@ -80,16 +87,21 @@ export type ReflectionValidation =
     | { ok: true; value: Reflection }
     | { ok: false; errors: Partial<Record<ReflectionKey, string>> };
 
+/** The three answers, each long enough (strict; the report itself is optional, see `validateReport`). */
 export function validateReflection( value: unknown ): ReflectionValidation {
 
-    return validateReport( value, { hasEvidence: false } );
+    return toValidation( reflectionSchema.safeParse( value ) );
 
 }
 
-/** A report needs the three answers, or at least one evidence file (then the answers are optional). */
+/** Validates the answers of a report (all optional, see `reportSchema`). */
 export function validateReport( value: unknown, opts: { hasEvidence: boolean } ): ReflectionValidation {
 
-    const parsed = reportSchema( opts.hasEvidence ).safeParse( value );
+    return toValidation( reportSchema( opts.hasEvidence ).safeParse( value ) );
+
+}
+
+function toValidation( parsed: ReturnType<typeof reflectionSchema.safeParse> ): ReflectionValidation {
 
     if( parsed.success ) return { ok: true, value: parsed.data };
 

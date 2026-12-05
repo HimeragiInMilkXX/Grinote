@@ -48,7 +48,7 @@ export function getReplyIssue({
     // Waiting for the user's answer is not a dead end.
     const waitingForUser = parts.some(
       (part) =>
-        part.type === "tool-ask_user" &&
+        (part.type === "tool-ask_user" || part.type === "tool-request_material_upload") &&
         (part.state === "input-streaming" || part.state === "input-available")
     )
     return waitingForUser ? null : "step-limit"

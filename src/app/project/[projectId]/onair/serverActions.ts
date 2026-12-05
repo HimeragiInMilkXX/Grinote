@@ -11,6 +11,9 @@ import { z } from "zod";
 import { applyTimerEvent, asTimerState, createTimer, legacyTimer, recordStatusFor, TimerRuleError } from "@/lib/timer/machine";
 import { TIMER_MODES, type TimerChoice, type TimerEvent, type TimerState } from "@/lib/timer/types";
 import { TIMER_BREAK_OVERRUN_GRACE_MS } from "@/lib/timer/server-config";
+import { ruleTimerSuggestion, storedTimerSuggestion, timerSuggestionBasis, type TimerSuggestion } from "@/lib/timer/suggest";
+import { runTimerSuggestion } from "@/lib/timer/suggest-ai";
+import { intervalToMinutes } from "@/lib/rewards/breakdown";
 
 type RecordRow = Omit<OnAirRecord, "nodes" | "timer"> & { nodes: ( Omit<Task, "time_limit"> & { time_limit: string | null } ) | null; timer: unknown };
 
@@ -297,5 +300,58 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
     }
 
     redirect( `/project/${project_id}/task_report?recordId=${record_id}` )
+
+}
+
+/**
+ * The suggested timer for a task (picker on /onair?nodeId=…). Reuses `nodes.suggested_timer`
+ * while the task is unchanged; otherwise asks the model once and saves the answer. A model
+ * failure returns the rule suggestion without saving it (a later visit tries again).
+ */
+export const getTimerSuggestion = async ( project_id: string, node_id: string ): Promise<TimerSuggestion | null> => {
+
+    try {
+
+        const supabase = await createActionClient();
+        await requireUser( supabase );
+
+        const { data: node, error } = await supabase
+            .from( "nodes" )
+            .select( "id, task_name, description, time_limit, isLoop, isAction, suggested_timer, projects ( daily_time_goal )" )
+            .eq( "project_id", project_id ).eq( "id", node_id ).single();
+
+        if( error || !node || !node.isAction ) return null;
+
+        const task = {
+            task_name: String( node.task_name ?? "" ),
+            description: node.description as string | null,
+            time_limit: intervalToDurationObject( ( node.time_limit as string | null ) ?? "" ),
+            isLoop: !!node.isLoop,
+        };
+
+        const basis = timerSuggestionBasis( task );
+        const stored = storedTimerSuggestion( node.suggested_timer, basis );
+        if( stored ) return stored;
+
+        const project = ( Array.isArray( node.projects ) ? node.projects[ 0 ] : node.projects ) as { daily_time_goal: string | null } | null;
+        const suggestion = await runTimerSuggestion( task, { dailyGoalMinutes: project?.daily_time_goal ? intervalToMinutes( project.daily_time_goal ) : null } );
+
+        if( !suggestion ) return ruleTimerSuggestion( task );
+
+        const { error: saveError } = await supabase
+            .from( "nodes" )
+            .update( { suggested_timer: { mode: suggestion.mode, flowSuggestMin: suggestion.flowSuggestMin ?? null, reason: suggestion.reason, model: suggestion.model ?? null, basis } } )
+            .eq( "project_id", project_id ).eq( "id", node_id );
+
+        if( saveError ) console.warn( "[timer] suggestion not saved", saveError.message );
+
+        return suggestion;
+
+    } catch( e ) {
+
+        console.warn( "[timer] getTimerSuggestion", errorMessage( e ) );
+        return null;
+
+    }
 
 }

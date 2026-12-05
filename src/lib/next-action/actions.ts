@@ -12,7 +12,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createActionClient } from "@/utils/supabase/actions";
 import { requireUser } from "@/utils/supabase/server";
-import { NEXT_ACTION_MAX_GENERATIONS, NEXT_ACTION_TEXT_LIMITS, PLAN_INTENTS, PLAN_ORIGINS, type PlanIntent, type PlanOrigin } from "./config";
+import { NEXT_ACTION_ENABLED, NEXT_ACTION_MAX_GENERATIONS, NEXT_ACTION_TEXT_LIMITS, PLAN_INTENTS, PLAN_ORIGINS, type PlanIntent, type PlanOrigin } from "./config";
 import { buildCandidates, type PlanCandidate } from "./candidates";
 import { loadDraftRow, loadPlanContext, loadPlanNodes, loadPlanProject, loadSavedRow, todayKeyNow, scheduleContextOf, type PlanContext, type PlanProject } from "./data";
 import { runNextActionGeneration } from "./generate";
@@ -474,6 +474,8 @@ export async function clearSavedNextAction( projectId: string ): Promise<NextAct
 
 /** After a tree save: should we ask for a new plan, and which nodes to highlight now. */
 export async function afterTreeSave( projectId: string ): Promise<{ ask: boolean; highlights: Record<string, "progress" | "practice"> }> {
+
+    if( !NEXT_ACTION_ENABLED ) return { ask: false, highlights: {} };
 
     try {
 

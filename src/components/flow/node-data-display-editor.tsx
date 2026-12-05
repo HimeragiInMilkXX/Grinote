@@ -2,7 +2,7 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../ui/card"
 
-import dynamic from "next/dynamic";
+import { DurationField } from "@/components/ui/duration-field";
 import z from "zod/v4";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,10 +19,6 @@ import { isLoadingAtom } from "../miscellaneous/loading-overlay";
 import { useSetAtom } from "jotai/react";
 import NodeMaterialsPicker from "./node-materials-picker";
 
-const DurationPicker = dynamic(() => import("react-duration-picker"), {
-    ssr: false,
-    loading: () => <div className="text-sm text-muted-foreground">Loading…</div>,
-});
 
 interface Props {
 
@@ -234,14 +230,17 @@ const NodeDataDisplayEditor = ( { selectedNode, onPointerDown, requiresSaveActio
                             control={form.control}
                             disabled={!isEditing}
                             render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid} className={`${(!isEditing || !isAction) && 'pointer-events-none [&>.rdp-picker]:opacity-65'}`}>
+                                <Field data-invalid={fieldState.invalid}>
                                     <FieldLabel htmlFor="node-details-form-time-limit"> 時間制限 </FieldLabel>
                                     <FieldDescription> ＊設定しないなら無制限 </FieldDescription>
                                     <FieldDescription> ＊参考値なので実際は柔軟にやりましょう </FieldDescription>
-                                    <DurationPicker
+                                    <DurationField
+                                        id="node-details-form-time-limit"
+                                        value={field.value}
                                         onChange={field.onChange}
-                                        initialDuration={selectedNode.data.task.time_limit}
                                         maxHours={10}
+                                        disabled={!isEditing || !isAction}
+                                        aria-invalid={fieldState.invalid}
                                     />
                                     {fieldState.invalid && (
                                         <FieldError errors={[fieldState.error]} />

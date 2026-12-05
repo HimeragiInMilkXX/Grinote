@@ -140,6 +140,10 @@ export async function POST(req: Request) {
   }
 
   const stream = createUIMessageStream<ChatUIMessage>({
+    // A reply after ask_user (or an upload request) continues the last
+    // assistant message: without this the SDK stamps a new id on the start
+    // chunk and the client appends a second copy of every earlier step.
+    originalMessages: messages,
     onError,
     execute: async ({ writer }) => {
       // writer.merge drains in the background; copy each run in order so the

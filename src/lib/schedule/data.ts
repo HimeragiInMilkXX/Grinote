@@ -127,14 +127,14 @@ export const scheduleWeeksOf = ( view: Pick<ScheduleView, "createdKey" | "goalKe
 };
 
 /** Focus ms of today's records (same rule as the next action: started or ended today, not abandoned). */
-export async function loadTodayFocusMs( supabase: SupabaseClient, projectId: string, todayKey: string ): Promise<number> {
+export async function loadTodayFocusMs( supabase: SupabaseClient, projectId: string, todayKey: string, options: { excludeRecordId?: number } = {} ): Promise<number> {
 
     const todayStart = startOfDayKey( todayKey, TZ ).toISOString();
     const todayEnd = startOfDayKey( addDaysToKey( todayKey, 1 ), TZ ).toISOString();
 
     const { data, error } = await supabase
         .from( "records" )
-        .select( "started_at, ended_at, duration, status" )
+        .select( "id, started_at, ended_at, duration, status" )
         .eq( "project_id", projectId )
         .neq( "status", "abandoned" )
         .lt( "started_at", todayEnd )
@@ -142,7 +142,10 @@ export async function loadTodayFocusMs( supabase: SupabaseClient, projectId: str
 
     if( error ) throw new Error( error.message );
 
-    return todayFocusMs( data ?? [], todayKey, TZ );
+    // the open record's `duration` is only updated on timer actions; on-air adds its live focus itself
+    const rows = ( data ?? [] ).filter( r => options.excludeRecordId === undefined || Number( r.id ) !== options.excludeRecordId );
+
+    return todayFocusMs( rows, todayKey, TZ );
 
 }
 
@@ -213,7 +216,7 @@ export async function loadTodayScheduleHighlights( supabase: SupabaseClient, pro
 
 }
 
-/** Pending entries per day key (today includes carried ones) and done counts, for the dashboard. */
+/** Pending entries per day key (today and later) and done counts, for the dashboard. */
 export interface ScheduleDayCounts { pending: number; done: number }
 
 export function dayCountsOf( view: ScheduleView ): Record<string, ScheduleDayCounts> {
@@ -224,7 +227,7 @@ export function dayCountsOf( view: ScheduleView ): Record<string, ScheduleDayCou
 
     for( const key of keys ) {
         const day = entriesForDay( view.entries, key, view.todayKey );
-        // a past day's open entries carry over to today, so they only count there
+        // a past day's unfinished entries are overdue (the 持ち越し dialog), not pending
         const counts = { pending: key < view.todayKey ? 0 : pendingCount( day ), done: day.filter( e => e.state === "done" ).length };
         if( counts.pending || counts.done ) out[ key ] = counts;
     }

@@ -80,7 +80,7 @@ function buildRows( b: TaskRewardBreakdown ): Row[] {
             label: "AI評価ボーナス",
             detail: i.ai.source === "ai" && i.ai.score !== null
                 ? `AIレビュー スコア ${ i.ai.score } / ${ c.aiScoreMax }（${ VERIFICATION_LABELS[ i.ai.verification ?? "self_report" ] }・AIによる評価）`
-                : "AI分析なし（ボーナスなし）",
+                : i.ai.source === "skipped" ? "レポート未記入（AIスコア0・ボーナスなし）" : "AI分析なし（ボーナスなし）",
             summary: i.ai.source === "ai" ? i.ai.evidenceSummary : undefined,
             factor: f.aiFactor,
             fill: i.ai.source === "ai" && i.ai.score !== null ? Math.min( Math.max( i.ai.score, 0 ), c.aiScoreMax ) / c.aiScoreMax : 0,

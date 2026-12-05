@@ -19,6 +19,9 @@ import { listJourney } from "./list_journey"
 import { readJourneyEntry } from "./read_journey_entry"
 import { listSchedule } from "./list_schedule"
 import { proposeSchedule } from "./propose_schedule"
+import { inspectMaterialFileTool } from "./inspect_material_file"
+import { requestMaterialUpload } from "./request_material_upload"
+import { proposeProjectSettings } from "./propose_project_settings"
 
 const baseTools = {
   github_repo: githubRepo,
@@ -35,6 +38,9 @@ const baseTools = {
   read_journey_entry: readJourneyEntry,
   list_schedule: listSchedule,
   propose_schedule: proposeSchedule,
+  inspect_material_file: inspectMaterialFileTool,
+  request_material_upload: requestMaterialUpload,
+  propose_project_settings: proposeProjectSettings,
 }
 
 export function getTools(modelId: string) {
@@ -135,4 +141,19 @@ export type ListScheduleToolPart = Extract<
 export type ProposeScheduleToolPart = Extract<
   ChatMessagePart,
   { type: "tool-propose_schedule" }
+>
+
+export type InspectMaterialFileToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-inspect_material_file" }
+>
+
+export type RequestMaterialUploadToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-request_material_upload" }
+>
+
+export type ProposeProjectSettingsToolPart = Extract<
+  ChatMessagePart,
+  { type: "tool-propose_project_settings" }
 >

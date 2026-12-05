@@ -23,7 +23,7 @@ import { AlertTriangle, ArrowRight, CalendarMinus, CalendarPlus } from "lucide-r
 import type { ProposeScheduleOutput } from "@/tools/propose_schedule"
 import Link from "next/link"
 
-function ErrorTrace({ title, errorText }: { title: string, errorText?: string }) {
+export function ErrorTrace({ title, errorText }: { title: string, errorText?: string }) {
   return (
     <TraceCollapsible>
       <TraceCollapsibleTrigger>
@@ -45,7 +45,7 @@ function ErrorTrace({ title, errorText }: { title: string, errorText?: string })
   )
 }
 
-function PendingTrace({ isStreaming, running, aborted }: { isStreaming: boolean, running: string, aborted: string }) {
+export function PendingTrace({ isStreaming, running, aborted }: { isStreaming: boolean, running: string, aborted: string }) {
   return (
     <TraceLine status={isStreaming ? "running" : "error"}>
       <TraceIcon>

@@ -1,5 +1,7 @@
 # AI suggested next action (MVP 5.5)
 
+> **Disabled since MVP 8.6** (`NEXT_ACTION_ENABLED = false` in `src/lib/next-action/config.ts`) until it is switched back on. The flag hides the task_complete prompt, the dashboard card, the tree prompt and highlight (`afterTreeSave` returns `{ ask: false }`), and the calendar plans (`loadCalendarPlans` returns `[]`); `loadNextActionSummary` returns an empty summary with a closed gate and `markNextActionProgress` does nothing. The server actions in `actions.ts` and the shared helpers are unchanged, and no data is deleted. Set the flag to `true` to restore everything described below.
+
 The assistant suggests **what to do next**, chosen from the tasks already in the goal tree. It never creates tree nodes (adding tasks is `propose_goal_tree`'s job).
 
 ## Plan types

@@ -1,6 +1,6 @@
 "use client"
 
-import { analyzeReport, confirmReport, deleteEvidence, resumeWork, saveReflectionDraft, uploadEvidence, type EvidenceActionResult, type ReportActionResult, type ReportState } from "@/app/project/[projectId]/task_report/serverActions";
+import { analyzeReport, confirmReport, deleteEvidence, resumeWork, saveReflectionDraft, submitEmptyReport, uploadEvidence, type EvidenceActionResult, type ReportActionResult, type ReportState } from "@/app/project/[projectId]/task_report/serverActions";
 import EvidenceGallery from "@/components/project/evidence/evidence-gallery";
 import JourneyAnalysisView from "@/components/project/journey/journey-analysis-view";
 import { formatMinutes } from "@/components/project/journey/format";
@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_EVIDENCE, validateEvidenceFile, type EvidenceView } from "@/lib/journey/evidence";
 import { evidenceAddedAfterAnalysis, type JournalView } from "@/lib/journey/journal";
-import { CLARIFICATION_ANSWER_MAX_LENGTH, EMPTY_REFLECTION, isReflectionComplete, REFLECTION_MAX_LENGTH, REFLECTION_QUESTIONS, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
+import { CLARIFICATION_ANSWER_MAX_LENGTH, EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, REFLECTION_MAX_LENGTH, REFLECTION_QUESTIONS, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlert, CircleCheck, Circle, FileUp, Loader2, NotebookPen, RotateCcw, Sparkles, Timer } from "lucide-react";
@@ -73,7 +73,7 @@ function CompletenessItem( { ok, label }: { ok: boolean; label: string } ) {
 
 }
 
-/** How complete the report is: evidence and reflections (both recommended, either one is enough). */
+/** How complete the report is: evidence and reflections (both recommended, everything is optional). */
 function ReportCompleteness( { hasEvidence, reflectionDone }: { hasEvidence: boolean; reflectionDone: boolean } ) {
 
     const done = Number( hasEvidence ) + Number( reflectionDone );
@@ -90,7 +90,7 @@ function ReportCompleteness( { hasEvidence, reflectionDone }: { hasEvidence: boo
                     ? "ばっちりです！証拠と振り返りの両方から、AIがより正確に評価します。"
                     : done === 1
                         ? `このままでも分析できますが、${ hasEvidence ? "振り返り" : "証拠" }も加えると評価がより正確になり、ジャーニーの記録も充実します。`
-                        : "証拠のアップロードか、3つの振り返りのどちらかが必要です（両方がおすすめ）。" }
+                        : "すべて任意です。証拠か振り返りを加えるとAIが評価します。何も書かずに提出するとAIスコアは0になります（AI評価ボーナスなし）。" }
             </p>
         </div>
     );
@@ -129,10 +129,8 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
         : hasAnalysis && !editing ? "result"
         : "form";
 
-    // evidence makes the answers optional: the resolver reads the current state on every validation
-    const hasEvidenceRef = useRef( hasEvidence );
-    useEffect( () => { hasEvidenceRef.current = hasEvidence; }, [ hasEvidence ] );
-    const resolver: Resolver<Reflection> = ( values, context, options ) => zodResolver( reportSchema( hasEvidenceRef.current ) )( values, context, options ) as ReturnType<Resolver<Reflection>>;
+    // every answer is optional (only the length limit is checked)
+    const resolver: Resolver<Reflection> = ( values, context, options ) => zodResolver( reportSchema() )( values, context, options ) as ReturnType<Resolver<Reflection>>;
 
     const form = useForm<Reflection>( {
         resolver,
@@ -143,6 +141,8 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
     const { register, handleSubmit, formState, getValues, reset, setError: setFieldError, clearErrors, control } = form;
     const values = useWatch( { control } ) as Partial<Reflection>;
     const reflectionDone = isReflectionComplete( values );
+    // nothing written and no files: sent without AI (score 0)
+    const reportEmpty = isReportEmpty( values, evidence.length );
 
     // files the current analysis didn't look at (uploaded while editing): confirm is blocked
     const unanalysed = hasAnalysis ? evidenceAddedAfterAnalysis( evidence, journal?.analysis ?? null ) : [];
@@ -278,7 +278,29 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     };
 
-    const onSubmit = handleSubmit( () => run( {} ) );
+    const submitEmpty = () => {
+
+        if( !window.confirm( "何も書かずに提出しますか？\nAIの分析は行わず、AIスコアは0になります（AI評価ボーナスなし・×1.00）。" ) ) return;
+
+        startTransition( async () => {
+            try {
+                // redirects to the reward page on success
+                const res = await submitEmptyReport( recordId, projectId, { reflection: getValues() } );
+                if( res ) applyResult( res );
+            } catch( e ) {
+                if( isRedirect( e ) ) throw e;
+                setError( "通信エラーが発生しました。もう一度お試しください。" );
+            }
+        } );
+
+    };
+
+    const onSubmit = handleSubmit( reflection => {
+        if( !isReportEmpty( reflection, evidence.length ) ) return run( {} );
+        // an analysed report can't become empty: it is confirmed with its score instead
+        if( hasAnalysis ) return setError( "振り返りか証拠がないと再分析できません。キャンセルして今の分析で確定してください。" );
+        submitEmpty();
+    } );
 
     const confirm = () => {
 
@@ -414,7 +436,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                         <CardDescription>
                             { hasEvidence
                                 ? "証拠があるので振り返りは任意ですが、書くほど評価が正確になり、記録も充実します。"
-                                : "うまくいかなかったことも大切な記録です。3つすべてに答えてください（証拠をアップロードした場合は任意）。" }
+                                : "うまくいかなかったことも大切な記録です。どれも任意ですが、書くほどAIが正確に評価し、記録も充実します。何も書かずに提出するとAIスコアは0になります。" }
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -425,7 +447,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                                     const length = ( values[ q.key ] ?? "" ).length;
                                     return (
                                         <div key={q.key} className="flex flex-col gap-1.5">
-                                            <label htmlFor={`reflection-${q.key}`} className="text-sm font-medium"> { i + 1 }. { q.label } { hasEvidence && <span className="text-xs font-normal text-muted-foreground">（任意）</span> } </label>
+                                            <label htmlFor={`reflection-${q.key}`} className="text-sm font-medium"> { i + 1 }. { q.label } <span className="text-xs font-normal text-muted-foreground">（任意）</span> </label>
                                             <p className="text-xs text-muted-foreground"> { q.hint } </p>
                                             <Textarea
                                                 id={`reflection-${q.key}`}
@@ -470,10 +492,18 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                                         AIなしで受け取る
                                     </Button>
                                 ) }
-                                <Button type="submit" disabled={busy}>
-                                    { isPending ? <Loader2 className="animate-spin"/> : <Sparkles/> }
-                                    { hasAnalysis ? `再分析する（残り${runsLeft}回）` : status === "failed" ? "もう一度分析する" : "AIに分析してもらう" }
-                                </Button>
+                                { reportEmpty && !hasAnalysis
+                                    ? (
+                                        <Button type="submit" variant="secondary" disabled={busy}>
+                                            { isPending ? <Loader2 className="animate-spin"/> : <NotebookPen/> }
+                                            何も書かずに提出（AIスコア0）
+                                        </Button>
+                                    ) : (
+                                        <Button type="submit" disabled={busy}>
+                                            { isPending ? <Loader2 className="animate-spin"/> : <Sparkles/> }
+                                            { hasAnalysis ? `再分析する（残り${runsLeft}回）` : status === "failed" ? "もう一度分析する" : "AIに分析してもらう" }
+                                        </Button>
+                                    ) }
                             </div>
                         </form>
                     </CardContent>

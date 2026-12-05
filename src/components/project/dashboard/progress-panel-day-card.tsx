@@ -12,7 +12,7 @@ type Props = {
     isWorkDay: boolean;
     project_id: string;
     startDate: Date;
-    /** unfinished scheduled tasks of the day (today includes carried ones) */
+    /** unfinished scheduled tasks of the day (today and later) */
     scheduledPending: number;
 
 }

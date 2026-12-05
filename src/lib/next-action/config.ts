@@ -45,3 +45,10 @@ export type PlanOrigin = typeof PLAN_ORIGINS[ number ];
 
 export const PLAN_STATUSES = [ "draft", "saved", "rejected", "replaced", "expired" ] as const;
 export type PlanStatus = typeof PLAN_STATUSES[ number ];
+
+/**
+ * Master switch (MVP 8.6: temporarily off). When false, nothing loads, shows or writes next
+ * actions: the task_complete prompt, the tree-save prompt and highlights, the dashboard card,
+ * the calendar plan line and the progress tick on report confirm. Saved rows are kept.
+ */
+export const NEXT_ACTION_ENABLED = false;

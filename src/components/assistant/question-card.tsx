@@ -70,7 +70,7 @@ export function QuestionCard({
                   ))}
                   <QuestionnaireInput
                     aria-label="Another answer"
-                    placeholder="Type another answer…"
+                    placeholder="ほかの回答を入力…"
                   />
                 </QuestionnaireChoices>
                 <QuestionnaireError />
@@ -78,8 +78,8 @@ export function QuestionCard({
             ))}
             <QuestionnaireActions>
               <QuestionnairePrevious />
-              <QuestionnaireNext>Next</QuestionnaireNext>
-              <QuestionnaireSubmit>Answer</QuestionnaireSubmit>
+              <QuestionnaireNext>次へ</QuestionnaireNext>
+              <QuestionnaireSubmit>回答する</QuestionnaireSubmit>
             </QuestionnaireActions>
           </Questionnaire>
         )}

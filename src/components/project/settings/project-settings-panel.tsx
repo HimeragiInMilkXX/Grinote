@@ -14,7 +14,7 @@ import { WEEKDAYS } from "@/lib/projects/work-days";
 import { characterThumbnail } from "@/lib/character/level";
 import { format } from "date-fns";
 import { Lock, Pencil, RadioTower } from "lucide-react";
-import dynamic from "next/dynamic";
+import { DurationField } from "@/components/ui/duration-field";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -23,10 +23,6 @@ import { toast } from "sonner";
 import { useUnsavedSettings } from "./use-unsaved-settings";
 import ProjectColorPicker from "@/components/project/project-color-picker";
 
-const DurationPicker = dynamic( () => import( "react-duration-picker" ), {
-    ssr: false,
-    loading: () => <div className="text-sm text-muted-foreground">Loading…</div>,
-});
 
 type Props = {
 
@@ -53,8 +49,6 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
     const [ saving, setSaving ] = useState( false );
     // The duration picker only reads its initial value and re-aligns whenever it changes, so it gets a
     // snapshot taken when editing starts (never the live field value) and is remounted via the key.
-    const [ pickerKey, setPickerKey ] = useState( 0 );
-    const [ pickerInitial, setPickerInitial ] = useState( saved.daily_time_goal );
     const [ pendingRename, setPendingRename ] = useState<ProjectSettingsInput | null>( null );
 
     // Same rules as the server action (buildSettingsPatch), checked against the saved row.
@@ -79,8 +73,6 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
         if( editing ) return;
         form.reset( saved );
-        setPickerInitial( saved.daily_time_goal );
-        setPickerKey( k => k + 1 );
 
     }, [ saved ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -93,8 +85,6 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
         if( hasActiveTask ) return;
         form.reset( saved );
-        setPickerInitial( saved.daily_time_goal );
-        setPickerKey( k => k + 1 );
         setEditing( true );
 
     }
@@ -103,7 +93,6 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
         if( form.formState.isDirty && !window.confirm( "保存されていない変更を破棄しますか？" ) ) return;
         form.reset( saved );
-        setPickerKey( k => k + 1 );
         setEditing( false );
 
     }
@@ -275,11 +264,12 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
                                     { locked ? (
                                         <Input id="settings-daily-goal" value={formatDuration( field.value )} disabled readOnly/>
                                     ) : (
-                                        <DurationPicker
-                                            key={pickerKey}
+                                        <DurationField
+                                            id="settings-daily-goal"
+                                            value={field.value}
                                             onChange={field.onChange}
-                                            initialDuration={pickerInitial}
                                             maxHours={DAILY_GOAL_MAX_HOURS}
+                                            aria-invalid={fieldState.invalid}
                                         />
                                     )}
                                     { fieldState.invalid && <FieldError errors={[ fieldState.error ]}/> }

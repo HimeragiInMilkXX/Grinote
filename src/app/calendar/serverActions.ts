@@ -1,5 +1,6 @@
 "use server"
 
+import { NEXT_ACTION_ENABLED } from "@/lib/next-action/config";
 import { CALENDAR_TIMEZONE, CALENDAR_WEEKS_AROUND } from "@/lib/calendar/config";
 import { buildCalendarWeeks, calendarRange, workedDaysByProject, type CalendarProject, type CalendarWeek } from "@/lib/calendar/week";
 import { isProjectColor, PROJECT_COLORS, type ProjectColor } from "@/lib/projects/colors";
@@ -40,6 +41,8 @@ type SavedPlanRow = {
 
 /** The current (latest saved) next action of each project, with current task names. Never throws. */
 async function loadCalendarPlans( supabase: SupabaseClient, userId: string ): Promise<CalendarPlan[]> {
+
+    if( !NEXT_ACTION_ENABLED ) return [];
 
     try {
 

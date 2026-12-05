@@ -6,6 +6,7 @@ import { requireUser } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { removeProjectEvidence } from "@/lib/journey/evidence-db";
+import { mergeSettingsProposal, SETTINGS_PROPOSAL_FIELDS, type SettingsProposal, type SettingsProposalField } from "@/lib/projects/settings-proposal";
 
 const BUCKET = "materials_media";
 
@@ -67,6 +68,32 @@ export const updateProjectSettings = async ( project_id: string, input: ProjectS
     revalidatePath( `/project/${project_id}`, "layout" );
 
     return { ok: true, changed };
+
+}
+
+/**
+ * Applies the fields the user ticked on the assistant's settings proposal card
+ * (propose_project_settings). Same checks as the settings page.
+ */
+export const applyProjectSettingsProposal = async ( project_id: string, proposal: SettingsProposal, fields: SettingsProposalField[] ): Promise<UpdateSettingsResult> => {
+
+    const supabase = await createActionClient();
+
+    const user = await requireUser( supabase );
+
+    const { data: current, error } = await supabase
+        .from( "projects" )
+        .select( SETTINGS_COLUMNS )
+        .eq( "id", project_id )
+        .eq( "user_id", user.id )
+        .single();
+
+    if( error || !current ) return { ok: false, message: "プロジェクトが見つかりません。" };
+
+    const chosen = fields.filter( ( f ): f is SettingsProposalField => ( SETTINGS_PROPOSAL_FIELDS as readonly string[] ).includes( f ) );
+    if( chosen.length === 0 ) return { ok: false, message: "適用する項目を選んでください。" };
+
+    return updateProjectSettings( project_id, mergeSettingsProposal( current, proposal, chosen ) );
 
 }
 

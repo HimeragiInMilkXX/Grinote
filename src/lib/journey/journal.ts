@@ -1,6 +1,7 @@
 /**
  * `task_journals` rows (one per record) and the client-safe view of them.
  * Status flow: draft → analyzing → (needs_clarification ↔ analyzing) → analyzed | failed → confirmed | confirmed_without_ai.
+ * An empty report (no answers, no files) goes draft | failed → skipped (ai_score 0, no AI run) → confirmed_without_ai.
  * 'analyzing' is set while the model runs, so the report can't be confirmed with a stale result meanwhile.
  */
 
@@ -18,7 +19,7 @@ export const MAX_CLARIFICATION_ROUNDS = 2;
  */
 export const ANALYZING_STALE_MS = 8 * 60 * 1000;
 
-export type JournalStatus = "draft" | "analyzing" | "needs_clarification" | "analyzed" | "failed" | "confirmed" | "confirmed_without_ai";
+export type JournalStatus = "draft" | "analyzing" | "needs_clarification" | "analyzed" | "failed" | "skipped" | "confirmed" | "confirmed_without_ai";
 
 export interface TaskJournalRow {
     record_id: number;
@@ -146,6 +147,10 @@ export function toJournalView( row: TaskJournalRow ): JournalView {
     };
 
 }
+
+/** A report sent with nothing in it (MVP 8.6): no AI run, score 0. */
+export const isEmptyReportJournal = ( j: Pick<JournalView, "status" | "aiScore" | "analysis"> ) =>
+    ( j.status === "skipped" || j.status === "confirmed_without_ai" ) && j.aiScore === 0 && !j.analysis;
 
 export const VERIFICATION_LABELS: Record<Verification, string> = {
     self_report: "自己申告",

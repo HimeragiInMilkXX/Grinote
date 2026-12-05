@@ -18,7 +18,49 @@ import { Spinner } from "@/components/ui/spinner";
 import { AbandonDialog, BreakEndDialog, BreakOfferDialog, PauseReasonDialog, StarterCheckDialog, TimerChangeDialog } from "./timer/timer-dialogs";
 import { notifyTimer } from "./timer/timer-notify";
 
-interface Props { activeTask: OnAirRecord; serverNow: number }
+/** Goal times for the on-air notices and progress bars (ms; 0 = no goal). */
+export interface OnAirGoals {
+    /** the task's time_limit (one session) */
+    taskGoalMs: number;
+    /** the project's daily_time_goal */
+    dailyGoalMs: number;
+    /** today's focus of the project's other records (the active record is added live) */
+    todayOtherFocusMs: number;
+}
+
+interface Props { activeTask: OnAirRecord; serverNow: number; goals?: OnAirGoals }
+
+const NO_GOALS: OnAirGoals = { taskGoalMs: 0, dailyGoalMs: 0, todayOtherFocusMs: 0 };
+
+/** Each goal notice fires once per record, also across reloads. */
+const goalNoticeKey = ( recordId: number, goal: "task" | "day" ) => `grinote:goal-notified:${recordId}:${goal}`;
+
+function claimGoalNotice( recordId: number, goal: "task" | "day" ) {
+    try {
+        const key = goalNoticeKey( recordId, goal );
+        if( localStorage.getItem( key ) ) return false;
+        localStorage.setItem( key, String( Date.now() ) );
+        return true;
+    } catch {
+        return true;
+    }
+}
+
+function GoalBar( { label, valueMs, goalMs }: { label: string, valueMs: number, goalMs: number } ) {
+    const ratio = Math.min( 1, valueMs / goalMs );
+    const reached = valueMs >= goalMs;
+    return (
+        <div className="flex flex-col gap-1">
+            <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">{label}</span>
+                <span className={cn( reached && "font-medium text-emerald-600" )} suppressHydrationWarning>{ minutes( valueMs ) } / { minutes( goalMs ) }{ reached ? " 達成！" : "" }</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round( ratio * 100 )}>
+                <div className={cn( "h-full rounded-full transition-[width]", reached ? "bg-emerald-500" : "bg-primary" )} style={{ width: `${ratio * 100}%` }} suppressHydrationWarning/>
+            </div>
+        </div>
+    );
+}
 
 /** "05:00" / "1:02:03" */
 export function formatClock( ms: number ) {
@@ -32,7 +74,7 @@ export function formatClock( ms: number ) {
 
 const minutes = ( ms: number ) => formatMinutes( ms / 60_000, "0分" );
 
-const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
+const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
 
     // For onboarding
     const completeTutorialStep = useTutorialStep( activeTask.project_id );
@@ -132,6 +174,20 @@ const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
             notifyTimer( `休憩して${k * TIMER_CONFIG.customBreakNoticeMs / 60_000}分たちました`, "準備ができたら作業に戻りましょう" );
         }
     } );
+
+    // goal notices: the task's goal time (one session) and the project's daily goal
+    const todayFocusMs = goals.todayOtherFocusMs + view.liveFocusMs;
+    useEffect( () => {
+        if( goals.taskGoalMs > 0 && view.liveFocusMs >= goals.taskGoalMs && claimGoalNotice( task.id, "task" ) ) {
+            notifyTimer( "タスクの目標時間に達しました！", `${minutes( goals.taskGoalMs )}集中しました。完成するか、このまま続けましょう。`, { tag: "grinote-goal-task" } );
+        }
+    }, [ goals.taskGoalMs, view.liveFocusMs, task.id ] );
+    useEffect( () => {
+        // only when this task crosses it (a goal reached before the task started is not news)
+        if( goals.dailyGoalMs > 0 && goals.todayOtherFocusMs < goals.dailyGoalMs && todayFocusMs >= goals.dailyGoalMs && claimGoalNotice( task.id, "day" ) ) {
+            notifyTimer( "今日の目標時間を達成しました！", `今日は合計${minutes( todayFocusMs )}集中しました。`, { tag: "grinote-goal-day" } );
+        }
+    }, [ goals.dailyGoalMs, goals.todayOtherFocusMs, todayFocusMs, task.id ] );
 
     // tab title
     useEffect( () => {
@@ -257,6 +313,15 @@ const OnAirTimer = ( { activeTask, serverNow }: Props ) => {
                 <div><dt className="text-muted-foreground">セッション</dt><dd>{view.liveSessions}</dd></div>
                 <div><dt className="text-muted-foreground">休憩</dt><dd>{view.liveBreaks}回 / {minutes( view.liveBreakMs )}</dd></div>
             </dl>
+
+            {
+                ( goals.taskGoalMs > 0 || goals.dailyGoalMs > 0 ) && (
+                    <div className="flex flex-col gap-2 rounded-lg border p-2">
+                        { goals.taskGoalMs > 0 && <GoalBar label="タスクの目標時間" valueMs={view.liveFocusMs} goalMs={goals.taskGoalMs}/> }
+                        { goals.dailyGoalMs > 0 && <GoalBar label="今日の目標時間" valueMs={todayFocusMs} goalMs={goals.dailyGoalMs}/> }
+                    </div>
+                )
+            }
 
             <PauseReasonDialog
                 open={dialog === "pause"}

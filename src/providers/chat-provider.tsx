@@ -1,7 +1,8 @@
 "use client"
 
 import { GatewayModel } from "@/lib/ai/models";
-import { AskUserToolPart, ChatUIMessage, ProposeGoalTreeToolPart } from "@/tools";
+import { AskUserToolPart, ChatUIMessage, ProposeGoalTreeToolPart, RequestMaterialUploadToolPart } from "@/tools";
+import { dedupeContinuedMessages } from "@/lib/ai/dedupe-history";
 import { useChat } from "@ai-sdk/react"
 import { lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { useAtom } from "jotai/react";
@@ -22,6 +23,8 @@ type ChatContextValue = ReturnType<typeof useChat<ChatUIMessage>> & {
     isBusy: boolean;
     lastMessage: ChatUIMessage | undefined;
     pendingQuestion: AskUserToolPart | undefined;
+    // An upload request card waiting for files (request_material_upload).
+    pendingUpload: RequestMaterialUploadToolPart | undefined;
     pendingProposal: ProposeGoalTreeToolPart | undefined;
     // The user pressed stop during the last request.
     stoppedByUser: boolean;
@@ -46,7 +49,8 @@ export function ChatProvider({ models, children }: { models: GatewayModel[], chi
         // ask_user questionnaire.
         sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
         id: assistantHistory?.id,
-        messages: assistantHistory?.messages
+        // chats saved before MVP 8.6 may hold a duplicated copy of a continued reply
+        messages: assistantHistory?.messages ? dedupeContinuedMessages( assistantHistory.messages ) : undefined
     })
 
     const isBusy = chat.status === "submitted" || chat.status === "streaming"
@@ -109,6 +113,16 @@ export function ChatProvider({ models, children }: { models: GatewayModel[], chi
             )
         : undefined
 
+    const pendingUpload =
+        lastMessage?.role === "assistant"
+        ? lastMessage.parts.find(
+            (part): part is RequestMaterialUploadToolPart =>
+                part.type === "tool-request_material_upload" &&
+                (part.state === "input-streaming" ||
+                part.state === "input-available")
+            )
+        : undefined
+
     const pendingProposal =
     lastMessage?.role === "assistant"
         ? lastMessage.parts.find(
@@ -126,8 +140,8 @@ export function ChatProvider({ models, children }: { models: GatewayModel[], chi
 
     const value = React.useMemo(
 
-        () => ({ ...chat, stop, model, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue }),
-        [ model, setModel, chat, stop, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue ]
+        () => ({ ...chat, stop, model, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue }),
+        [ model, setModel, chat, stop, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue ]
 
     )
 

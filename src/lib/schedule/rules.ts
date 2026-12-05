@@ -84,7 +84,7 @@ function entryState( item: ScheduleItemRow, node: ScheduleNode | undefined, toda
 
     if( item.done_at ) return "done";
     if( !node || !isSchedulableState( node.state ) ) return "stale";
-    if( item.scheduled_for < todayKey ) return "carried";
+    if( item.scheduled_for < todayKey ) return "overdue";
 
     return "open";
 
@@ -126,5 +126,11 @@ export function compareEntries( a: ScheduleEntry, b: ScheduleEntry ): number {
 
 }
 
-/** Entries that still need work (open or carried over). */
-export const isPending = ( e: Pick<ScheduleEntry, "state"> ) => e.state === "open" || e.state === "carried";
+/** Entries planned for today or later that still need work. */
+export const isPending = ( e: Pick<ScheduleEntry, "state"> ) => e.state === "open";
+
+/** Past entries the user hasn't moved or deleted yet (the 持ち越し dialog lists them). */
+export const isOverdue = ( e: Pick<ScheduleEntry, "state"> ) => e.state === "overdue";
+
+/** Not done and still editable (open or overdue). */
+export const isUnfinished = ( e: Pick<ScheduleEntry, "state"> ) => e.state === "open" || e.state === "overdue";

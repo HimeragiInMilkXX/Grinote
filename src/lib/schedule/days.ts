@@ -3,25 +3,22 @@
 import { addDaysToKey } from "@/lib/rewards/streaks";
 import { weekStartKey } from "@/lib/calendar/week";
 import { SCHEDULE_MAX_WEEKS, SCHEDULE_MIN_WEEKS_AHEAD } from "./config";
-import { compareEntries, isPending } from "./rules";
+import { compareEntries, isOverdue, isPending } from "./rules";
 import type { DayTotal, ScheduleEntry, ScheduleHighlight } from "./types";
 
 /**
- * The entries shown on a day: the ones scheduled for it, plus (on today) the open entries of
- * earlier days that carry over.
+ * The entries scheduled for a day, in tree order. Overdue entries stay on their own (past) day:
+ * they reach today only when the user moves them (持ち越し dialog). `todayKey` is kept for callers.
  */
-export function entriesForDay( entries: readonly ScheduleEntry[], key: string, todayKey: string ): ScheduleEntry[] {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function entriesForDay( entries: readonly ScheduleEntry[], key: string, todayKey?: string ): ScheduleEntry[] {
 
-    return entries
-        .filter( e => e.dayKey === key || ( key === todayKey && e.state === "carried" ) )
-        .sort( ( a, b ) => {
-            // carried entries first (oldest day first), then the day's own entries in tree order
-            const ca = a.dayKey === key ? 1 : 0, cb = b.dayKey === key ? 1 : 0;
-            if( ca !== cb ) return ca - cb;
-            return compareEntries( a, b );
-        } );
+    return entries.filter( e => e.dayKey === key ).sort( compareEntries );
 
 }
+
+/** Past unfinished entries waiting for the user's decision (oldest first). */
+export const overdueEntries = ( entries: readonly ScheduleEntry[] ) => entries.filter( isOverdue ).sort( compareEntries );
 
 /** Planned minutes of a day's entries (stale ones don't count) against the daily goal. */
 export function dayTotal( key: string, dayEntries: readonly ScheduleEntry[], goalMinutes: number | null ): DayTotal {
@@ -35,16 +32,15 @@ export function dayTotal( key: string, dayEntries: readonly ScheduleEntry[], goa
 
 export const pendingCount = ( dayEntries: readonly ScheduleEntry[] ) => dayEntries.filter( isPending ).length;
 
-/** Nodes with pending entries on today (its own open ones and carried ones), for the tree highlight. */
+/** Nodes with pending entries on today, for the tree highlight. */
 export function todayHighlights( entries: readonly ScheduleEntry[], todayKey: string ): Record<string, ScheduleHighlight> {
 
     const out: Record<string, ScheduleHighlight> = {};
 
     for( const e of entriesForDay( entries, todayKey, todayKey ) ) {
         if( !isPending( e ) ) continue;
-        const h = out[ e.nodeId ] ??= { count: 0, carried: false, startable: e.startable };
+        const h = out[ e.nodeId ] ??= { count: 0, startable: e.startable };
         h.count++;
-        if( e.state === "carried" ) h.carried = true;
     }
 
     return out;

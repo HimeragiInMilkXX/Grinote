@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixture, node } from "@/lib/next-action/test-fixtures";
 import { buildEntries, buildScheduleNodes, capacityOf, capacityReason, openCountByNode } from "./rules";
-import { dayTotal, entriesForDay, pendingCount, scheduleWeeks, todayHighlights, weekDayKeys } from "./days";
+import { dayTotal, entriesForDay, overdueEntries, pendingCount, scheduleWeeks, todayHighlights, weekDayKeys } from "./days";
 import { normalizeScheduleOps, ScheduleOpsError, type ScheduleOpsContext } from "./normalize";
 import { scheduleGate } from "./gate";
 import type { ScheduleItemRow } from "./types";
@@ -84,26 +84,26 @@ describe( "entries and days", () => {
 
     it( "derives entry states", () => {
         const state = Object.fromEntries( entries.map( e => [ e.id, e.state ] ) );
-        expect( state ).toEqual( { old: "carried", done: "done", t1: "open", t2: "open", gone: "stale", fut: "open" } );
+        expect( state ).toEqual( { old: "overdue", done: "done", t1: "open", t2: "open", gone: "stale", fut: "open" } );
     } );
 
-    it( "today shows carried entries first, then its own in tree order", () => {
-        expect( entriesForDay( entries, TODAY, TODAY ).map( e => e.id ) ).toEqual( [ "old", "gone", "t1", "t2" ] );
+    it( "overdue entries stay on their own day until the user moves them (never silently on today)", () => {
+        expect( entriesForDay( entries, TODAY, TODAY ).map( e => e.id ) ).toEqual( [ "gone", "t1", "t2" ] );
         expect( entriesForDay( entries, "2026-11-25", TODAY ).map( e => e.id ) ).toEqual( [ "old", "done" ] );
-        expect( pendingCount( entriesForDay( entries, TODAY, TODAY ) ) ).toBe( 3 );
+        expect( pendingCount( entriesForDay( entries, TODAY, TODAY ) ) ).toBe( 2 );
+        expect( overdueEntries( entries ).map( e => e.id ) ).toEqual( [ "old" ] );
     } );
 
     it( "totals skip stale entries and flag days over the goal", () => {
         const today = entriesForDay( entries, TODAY, TODAY );
-        expect( dayTotal( TODAY, today, 60 ) ).toEqual( { key: TODAY, minutes: 30 + 75 + 30, goalMinutes: 60, over: true } );
+        expect( dayTotal( TODAY, today, 60 ) ).toEqual( { key: TODAY, minutes: 75 + 30, goalMinutes: 60, over: true } );
         expect( dayTotal( TODAY, today, null ).over ).toBe( false );
     } );
 
-    it( "highlights the nodes with pending entries today (carried included, done/stale/other days not)", () => {
+    it( "highlights the nodes with pending entries today (overdue/done/stale/other days not)", () => {
         expect( todayHighlights( entries, TODAY ) ).toEqual( {
-            a2: { count: 1, carried: true, startable: true },
-            b1: { count: 1, carried: false, startable: true },
-            p: { count: 1, carried: false, startable: true },
+            b1: { count: 1, startable: true },
+            p: { count: 1, startable: true },
         } );
     } );
 
@@ -111,7 +111,7 @@ describe( "entries and days", () => {
         const more = buildEntries( [ ...items, item( "t3", "p", TODAY ), item( "w", "b", TODAY ) ], nodes, TODAY );
         const h = todayHighlights( more, TODAY );
         expect( h.p.count ).toBe( 2 );
-        expect( h.b ).toEqual( { count: 1, carried: false, startable: false } );
+        expect( h.b ).toEqual( { count: 1, startable: false } );
     } );
 
 } );
@@ -195,7 +195,7 @@ describe( "normalizeScheduleOps", () => {
         expect( problems.join( "\n" ) ).toMatch( /過去の日付/ );
     } );
 
-    it( "carried entries can be moved to today, not to the past", () => {
+    it( "overdue entries can be moved to today, not to the past", () => {
         const items = [ item( "old", "a2", "2026-11-25" ) ];
         expect( normalizeScheduleOps( { move: [ { item_id: "old", date: TODAY } ] }, ctx( items ) ).ops.move ).toEqual( [ { item_id: "old", date: TODAY } ] );
         expect( problemsOf( () => normalizeScheduleOps( { move: [ { item_id: "old", date: "2026-11-26" } ] }, ctx( items ) ) ) ).toHaveLength( 1 );

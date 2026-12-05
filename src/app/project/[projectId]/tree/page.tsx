@@ -43,7 +43,7 @@ const ProjectPageTree = async ( { searchParams, params }: Props ) => {
 
     return (
         <ReactFlowProvider>
-            <FlowClient hasActiveTask={!!activeTask || !!pendingReport} saveGraphToNodes={saveGraphToNodes} isInitialEditMode={isInitialEditMode} initialNodes={nodes} initialEdges={edges} project_id={projectId} nextActionHighlights={planHighlights( nextAction.saved )} scheduleHighlights={scheduleHighlights}/>
+            <FlowClient hasActiveTask={!!activeTask || !!pendingReport} activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null} saveGraphToNodes={saveGraphToNodes} isInitialEditMode={isInitialEditMode} initialNodes={nodes} initialEdges={edges} project_id={projectId} nextActionHighlights={planHighlights( nextAction.saved )} scheduleHighlights={scheduleHighlights}/>
         </ReactFlowProvider>
     )
 }

@@ -11,6 +11,8 @@ type Project = {
     color: import("@/lib/projects/colors").ProjectColor;
     character_xp: number;
     created_at: Date;
+    /** when a project page was last opened (MVP 8.6, orders the project list) */
+    last_opened_at?: string | null;
     daily_time_goal: string;
     description: string;
     final_goal: string;

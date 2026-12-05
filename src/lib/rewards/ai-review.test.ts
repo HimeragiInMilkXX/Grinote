@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeAnalysis } from "@/lib/journey/analysis";
-import { journalToAiReview, NO_AI_REVIEW } from "./ai-review";
+import { EMPTY_REPORT_REVIEW, journalToAiReview, NO_AI_REVIEW } from "./ai-review";
 
 const analysis = ( () => {
     const r = normalizeAnalysis( {
@@ -24,6 +24,11 @@ describe( "journalToAiReview", () => {
         expect( journalToAiReview( { analysis_status: "failed", ai_score: null, analysis: null, model: null } ) ).toEqual( NO_AI_REVIEW );
         expect( journalToAiReview( { analysis_status: "draft", ai_score: 50, analysis, model: null } ) ).toEqual( NO_AI_REVIEW );
         expect( journalToAiReview( { analysis_status: "analyzed", ai_score: 50, analysis: { broken: true }, model: null } ) ).toEqual( NO_AI_REVIEW );
+    });
+
+    it( "gives score 0 (not an AI review) for an empty report", () => {
+        expect( journalToAiReview( { analysis_status: "skipped", ai_score: 0, analysis: null, model: null } ) ).toEqual( EMPTY_REPORT_REVIEW );
+        expect( EMPTY_REPORT_REVIEW ).toEqual( { score: 0, source: "skipped" } );
     });
 
     it( "clamps the stored score", () => {

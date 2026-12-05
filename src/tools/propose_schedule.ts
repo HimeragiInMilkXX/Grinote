@@ -16,11 +16,11 @@ export const proposeScheduleInputSchema = z.object({
         count: z.number().int().min( 1 ).max( MAX_ADD_COUNT ).optional().describe( "Times on that day; only repeating tasks may use more than 1 (default 1)." ),
     }) ).optional().default( [] ).describe( "Plan a task on a day. A one-time task can be planned once; a repeating task up to can_schedule_times." ),
     move: z.array( z.object({
-        item_id: z.string().describe( "Exact item_id of an open or carried entry from list_schedule." ),
+        item_id: z.string().describe( "Exact item_id of an open or overdue entry from list_schedule." ),
         date,
     }) ).optional().default( [] ).describe( "Move a planned (not done) entry to another day." ),
     remove: z.array( z.object({
-        item_id: z.string().describe( "Exact item_id of an open, carried or stale entry. Never a done entry." ),
+        item_id: z.string().describe( "Exact item_id of an open, overdue or stale entry. Never a done entry." ),
     }) ).optional().default( [] ).describe( "Remove a planned (not done) entry." ),
 });
 

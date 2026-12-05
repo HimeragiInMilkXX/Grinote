@@ -14,6 +14,8 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { overdueEntries } from "@/lib/schedule/days";
+import CarryOverDialog from "./carry-over-dialog";
 import ScheduleDaySheet from "./schedule-day-sheet";
 import ScheduleWeek from "./schedule-week";
 
@@ -133,6 +135,8 @@ const ScheduleBoard = ( { initialView, weeks, currentIndex }: Props ) => {
                 <li> 日付を押すと予定を追加・変更できます </li>
                 <li> 完了した予定は変更できません </li>
             </ul>
+
+            <CarryOverDialog projectId={projectId} todayKey={view.todayKey} goalKey={view.goalKey} entries={overdueEntries( view.entries )} onApplied={ res => setView( res.view ) }/>
 
             <ScheduleDaySheet
                 view={view}

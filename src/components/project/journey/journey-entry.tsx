@@ -1,7 +1,7 @@
 import TaskRewardBreakdownCard from "@/components/project/task-complete/task-reward-breakdown";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { JourneyEntryView } from "@/app/project/[projectId]/journey/serverActions";
-import { settledClarifications } from "@/lib/journey/journal";
+import { isEmptyReportJournal, settledClarifications } from "@/lib/journey/journal";
 import { REFLECTION_QUESTIONS } from "@/lib/journey/reflection";
 import { ChevronDown, FileUp, MessageCircleQuestion } from "lucide-react";
 import JourneyEvidence from "./journey-evidence";
@@ -17,6 +17,7 @@ function ScoreBadge( { entry }: { entry: JourneyEntryView } ) {
     const journal = entry.journal;
 
     if( !journal ) return <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"> 旧バージョン </span>;
+    if( isEmptyReportJournal( journal ) ) return <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"> レポート未記入（スコア0） </span>;
     if( journal.aiScore === null || !journal.analysis ) return <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"> AI分析なし </span>;
 
     return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${ scoreTone( journal.aiScore ) }`}> AI { journal.aiScore } </span>;
@@ -126,7 +127,7 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                     <Block title="AIの分析">
                         { analysis
                             ? <JourneyAnalysisView analysis={analysis}/>
-                            : <p className="text-sm text-muted-foreground"> { journal ? "AIの分析ができなかったため、AI評価なしで記録しました。" : "AI分析なし" } </p> }
+                            : <p className="text-sm text-muted-foreground"> { !journal ? "AI分析なし" : isEmptyReportJournal( journal ) ? "レポート未記入で提出したため、AIの分析はありません（AIスコア0）。" : "AIの分析ができなかったため、AI評価なしで記録しました。" } </p> }
                     </Block>
 
                     { entry.loot && (

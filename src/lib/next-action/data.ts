@@ -10,7 +10,7 @@ import { computeJourneyStats, loadJourneyEntries, toHistorySummary } from "@/lib
 import { normalizeWorkDays } from "@/lib/projects/work-days";
 import { intervalToMinutes, msToMinutes } from "@/lib/rewards/breakdown";
 import { addDaysToKey, dateKeyInZone, startOfDayKey } from "@/lib/rewards/streaks";
-import { NEXT_ACTION_HISTORY_LIMIT, NEXT_ACTION_TIMEZONE } from "./config";
+import { NEXT_ACTION_ENABLED, NEXT_ACTION_HISTORY_LIMIT, NEXT_ACTION_TIMEZONE } from "./config";
 import { buildCandidates, outlineTree, PLAN_NODE_SELECT, type PlanCandidate, type PlanNodeRow } from "./candidates";
 import type { NextActionPromptInput } from "./prompt";
 import { matchCompletedNode, resolvePlan } from "./resolve";
@@ -207,6 +207,8 @@ export async function loadSavedPlanView( supabase: SupabaseClient, projectId: st
  */
 export async function markNextActionProgress( supabase: SupabaseClient, projectId: string, nodeId: string ): Promise<void> {
 
+    if( !NEXT_ACTION_ENABLED ) return;
+
     try {
 
         const saved = await loadSavedRow( supabase, projectId );
@@ -248,6 +250,9 @@ export interface NextActionSummary {
 export async function loadNextActionSummary( supabase: SupabaseClient, projectId: string ): Promise<NextActionSummary> {
 
     const todayKey = todayKeyNow();
+
+    // feature switched off: behave as "no plan" and never pop up
+    if( !NEXT_ACTION_ENABLED ) return { saved: null, hasDraft: false, candidateCount: 0, todayKey, scheduleGate: { ...OPEN_GATE( todayKey ), allowed: false } };
 
     try {
 

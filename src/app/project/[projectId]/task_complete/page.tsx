@@ -13,10 +13,15 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import NextActionPrompt from "@/components/next-action/next-action-prompt";
 import { loadNextActionSummary } from "@/lib/next-action/data";
+import { NEXT_ACTION_ENABLED } from "@/lib/next-action/config";
 import { createClient, requireUser } from "@/utils/supabase/server";
 import TaskCompleteRewards from "@/components/project/task-complete/task-complete-rewards";
 import { asTaskLoot } from "@/lib/inventory/loot";
 import { loadInventoryView } from "@/lib/inventory/data";
+import RemainingSchedule from "@/components/project/task-complete/remaining-schedule";
+import { loadScheduleView, type ScheduleView } from "@/lib/schedule/data";
+import { entriesForDay, overdueEntries } from "@/lib/schedule/days";
+import { isPending } from "@/lib/schedule/rules";
 
 const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/project/[projectId]/task_complete"> ) => {
 
@@ -27,12 +32,19 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
 
     const supabase = await createClient();
 
-    const [ record, project, nextAction, user ]: [ OnAirRecord, Project, Awaited<ReturnType<typeof loadNextActionSummary>>, Awaited<ReturnType<typeof requireUser>> ] = await Promise.all( [
+    const [ record, project, nextAction, user, schedule, openRecord ]: [ OnAirRecord, Project, Awaited<ReturnType<typeof loadNextActionSummary>>, Awaited<ReturnType<typeof requireUser>>, ScheduleView | null, { status: string } | null ] = await Promise.all( [
         getRecord( Number(recordId), projectId ),
         getProject( projectId ),
         loadNextActionSummary( supabase, projectId ),
         requireUser( supabase ),
+        // the page still works when the schedule can't be read
+        loadScheduleView( supabase, projectId ).catch( e => { console.error( "[schedule] task_complete", e instanceof Error ? e.message : e ); return null; } ),
+        supabase.from( "records" ).select( "status" ).eq( "project_id", projectId ).in( "status", [ "active", "paused", "reviewing" ] ).limit( 1 ).maybeSingle()
+            .then( ( { data } ) => data as { status: string } | null ),
     ] );
+
+    const todayRemaining = schedule ? entriesForDay( schedule.entries, schedule.todayKey ).filter( isPending ) : [];
+    const busyReason = openRecord?.status === "reviewing" ? "未提出のレポートを先に書いてください。" : openRecord ? "作業中のタスクがあります。" : null;
 
     const breakdown = asRewardBreakdown( record.reward_breakdown );
 
@@ -74,12 +86,13 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                         </Link>
 
                     </div>
-                    <NextActionPrompt
+                    { NEXT_ACTION_ENABLED && <NextActionPrompt
                         projectId={projectId}
                         autoOpen={ firstView && nextAction.scheduleGate.allowed }
                         candidateCount={nextAction.candidateCount}
                         saved={nextAction.saved}
-                        todayKey={nextAction.todayKey}/>
+                        todayKey={nextAction.todayKey}/> }
+                    { schedule && <RemainingSchedule projectId={projectId} entries={todayRemaining} overdueCount={ overdueEntries( schedule.entries ).length } busyReason={busyReason}/> }
                     <div className="rounded-2xl border bg-card p-3">
                         <p className="mb-2 text-sm font-semibold">作業の記録</p>
                         <TimerSummaryView summary={timer} showPauseReasons/>

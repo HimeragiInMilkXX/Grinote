@@ -4,10 +4,12 @@ import ProjectDashboardJourneyLink from '@/components/project/dashboard/project-
 import ProjectDashboardNextAction from '@/components/project/dashboard/project-dashboard-next-action';
 import ProjectDashboardSchedule, { type DashboardScheduleDay } from '@/components/project/dashboard/project-dashboard-schedule';
 import { dayCountsOf, loadScheduleView, type ScheduleView } from '@/lib/schedule/data';
-import { entriesForDay } from '@/lib/schedule/days';
+import { entriesForDay, overdueEntries } from '@/lib/schedule/days';
+import CarryOverDialog from '@/components/project/schedule/carry-over-dialog';
 import { isPending } from '@/lib/schedule/rules';
 import { getProject } from '@/lib/projects';
 import { loadNextActionSummary } from '@/lib/next-action/data';
+import { NEXT_ACTION_ENABLED } from '@/lib/next-action/config';
 import { OnAirRecord } from '@/types/records';
 import ProjectDashboardCharacter from '@/components/project/character/project-dashboard-character';
 import { createClient, requireUser } from '@/utils/supabase/server';
@@ -51,7 +53,7 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
             <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
             <ProjectDashboardCharacter activeTask={activeTask} project={project}/>
             <div className="flex min-w-0 flex-col gap-3">
-                <ProjectDashboardNextAction
+                { NEXT_ACTION_ENABLED && <ProjectDashboardNextAction
                     projectId={projectId}
                     saved={nextAction.saved}
                     hasDraft={nextAction.hasDraft}
@@ -59,7 +61,10 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                     todayKey={nextAction.todayKey}
                     hasActiveTask={!!activeTask}
                     hasPendingReport={!!pendingReport}
-                    scheduleGate={nextAction.scheduleGate}/>
+                    scheduleGate={nextAction.scheduleGate}/> }
+                { schedule && (
+                    <CarryOverDialog projectId={projectId} todayKey={schedule.todayKey} goalKey={schedule.goalKey} entries={ overdueEntries( schedule.entries ) }/>
+                ) }
                 { schedule && (
                     <ProjectDashboardSchedule
                         projectId={projectId}

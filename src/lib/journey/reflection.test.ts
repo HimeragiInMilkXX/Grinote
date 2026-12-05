@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReflectionComplete, isReflectionEmpty, REFLECTION_MAX_LENGTH, toReflectionDraft, validateClarificationAnswers, validateReflection, validateReport } from "./reflection";
+import { isReflectionComplete, isReflectionEmpty, isReportEmpty, REFLECTION_MAX_LENGTH, toReflectionDraft, validateClarificationAnswers, validateReflection, validateReport } from "./reflection";
 
 describe( "validateReflection", () => {
 
@@ -30,8 +30,17 @@ describe( "validateReflection", () => {
 
 describe( "validateReport", () => {
 
-    it( "needs every answer without evidence", () => {
-        expect( validateReport( { learned: "", difficult: "", next: "" }, { hasEvidence: false } ).ok ).toBe( false );
+    it( "makes every answer optional, also without evidence (MVP 8.6)", () => {
+        expect( validateReport( { learned: "", difficult: "", next: "" }, { hasEvidence: false } ).ok ).toBe( true );
+        expect( validateReport( { learned: "ok", difficult: "", next: "" }, { hasEvidence: false } ).ok ).toBe( true );
+        expect( validateReport( { learned: "あ".repeat( REFLECTION_MAX_LENGTH + 1 ), difficult: "", next: "" }, { hasEvidence: false } ).ok ).toBe( false );
+    });
+
+    it( "calls a report without answers and files empty", () => {
+        expect( isReportEmpty( { learned: " ", difficult: "", next: "" }, 0 ) ).toBe( true );
+        expect( isReportEmpty( {}, 0 ) ).toBe( true );
+        expect( isReportEmpty( { learned: " ", difficult: "", next: "" }, 1 ) ).toBe( false );
+        expect( isReportEmpty( { learned: "a", difficult: "", next: "" }, 0 ) ).toBe( false );
     });
 
     it( "makes the answers optional with evidence, but keeps the max length", () => {

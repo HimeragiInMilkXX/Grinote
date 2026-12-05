@@ -26,7 +26,7 @@ type Props = {
 
 const STATE_BADGE: Record<ScheduleEntry["state"], string | null> = {
     open: null,
-    carried: "持ち越し",
+    overdue: "未完了",
     done: "完了",
     stale: "ツリーの変更で対象外",
 };
@@ -107,7 +107,7 @@ function EntryRow( { entry, view, pending, onMove, onRemove }: { entry: Schedule
                     <span className={cn( "text-sm font-medium", done && "line-through decoration-1" )}> { entry.name } </span>
                     <span className="text-[0.7rem] text-muted-foreground">
                         { estimate ?? "目安なし" }
-                        { entry.state === "carried" && ` ・ ${dayLabel( entry.dayKey, view.todayKey )}から` }
+                        { entry.state === "overdue" && " ・ 日付が過ぎています（今日以降に移動するか外してください）" }
                         { done && entry.doneAt && ` ・ ${new Date( entry.doneAt ).toLocaleDateString( "ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric" } )} 完了` }
                     </span>
                 </div>

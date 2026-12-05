@@ -9,7 +9,7 @@ Since MVP 4.0, `src/lib/rewards/ai-review.ts` is no longer a placeholder. The sc
 ```ts
 interface AiReviewResult {
   score: number | null;        // 0..REWARD_CONFIG.aiScoreMax, or null = no review
-  source: "none" | "ai";
+  source: "none" | "ai" | "skipped";
   model?: string;              // model that analysed the report
   evidenceSummary?: string;    // the analysis conclusion, max 200 chars (no raw report or evidence)
   reviewedAt?: string;         // ISO timestamp of the analysis
@@ -17,7 +17,7 @@ interface AiReviewResult {
 }
 ```
 
-- `journalToAiReview` (pure, unit-tested in `ai-review.test.ts`) gives `source: "ai"` only for a journal with `analysis_status = 'analyzed'`, an `ai_score`, and a valid `analysis`. Everything else is `{ score: null, source: "none" }`.
+- `journalToAiReview` (pure, unit-tested in `ai-review.test.ts`) gives `source: "ai"` only for a journal with `analysis_status = 'analyzed'`, an `ai_score`, and a valid `analysis`. A `skipped` journal (empty report, MVP 8.6) gives `{ score: 0, source: "skipped" }` (×1.00, never shown as an AI review). Everything else is `{ score: null, source: "none" }`.
 - The result is stored at `reward_breakdown.inputs.ai`. The formula version stays `"1.0"`; past records are never recomputed. Records before 4.0 keep `source: "none"`.
 
 ## Rules (still in force)

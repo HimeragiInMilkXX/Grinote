@@ -24,11 +24,13 @@ import { JourneyReadPart } from "./parts/journey-read-part"
 import { ProposeMaterialsPart } from "./parts/propose-materials-part"
 import { DraftMemoPart } from "./parts/draft-memo-part"
 import { ProposeSchedulePart, ScheduleReadPart } from "./parts/schedule-parts"
+import { InspectMaterialFilePart, RequestMaterialUploadPart } from "./parts/material-file-parts"
+import { ProposeProjectSettingsPart } from "./parts/project-settings-proposal-part"
 
 type StepPart = Extract<
   ChatMessagePart,
   {
-    type: "reasoning" | "tool-github_repo" | "tool-ask_user" | "tool-web_search" | "tool-propose_goal_tree" | "tool-get_project_info" | "tool-get_graph_info" | "tool-list_materials" | "tool-read_material" | "tool-propose_materials" | "tool-draft_memo" | "tool-list_journey" | "tool-read_journey_entry" | "tool-list_schedule" | "tool-propose_schedule"
+    type: "reasoning" | "tool-github_repo" | "tool-ask_user" | "tool-web_search" | "tool-propose_goal_tree" | "tool-get_project_info" | "tool-get_graph_info" | "tool-list_materials" | "tool-read_material" | "tool-propose_materials" | "tool-draft_memo" | "tool-list_journey" | "tool-read_journey_entry" | "tool-list_schedule" | "tool-propose_schedule" | "tool-inspect_material_file" | "tool-request_material_upload" | "tool-propose_project_settings"
   }
 >
 
@@ -179,6 +181,29 @@ export function ChatMessage({
                         isStreaming={isStreaming}
                       />
                     )
+                  case "tool-inspect_material_file":
+                    return (
+                      <InspectMaterialFilePart
+                        key={part.toolCallId}
+                        part={part}
+                        isStreaming={isStreaming}
+                      />
+                    )
+                  case "tool-request_material_upload":
+                    return (
+                      <RequestMaterialUploadPart
+                        key={part.toolCallId}
+                        part={part}
+                      />
+                    )
+                  case "tool-propose_project_settings":
+                    return (
+                      <ProposeProjectSettingsPart
+                        key={part.toolCallId}
+                        part={part}
+                        isStreaming={isStreaming}
+                      />
+                    )
                 }
               })}
             </Trace>
@@ -232,7 +257,7 @@ function groupParts(parts: ChatMessagePart[]) {
 
 function isStepPart(part: ChatMessagePart): part is StepPart {
   // An unanswered question shows in the QuestionCard, not in the Trace.
-  if (part.type === "tool-ask_user") {
+  if (part.type === "tool-ask_user" || part.type === "tool-request_material_upload") {
     return part.state === "output-available"
   }
 
@@ -250,7 +275,9 @@ function isStepPart(part: ChatMessagePart): part is StepPart {
     part.type === "tool-list_journey" ||
     part.type === "tool-read_journey_entry" ||
     part.type === "tool-list_schedule" ||
-    part.type === "tool-propose_schedule"
+    part.type === "tool-propose_schedule" ||
+    part.type === "tool-inspect_material_file" ||
+    part.type === "tool-propose_project_settings"
   )
 }
 

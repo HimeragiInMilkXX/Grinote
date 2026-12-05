@@ -6,6 +6,8 @@
  * user confirms, and confirmReport awards the XP with the AI score.
  *
  * Journal status: draft → analyzing → needs_clarification | analyzed | failed → confirmed.
+ * Everything in the report is optional (MVP 8.6): an empty report (no answers, no files) skips
+ * the AI (`submitEmptyReport`: status 'skipped', ai_score 0, ×1.00) and is confirmed at once.
  * - At most MAX_ANALYSIS_RUNS analyses per record, whatever happens in between (作業に戻る too).
  * - Once analysed, the record always keeps a usable analysis: a failed or clarifying re-analysis
  *   and 作業に戻る keep the previous one, so the user can never get stuck.
@@ -26,7 +28,7 @@ import {
     toJournalView, type JournalView, type TaskJournalRow,
 } from "@/lib/journey/journal";
 import { createJournalSnapshot, loadJournal, recoverStaleJournal, updateJournal } from "@/lib/journey/journal-db";
-import { toReflectionDraft, validateClarificationAnswers, validateReport, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
+import { EMPTY_REFLECTION, isReportEmpty, toReflectionDraft, validateClarificationAnswers, validateReport, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { awardTaskCompletion } from "@/lib/rewards/award-task";
 import { markNextActionProgress } from "@/lib/next-action/data";
 import { intervalToMinutes, msToMinutes } from "@/lib/rewards/breakdown";
@@ -98,6 +100,8 @@ const MESSAGES = {
     analyzing: "AIが分析中です。終わるまでお待ちください。",
     notReady: "AIの分析が終わってから確定してください。",
     invalidReflection: "振り返りを確認してください。",
+    emptyReport: "振り返りも証拠もないレポートはAIに分析できません。「何も書かずに提出」で提出してください（AIスコア0）。",
+    notEmpty: "振り返りか証拠があるので、AIに分析してもらってください。",
     evidenceUnavailable: "現在、証拠を分析できるAI（クラウドAI）が利用できないため、アップロードできません。",
     evidenceLimit: `証拠は${MAX_EVIDENCE}件までです。`,
     evidenceNoRuns: "AIの分析回数の上限に達したため、証拠を追加できません。",
@@ -217,9 +221,11 @@ export const saveReflectionDraft = async ( recordId: number, projectId: string, 
 
         if( journal.confirmed_at ) return { ok: false, message: MESSAGES.confirmed };
         // analysed / clarifying / running reports change only through 分析 (the text goes with the run)
-        if( journal.analysis_status !== "draft" && journal.analysis_status !== "failed" ) return { ok: true, journal: toJournalView( journal ) };
+        if( journal.analysis_status !== "draft" && journal.analysis_status !== "failed" && journal.analysis_status !== "skipped" ) return { ok: true, journal: toJournalView( journal ) };
 
-        const updated = await updateJournal( supabase, journal, reflectionColumns( toReflectionDraft( draft ) ) );
+        // writing again after an empty submission whose award failed: back to a normal draft
+        const reopen = journal.analysis_status === "skipped" ? { analysis_status: "draft" as const, ai_score: null } : {};
+        const updated = await updateJournal( supabase, journal, { ...reflectionColumns( toReflectionDraft( draft ) ), ...reopen } );
         if( !updated ) return { ok: false, message: MESSAGES.conflict };
 
         return { ok: true, journal: toJournalView( updated ) };
@@ -255,6 +261,7 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
         const evidenceItems = asEvidenceItems( journal.evidence );
         const reflection = validateReport( input.reflection, { hasEvidence: evidenceItems.length > 0 } );
         if( !reflection.ok ) return { ok: false, message: MESSAGES.invalidReflection, errors: reflection.errors, journal: toJournalView( journal ) };
+        if( isReportEmpty( reflection.value, evidenceItems.length ) ) return { ok: false, message: MESSAGES.emptyReport, journal: toJournalView( journal ) };
 
         // the cap holds across re-analysis, clarification rounds and 作業に戻る
         if( journal.analysis_runs >= MAX_ANALYSIS_RUNS ) return { ok: false, message: MESSAGES.runLimit, journal: toJournalView( journal ) };
@@ -437,9 +444,20 @@ export const confirmReport = async ( recordId: number, projectId: string ): Prom
             }
             else if( journal.analysis_status === "failed" ) {
 
-                // the no-AI claim still needs a real report (the answers, or evidence)
                 const reflection = validateReport( storedReflection( journal ), { hasEvidence: evidenceItems.length > 0 } );
                 if( !reflection.ok ) return { ok: false, message: MESSAGES.invalidReflection, errors: reflection.errors, journal: toJournalView( journal ) };
+
+                // everything was deleted after the failed run: it is an empty report (score 0)
+                if( isReportEmpty( reflection.value, evidenceItems.length ) ) {
+                    journal = await updateJournal( supabase, journal, { ...reflectionColumns( EMPTY_REFLECTION ), analysis_status: "skipped", ai_score: 0, verification: "self_report" } );
+                    if( !journal ) return { ok: false, message: MESSAGES.conflict };
+                }
+
+            }
+            else if( journal.analysis_status === "skipped" ) {
+
+                // an empty report (a retry after a failed award); it stays empty
+                if( evidenceItems.length > 0 || !isReportEmpty( storedReflection( journal ), 0 ) ) return { ok: false, message: MESSAGES.notReady, journal: toJournalView( journal ) };
 
             }
             else return { ok: false, message: MESSAGES.notReady, journal: toJournalView( journal ) };
@@ -460,6 +478,57 @@ export const confirmReport = async ( recordId: number, projectId: string ): Prom
     }
 
     redirect( `/project/${projectId}/task_complete?recordId=${recordIdOut}` );
+
+};
+
+/**
+ * 何も書かずに提出 (MVP 8.6): a report with no answers and no files. No AI run: the journal goes
+ * to 'skipped' with ai_score 0 (shown as レポート未記入, never as an AI review), then the reward
+ * is awarded like any confirmed report (AI factor ×1.00).
+ */
+export const submitEmptyReport = async ( recordId: number, projectId: string, input: { reflection: unknown } ): Promise<ReportActionResult> => {
+
+    try {
+
+        const supabase = await createActionClient();
+        const user = await requireUser( supabase );
+
+        const record = await loadRecord( supabase, recordId, projectId, user.id );
+        if( !record ) return { ok: false, message: MESSAGES.notReviewing };
+
+        // a double click after the reward: confirmReport redirects to the reward page
+        if( record.status !== "completed" ) {
+
+            if( record.status !== "reviewing" ) return { ok: false, message: MESSAGES.notReviewing };
+
+            const journal = await ensureJournal( supabase, record, projectId, user.id );
+            if( journal.confirmed_at ) return { ok: false, message: MESSAGES.confirmed };
+            if( journal.analysis_status === "analyzing" ) return { ok: false, message: MESSAGES.analyzing, journal: toJournalView( journal ) };
+
+            if( journal.analysis_status !== "skipped" ) {
+
+                // only a report that has nothing yet (an analysed one is confirmed with its score)
+                if( journal.analysis_status !== "draft" && journal.analysis_status !== "failed" ) return { ok: false, message: MESSAGES.notReady, journal: toJournalView( journal ) };
+                // what the form holds now (the blur-saved draft may lag behind)
+                const reflection = validateReport( input.reflection, { hasEvidence: false } );
+                if( !reflection.ok || !isReportEmpty( reflection.value, asEvidenceItems( journal.evidence ).length ) ) return { ok: false, message: MESSAGES.notEmpty, journal: toJournalView( journal ) };
+
+                const skipped = await updateJournal( supabase, journal, { ...reflectionColumns( EMPTY_REFLECTION ), analysis_status: "skipped", ai_score: 0, verification: "self_report" } );
+                if( !skipped ) return { ok: false, message: MESSAGES.conflict };
+
+            }
+
+        }
+
+    } catch( e ) {
+
+        console.error( "[journey] submitEmptyReport", errorMessage( e ) );
+        return { ok: false, message: MESSAGES.unknown };
+
+    }
+
+    // awards the XP and redirects to the reward page
+    return confirmReport( recordId, projectId );
 
 };
 

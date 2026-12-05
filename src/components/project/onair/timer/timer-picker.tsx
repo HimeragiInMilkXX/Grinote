@@ -3,13 +3,17 @@
 import { cn } from "@/lib/utils";
 import { TIMER_CONFIG, TIMER_MODE_INFO } from "@/lib/timer/config";
 import { TIMER_MODES, type TimerChoice, type TimerMode } from "@/lib/timer/types";
-import { Check, X } from "lucide-react";
+import { Check, Sparkles, X } from "lucide-react";
+import type { TimerSuggestion } from "@/lib/timer/suggest";
 
 interface Props {
     value: TimerChoice;
     onChange: ( choice: TimerChoice ) => void;
     /** modes that can't be picked (e.g. the current one when changing) */
     disabledModes?: TimerMode[];
+    /** the suggested timer for this task (badge + reason) */
+    suggestion?: TimerSuggestion | null;
+    loadingSuggestion?: boolean;
 }
 
 const LAST_CHOICE_KEY = "grinote:last-timer";
@@ -28,13 +32,26 @@ export function saveLastTimerChoice( choice: TimerChoice ) {
 }
 
 /** Four timer cards + the selected timer's details (features, できること / できないこと). */
-const TimerPicker = ( { value, onChange, disabledModes = [] }: Props ) => {
+const TimerPicker = ( { value, onChange, disabledModes = [], suggestion, loadingSuggestion = false }: Props ) => {
 
     const info = TIMER_MODE_INFO[ value.mode ];
     const flowMin = value.config?.flowSuggestMin ?? TIMER_CONFIG.flowtime.defaultSuggestMin;
 
     return (
         <div className="flex flex-col gap-4">
+
+            {
+                ( loadingSuggestion || suggestion ) && (
+                    <div className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm dark:border-violet-900 dark:bg-violet-950/40" aria-live="polite">
+                        <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-600"/>
+                        {
+                            suggestion
+                                ? <p><b>おすすめ：{ TIMER_MODE_INFO[ suggestion.mode ].label }</b>{ suggestion.mode === "flowtime" && suggestion.flowSuggestMin ? `（${suggestion.flowSuggestMin}分ごとに休憩の提案）` : "" } — { suggestion.reason }</p>
+                                : <p className="shimmer text-muted-foreground">このタスクに合うタイマーを考えています…</p>
+                        }
+                    </div>
+                )
+            }
 
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="タイマー">
                 {
@@ -57,7 +74,10 @@ const TimerPicker = ( { value, onChange, disabledModes = [] }: Props ) => {
                                 )}
                             >
                                 <span className="flex w-full items-center justify-between gap-2">
-                                    <span className="font-semibold">{m.label}</span>
+                                    <span className="flex items-center gap-1.5 font-semibold">
+                                        {m.label}
+                                        { suggestion?.mode === mode && <span className="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-medium text-white">おすすめ</span> }
+                                    </span>
                                     <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{m.short}</span>
                                 </span>
                                 <span className="text-xs text-muted-foreground">{m.pattern}</span>

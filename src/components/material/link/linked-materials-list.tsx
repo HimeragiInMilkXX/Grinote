@@ -9,8 +9,12 @@ import { useAtomValue } from "jotai"
 import { memoUnsavedAtom } from "@/atoms/material_atoms"
 import { UNSAVED_MEMO_CONFIRM } from "../memo/use-unsaved-memo"
 
-/** Clickable list of materials; clicking opens the material (with its memo) in a right-side sheet without leaving the page. */
-const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクされたマテリアルはありません" }: { project_id: string, materials: MaterialSummary[], emptyText?: string } ) => {
+/**
+ * Clickable list of materials. By default clicking opens the material (with its memo) in a
+ * right-side sheet without leaving the page; `onOpen` replaces that (e.g. on-air opens the
+ * material's tab on the materials page).
+ */
+const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクされたマテリアルはありません", onOpen }: { project_id: string, materials: MaterialSummary[], emptyText?: string, onOpen?: ( material: MaterialSummary ) => void } ) => {
 
     const [ openId, setOpenId ] = useState<number | null>( null );
     const unsavedMemoIds = useAtomValue( memoUnsavedAtom );
@@ -28,7 +32,7 @@ const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクさ
                     <ul className="flex flex-col gap-1">
                         { materials.map( m => (
                             <li key={m.id}>
-                                <button type="button" onClick={() => setOpenId( m.id )}
+                                <button type="button" onClick={() => onOpen ? onOpen( m ) : setOpenId( m.id )}
                                     className="w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded hover:bg-muted cursor-pointer">
                                     <FileText size={14} className="shrink-0" style={{ color: m.color }}/>
                                     <span className="truncate grow"> { m.name } </span>

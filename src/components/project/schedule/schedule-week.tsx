@@ -88,7 +88,7 @@ const ScheduleWeek = ( { startKey, view, onSelectDay }: { startKey: string; view
                                         )}>
                                             { e.state === "done" ? <Check className="size-3 shrink-0 text-green-700"/> : e.isLoop ? <Repeat className="size-3 shrink-0"/> : null }
                                             <span className="truncate">{ e.name }</span>
-                                            { e.state === "carried" && <span className="ml-auto shrink-0 text-[0.6rem] text-amber-700"> 持越 </span> }
+                                            { e.state === "overdue" && <span className="ml-auto shrink-0 text-[0.6rem] text-amber-700"> 未完了 </span> }
                                         </li>
                                     ))}
                                     { entries.length > MAX_SHOWN && <li className="px-1.5 text-[0.7rem] text-muted-foreground"> 他{ entries.length - MAX_SHOWN }件 </li> }

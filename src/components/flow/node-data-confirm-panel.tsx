@@ -2,7 +2,7 @@
 
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../ui/card"
 
-import dynamic from "next/dynamic";
+import { DurationField } from "@/components/ui/duration-field";
 import { Task, TaskNodeType } from "@/types/flow";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "../ui/field";
 import { Input } from "../ui/input";
@@ -15,10 +15,6 @@ import { isLoadingAtom } from "../miscellaneous/loading-overlay";
 import { useSetAtom } from "jotai/react";
 import NodeMaterialsPicker from "./node-materials-picker";
 
-const DurationPicker = dynamic(() => import("react-duration-picker"), {
-    ssr: false,
-    loading: () => <div className="text-sm text-muted-foreground">Loading…</div>,
-});
 
 interface Props {
 
@@ -82,15 +78,11 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id }: Prop
 
                             <>
                                 <h3 className={`text-2xl font-medium`}> 行動詳細 </h3>
-                                <Field className='pointer-events-none [&>.rdp-picker]:opacity-65'>
+                                <Field>
                                     <FieldLabel> 時間制限 </FieldLabel>
                                     <FieldDescription> ＊設定しないなら無制限 </FieldDescription>
                                     <FieldDescription> ＊参考値なので実際は柔軟にやりましょう </FieldDescription>
-                                    <DurationPicker
-                                        onChange={() => {}}
-                                        initialDuration={data.time_limit}
-                                        maxHours={10}
-                                    />
+                                    <DurationField value={data.time_limit} maxHours={10} disabled/>
                                 </Field>
                                 { data.isLoop &&
                                     <Field>

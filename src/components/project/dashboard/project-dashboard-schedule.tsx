@@ -15,7 +15,7 @@ export type DashboardScheduleDay = { key: string; entries: ScheduleEntry[] };
 type Props = {
     projectId: string;
     todayKey: string;
-    /** today's unfinished entries (carried ones included) */
+    /** today's unfinished entries */
     today: ScheduleEntry[];
     /** the next days with unfinished entries */
     upcoming: DashboardScheduleDay[];
@@ -61,7 +61,6 @@ const ProjectDashboardSchedule = ( { projectId, todayKey, today, upcoming, hasAc
                                     <li key={e.id} className="flex items-center gap-2 rounded-lg border px-2 py-1">
                                         { e.isLoop && <Repeat className="size-3 shrink-0 text-muted-foreground" aria-label="繰り返し"/> }
                                         <span className="min-w-0 flex-1 truncate text-sm"> { e.name } </span>
-                                        { e.state === "carried" && <span className="shrink-0 text-[0.65rem] text-amber-700"> 持ち越し </span> }
                                         <span className="shrink-0 text-[0.7rem] text-muted-foreground"> { formatEstimate( e.estimateMinutes ) ?? "" } </span>
                                         { e.startable && (
                                             startDisabledReason

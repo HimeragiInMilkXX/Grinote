@@ -37,11 +37,12 @@ export interface ScheduleNode {
 
 /**
  * open: not done, today or later
- * carried: not done, its day has passed (shown on today as 持ち越し)
+ * overdue: not done, its day has passed. It stays on its own day (未完了) until the user moves it
+ *   (持ち越し, confirmed in CarryOverDialog) or deletes it; it is never put on today silently.
  * done: ticked by a completed task report (frozen)
  * stale: not done, but the node was completed another way, deleted from the plan, or isn't an action anymore
  */
-export type ScheduleEntryState = "open" | "carried" | "done" | "stale";
+export type ScheduleEntryState = "open" | "overdue" | "done" | "stale";
 
 export interface ScheduleEntry {
     id: string;
@@ -62,10 +63,8 @@ export interface ScheduleEntry {
 
 /** A tree node with pending entries on today (for the tree highlight). */
 export interface ScheduleHighlight {
-    /** pending sessions today (carried ones included) */
+    /** pending sessions today */
     count: number;
-    /** at least one of them is carried over from an earlier day */
-    carried: boolean;
     /** could be started now (false = waiting for subtasks) */
     startable: boolean;
 }

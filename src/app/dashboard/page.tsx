@@ -13,7 +13,10 @@ const Dashboard = async () => {
 
     const user = await redirectIfNotAuthenticated( "/login" );
     
+    // the project opened last comes first (projects.last_opened_at, stamped by the project layout)
     const { data: projects, error: projectError } = await supabase.from('projects').select('*, characters ( * )').eq("user_id", user?.id)
+        .order( "last_opened_at", { ascending: false, nullsFirst: false } )
+        .order( "created_at", { ascending: false } )
 
     if( projectError ) throw projectError;
 

@@ -3,6 +3,7 @@
 import { ChatMessage } from "@/components/assistant/chat-message"
 import { PromptForm } from "@/components/assistant/prompt-form"
 import { QuestionCard } from "@/components/assistant/question-card"
+import { UploadRequestCard } from "@/components/assistant/upload-request-card"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { Suggestions } from "@/components/assistant/suggestions"
 import { ReplyFallback } from "@/components/assistant/reply-fallback"
@@ -41,7 +42,7 @@ export function Chat({ project_id }: { project_id: string }) {
   // what the user is looking at (open material / active task), sent with every request
   const context = useAtomValue(assistantPageContextAtom);
 
-  const { messages, sendMessage, regenerate, status, stop, error, addToolOutput, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingProposal, models, replyIssue, isStalled, dismissStall } = useChatContext();
+  const { messages, sendMessage, regenerate, status, stop, error, addToolOutput, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, replyIssue, isStalled, dismissStall } = useChatContext();
 
   const body = { model: resolvedModel, project_id, context }
 
@@ -78,9 +79,9 @@ export function Chat({ project_id }: { project_id: string }) {
         <div className="flex flex-1 items-center justify-center p-6">
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>What can I help with?</EmptyTitle>
+              <EmptyTitle>何をお手伝いしましょうか？</EmptyTitle>
               <EmptyDescription>
-                Pick a model and start asking for advices. Learn how to break down your goals!
+                モデルを選んで、気軽に相談してください。目標の分解、スケジュール、資料探しまでサポートします。
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -159,6 +160,22 @@ export function Chat({ project_id }: { project_id: string }) {
                       tool: "ask_user",
                       toolCallId,
                       output: answer,
+                      options: { body: { model: resolvedModel, project_id, context } },
+                    })
+                  }
+                />
+              )}
+
+              {pendingUpload && (
+                <UploadRequestCard
+                  key={pendingUpload.toolCallId}
+                  part={pendingUpload}
+                  project_id={project_id}
+                  onAnswer={(toolCallId, output) =>
+                    addToolOutput({
+                      tool: "request_material_upload",
+                      toolCallId,
+                      output,
                       options: { body: { model: resolvedModel, project_id, context } },
                     })
                   }
