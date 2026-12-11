@@ -1,13 +1,13 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { settledClarifications } from "@/lib/journey/journal";
-import { dayKey, entryAiFields, entryWorkFields, loadJourney, minutes } from "./journey-data";
+import { dayKey, entryAiFields, entryMiniToolsFields, entryWorkFields, loadJourney, minutes } from "./journey-data";
 
 export const readJourneyEntry = tool({
     description:
         "Read the full report of one completed task from the journey (spontaneous: true = a 単発タスク defined on the spot, not in the goal tree): focus minutes and how they worked (timer, sessions, breaks, pauses), the user's three reflections (what they did/learned/felt, what was difficult, " +
         "what they think comes next), the AI's clarifying questions with the answers, and the AI review (what they did, achieved, struggled with, " +
-        "next actions, conclusion, effort score with reasons). Read-only. Get record_id from list_journey.",
+        "next actions, conclusion, effort score with reasons), and mini_tools (the counter value with what the user said it counted, how often the calculator was opened and used, and the mini-timer runs; null when no mini tool was used). Read-only. Get record_id from list_journey.",
     inputSchema: z.object({
         project_id: z.string().describe("The exact active project_id from the system prompt."),
         record_id: z.number().int().describe("record_id of a completed task, from list_journey."),
@@ -42,6 +42,7 @@ export const readJourneyEntry = tool({
                 rubric: analysis.rubric,
             } : null,
             ...entryAiFields( entry ),
+            mini_tools: entryMiniToolsFields( entry ),
             note: journal ? null : "ジャーニー機能の導入前に完了したタスクのため、振り返りやAIレビューはありません。",
         };
 

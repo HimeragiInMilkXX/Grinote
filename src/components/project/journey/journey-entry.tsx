@@ -5,6 +5,8 @@ import { isEmptyReportJournal, settledClarifications } from "@/lib/journey/journ
 import { REFLECTION_QUESTIONS } from "@/lib/journey/reflection";
 import { ChevronDown, FileUp, MessageCircleQuestion } from "lucide-react";
 import JourneyEvidence from "./journey-evidence";
+import JourneyMiniTools from "./journey-mini-tools";
+import { COUNTER_TOPIC } from "@/lib/mini-tools/counter-question";
 import type { ReactNode } from "react";
 import { formatDateTime, formatMinutes } from "./format";
 import JourneyAnalysisView, { scoreTone } from "./journey-analysis-view";
@@ -40,7 +42,8 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
 
     const { journal, breakdown } = entry;
     const analysis = journal?.analysis ?? null;
-    const clarifications = journal ? settledClarifications( journal.clarifications ) : [];
+    // the app's own counter question is shown in the ミニツール line, not among the AI's questions
+    const clarifications = journal ? settledClarifications( journal.clarifications ).filter( c => c.topic !== COUNTER_TOPIC ) : [];
     const levelUp = !!breakdown && breakdown.after.level > breakdown.before.level;
     const evidenceCount = analysis?.evidence?.length ?? entry.evidence.length;
 
@@ -96,6 +99,8 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                     <Block title="作業の記録">
                         <TimerSummaryView summary={ entry.timer } showPauseReasons/>
                     </Block>
+
+                    <JourneyMiniTools usage={entry.miniTools} clarifications={ journal?.clarifications ?? [] }/>
 
                     <Block title="振り返り">
                         { journal ? (

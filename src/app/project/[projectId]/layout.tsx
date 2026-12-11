@@ -2,6 +2,7 @@ import AssistantDrawer from "@/components/assistant/assistant-drawer";
 import { Chat } from "@/components/assistant/chat";
 import AppMenuMount from "@/components/navigation/app-menu-mount";
 import GoalNoticeWatcher from "@/components/timer/goal-notice-watcher";
+import MiniToolsProvider from "@/components/mini-tools/mini-tools-provider";
 import ProjectNavigation from "@/components/navigation/project-navigation";
 import ProjectTutorialPanel from "@/components/tutorial/project/project-tutorial-panel";
 import { TUTORIAL_ENABLED } from "@/lib/tutorial/config";
@@ -35,7 +36,9 @@ export default async function ProjectPageLayout({ children, params }: LayoutProp
 		<main className="relative h-dvh w-full overflow-hidden">
 			<ProjectNavigation projectId={projectId}/>
 			<ProjectOpenedTracker projectId={projectId}/>
-            {children}
+			<MiniToolsProvider projectId={projectId}>
+				{children}
+			</MiniToolsProvider>
 			<AppMenuMount/>
 			<GoalNoticeWatcher/>
 			{ TUTORIAL_ENABLED && <ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/> }

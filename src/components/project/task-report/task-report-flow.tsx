@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_EVIDENCE, validateEvidenceFile, type EvidenceView } from "@/lib/journey/evidence";
 import { evidenceAddedAfterAnalysis, type JournalView } from "@/lib/journey/journal";
+import { COUNTER_TOPIC } from "@/lib/mini-tools/counter-question";
 import { CLARIFICATION_ANSWER_MAX_LENGTH, EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, REFLECTION_MAX_LENGTH, REFLECTION_QUESTIONS, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -118,6 +119,8 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     const status = journal?.status ?? "draft";
     const pendingQuestions = journal?.pendingQuestions ?? [];
+    // the app's own question about the mini-tool counter (MVP 8.9) is not one of the AI's questions
+    const counterAsked = ( journal?.clarifications ?? [] ).some( c => c.topic === COUNTER_TOPIC && !c.skipped && c.answer === "" && c.round === journal?.clarificationRounds );
     const hasAnalysis = !!journal?.analysis && status === "analyzed";
     const runsLeft = Math.max( 0, limits.maxRuns - ( journal?.analysisRuns ?? 0 ) );
     const hasEvidence = evidence.length > 0;
@@ -530,8 +533,12 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
             { mode === "clarify" && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base"> AIからの質問 </CardTitle>
-                        <CardDescription> 正確に評価するために、もう少し教えてください。書けない場合は「これ以上書けない」を押してください。 </CardDescription>
+                        <CardTitle className="text-base"> { counterAsked ? "カウンターについて" : "AIからの質問" } </CardTitle>
+                        <CardDescription>
+                            { counterAsked
+                                ? "ミニツールのカウンターを使っていました。AIが評価の参考にするため、何を数えたのか教えてください。書けない場合は「これ以上書けない」を押してください。"
+                                : "正確に評価するために、もう少し教えてください。書けない場合は「これ以上書けない」を押してください。" }
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
                         {

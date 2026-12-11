@@ -14,6 +14,8 @@ import { summarizeStoredTimer } from "@/lib/timer/summary";
 import type { TimerSummary } from "@/lib/timer/types";
 import { asTaskLoot, type TaskLoot } from "@/lib/inventory/loot";
 import { asSpontaneous } from "@/lib/spontaneous/schema";
+import { loadMiniToolsForRecords } from "@/lib/mini-tools/data";
+import type { MiniToolsUsage } from "@/lib/mini-tools/schema";
 
 export interface JourneyEntry {
     recordId: number;
@@ -36,6 +38,8 @@ export interface JourneyEntry {
     timer: TimerSummary | null;
     /** null for records completed before the journey system (4.0). */
     journal: JournalView | null;
+    /** what the counter / calculator / mini timer recorded (MVP 8.9); null when none was used */
+    miniTools: MiniToolsUsage | null;
 }
 
 export interface JourneyStats {
@@ -99,6 +103,7 @@ export function toJourneyEntry( row: EntryRow ): JourneyEntry {
         loot: asTaskLoot( row.loot ),
         timer: summarizeStoredTimer( row.timer ),
         journal: journalRow ? toJournalView( journalRow ) : null,
+        miniTools: null,
     };
 
 }
@@ -119,7 +124,12 @@ export async function loadJourneyEntries( supabase: SupabaseClient, projectId: s
 
     if( error ) throw new Error( error.message );
 
-    return ( ( data ?? [] ) as unknown as EntryRow[] ).map( toJourneyEntry );
+    const entries = ( ( data ?? [] ) as unknown as EntryRow[] ).map( toJourneyEntry );
+
+    // mini-tool usage (never throws: the journey just shows nothing when it can't be read)
+    const usage = await loadMiniToolsForRecords( supabase, entries.map( e => e.recordId ) );
+
+    return entries.map( e => ( { ...e, miniTools: usage.get( e.recordId ) ?? null } ) );
 
 }
 

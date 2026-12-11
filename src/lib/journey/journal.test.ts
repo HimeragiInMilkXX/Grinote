@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { asClarifications, pendingQuestionsOf, recoveredStatus, settledClarifications, settlePendingClarifications } from "./journal";
+import type { ClarificationEntry } from "./prompt";
+import { asClarifications, modelRoundsOf, pendingQuestionsOf, recoveredStatus, settledClarifications, settlePendingClarifications } from "./journal";
 
 const entries = [
     { round: 1, question: "何ページ？", answer: "10ページ", skipped: false },
@@ -43,3 +44,25 @@ describe( "recoveredStatus", () => {
     });
 
 });
+
+describe( "the app's counter question (MVP 8.9)", () => {
+
+    it( "keeps the topic of a clarification", () => {
+        expect( asClarifications( [ { round: 1, question: "q", answer: "a", topic: "counter" }, { round: 2, question: "r", topic: 5 } ] ) )
+            .toEqual( [ { round: 1, question: "q", answer: "a", skipped: false, topic: "counter" }, { round: 2, question: "r", answer: "", skipped: false } ] );
+    } );
+
+    it( "doesn't count the counter round as one of the model's rounds", () => {
+        const entry = ( round: number, topic?: string ): ClarificationEntry => ( { round, question: "q", answer: "", skipped: false, ...( topic ? { topic } : {} ) } );
+        expect( modelRoundsOf( 1, [ entry( 1, "counter" ) ] ) ).toBe( 0 );
+        expect( modelRoundsOf( 3, [ entry( 1, "counter" ), entry( 2 ), entry( 3 ) ] ) ).toBe( 2 );
+        expect( modelRoundsOf( 2, [ entry( 1 ) ] ) ).toBe( 2 );
+        expect( modelRoundsOf( 0, [] ) ).toBe( 0 );
+    } );
+
+    it( "asks the counter question as the pending one of its round", () => {
+        const counter = { round: 1, question: "カウンターの値（4）は何を数えたものですか？", answer: "", skipped: false, topic: "counter" };
+        expect( pendingQuestionsOf( "needs_clarification", [ counter ], 1 ) ).toEqual( [ counter.question ] );
+    } );
+
+} );

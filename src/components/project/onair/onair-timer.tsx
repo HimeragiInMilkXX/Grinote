@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { OnAirRecord } from "@/types/records";
 import { FREE_TIMER_CHANGES, TIMER_CONFIG, TIMER_MODE_INFO } from "@/lib/timer/config";
 import { timerView } from "@/lib/timer/view";
+import { formatClock } from "@/lib/mini-tools/format";
 import type { TimerChoice, TimerEvent } from "@/lib/timer/types";
 import { cn } from "@/lib/utils";
 import { formatMinutes } from "@/components/project/journey/format";
@@ -18,6 +19,8 @@ import { isLoadingAtom } from "@/components/miscellaneous/loading-overlay";
 import { Spinner } from "@/components/ui/spinner";
 import { AbandonDialog, BreakEndDialog, BreakOfferDialog, PauseReasonDialog, StarterCheckDialog, TimerChangeDialog } from "./timer/timer-dialogs";
 import { notifyTimer } from "./timer/timer-notify";
+import MiniToolsBar from "@/components/mini-tools/mini-tools-bar";
+import { useMiniTools } from "@/components/mini-tools/mini-tools-context";
 
 /** Goal times for the on-air notices and progress bars (ms; 0 = no goal). */
 export interface OnAirGoals {
@@ -49,16 +52,6 @@ function GoalBar( { label, valueMs, goalMs }: { label: string, valueMs: number, 
     );
 }
 
-/** "05:00" / "1:02:03" */
-export function formatClock( ms: number ) {
-    const total = Math.max( 0, Math.floor( ms / 1000 ) );
-    const h = Math.floor( total / 3600 );
-    const m = Math.floor( ( total % 3600 ) / 60 );
-    const s = total % 60;
-    const pad = ( n: number ) => String( n ).padStart( 2, "0" );
-    return h > 0 ? `${h}:${pad( m )}:${pad( s )}` : `${pad( m )}:${pad( s )}`;
-}
-
 const minutes = ( ms: number ) => formatMinutes( ms / 60_000, "0分" );
 
 const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
@@ -81,6 +74,7 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
     const [ breakEndDismissed, setBreakEndDismissed ] = useState( false );
 
     const { now, sync } = useServerClock( serverNow );
+    const miniTools = useMiniTools();
 
     const timer = task.timer!;
     const view = timerView( timer, now );
@@ -180,15 +174,18 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
     // ---- actions ----
 
     // both end in a server redirect: block the page until the next one is shown
+    // the mini tools' last clicks are saved first (and a mini-timer run still open is logged)
     const complete = async () => {
         setEnded( true );
         setOverlay( "タスクを完成しています…" );
+        await miniTools.flush( { logOpenTimer: true } );
         await finishTask( task.id, task.project_id );
     };
 
     const abandon = async () => {
         setEnded( true );
         setOverlay( "タスクを終了しています…" );
+        await miniTools.flush( { logOpenTimer: true } );
         await abandonTask( task.id, task.project_id );
     };
 
@@ -218,8 +215,9 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
 
             <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary">{info.label}</span>
-                <span className="text-xs text-muted-foreground" title="タイマー変更（休憩中のみ）">変更 残り{changesLeft}/{FREE_TIMER_CHANGES}</span>
+                <MiniToolsBar/>
             </div>
+            <p className="-mt-1.5 text-right text-xs text-muted-foreground" title="タイマー変更（休憩中のみ）">変更 残り{changesLeft}/{FREE_TIMER_CHANGES}</p>
 
             <div className={cn( "flex flex-col items-center gap-1 rounded-xl border p-4", timer.phase === "break" || timer.phase === "awaiting" ? "bg-emerald-50 dark:bg-emerald-950/30" : timer.phase === "paused" ? "bg-amber-50 dark:bg-amber-950/30" : "bg-background" )}>
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground">{phaseLabel}{ busy && <Spinner className="size-3.5" aria-label="保存中"/> }</p>

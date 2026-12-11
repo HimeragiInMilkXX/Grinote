@@ -24,7 +24,7 @@ import { EVIDENCE_BUCKET, removeEvidenceFiles, withSignedUrls } from "@/lib/jour
 import { getEvidenceModelId, isEvidenceAnalysisAvailable, prepareEvidenceParts } from "@/lib/journey/evidence-model";
 import { loadJourneyEntries, toHistorySummary } from "@/lib/journey/history";
 import {
-    MAX_ANALYSIS_RUNS, MAX_CLARIFICATION_ROUNDS, evidenceAddedAfterAnalysis, pendingQuestionsOf, asClarifications, recoveredStatus, settledClarifications, settlePendingClarifications,
+    MAX_ANALYSIS_RUNS, MAX_CLARIFICATION_ROUNDS, evidenceAddedAfterAnalysis, modelRoundsOf, pendingQuestionsOf, asClarifications, recoveredStatus, settledClarifications, settlePendingClarifications,
     toJournalView, type JournalView, type TaskJournalRow,
 } from "@/lib/journey/journal";
 import { createJournalSnapshot, loadJournal, recoverStaleJournal, updateJournal } from "@/lib/journey/journal-db";
@@ -32,6 +32,9 @@ import { EMPTY_REFLECTION, isReportEmpty, toReflectionDraft, validateClarificati
 import { awardTaskCompletion } from "@/lib/rewards/award-task";
 import { markNextActionProgress } from "@/lib/next-action/data";
 import { capOutline } from "@/lib/journey/prompt";
+import { COUNTER_QUESTION, COUNTER_TOPIC, counterPurposeOf, needsCounterQuestion } from "@/lib/mini-tools/counter-question";
+import { loadMiniToolsForRecords } from "@/lib/mini-tools/data";
+import { hasMiniToolsUsage } from "@/lib/mini-tools/schema";
 import { asGoalRelevance, canClarifyMore, type GoalRelevance } from "@/lib/spontaneous/relevance";
 import { runSpontaneousRelevance } from "@/lib/spontaneous/run";
 import { asSpontaneous } from "@/lib/spontaneous/schema";
@@ -324,7 +327,7 @@ async function checkEmptySpontaneous( supabase: SupabaseClient, record: RecordRo
             outline: capOutline( ( nodesRes.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ),
             task: { name: journal.task_name || snapshot?.task_name || "", description: journal.task_description ?? snapshot?.description, timeLimitMinutes: Number.isFinite( estimated ) && estimated > 0 ? estimated : null },
             clarifications: settledClarifications( clarifications ).map( c => ( { round: c.round, question: c.question, answer: c.skipped ? "" : c.answer } ) ),
-            canClarify: !skip && canClarifyMore( journal.clarification_rounds ),
+            canClarify: !skip && canClarifyMore( modelRoundsOf( journal.clarification_rounds, clarifications ) ),
             session: { actualMinutes: msToMinutes( Number( record.duration ) || 0 ), work: timer ? toWorkPattern( summarizeTimer( timer ) ) : undefined },
         } );
 
@@ -430,6 +433,27 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
 
         }
 
+        // MVP 8.9: a report with a counter above 0 first gets the app's own question about it (fixed
+        // text, no model run, no analysis run spent, and not one of the model's clarification rounds)
+        const miniTools = emptySpontaneous ? null : ( await loadMiniToolsForRecords( supabase, [ record.id ] ) ).get( record.id ) ?? null;
+
+        if( miniTools && needsCounterQuestion( miniTools, clarifications, false, skip ) ) {
+
+            const round = journal.clarification_rounds + 1;
+
+            const asked = await updateJournal( supabase, journal, {
+                ...reflectionColumns( reflection.value ),
+                clarifications: [ ...clarifications, { round, question: COUNTER_QUESTION( miniTools.counter ), answer: "", skipped: false, topic: COUNTER_TOPIC } ],
+                clarification_rounds: round,
+                analysis_status: "needs_clarification",
+            } );
+
+            if( !asked ) return { ok: false, message: MESSAGES.conflict };
+
+            return { ok: true, journal: toJournalView( asked ) };
+
+        }
+
         // save what the user wrote and lock the report while the (slow) model runs; confirming
         // meanwhile is refused, and the previous analysis (if any) stays in place
         const saved = await updateJournal( supabase, journal, {
@@ -470,9 +494,10 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
                 reflection: reflection.value,
                 clarifications: settledClarifications( clarifications ),
                 history: entries.map( toHistorySummary ).filter( ( h ): h is NonNullable<typeof h> => !!h ),
-                canClarify: !skip && journal.clarification_rounds < MAX_CLARIFICATION_ROUNDS,
+                canClarify: !skip && modelRoundsOf( journal.clarification_rounds, clarifications ) < MAX_CLARIFICATION_ROUNDS,
                 evidence: evidenceItems.map( e => ( { id: e.id, kind: e.kind, name: e.name, sent: false } ) ),
                 ...( spontaneous ? { spontaneous: { outline: capOutline( nodeNames ) } } : {} ),
+                ...( hasMiniToolsUsage( miniTools ) ? { miniTools: { ...miniTools, counterPurpose: counterPurposeOf( clarifications ) } } : {} ),
             }, prepared && evidenceModelId ? { modelId: evidenceModelId, parts: prepared.map( p => p.part ) } : undefined, signal );
 
         } catch( e ) {

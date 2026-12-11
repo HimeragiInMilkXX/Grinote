@@ -4,6 +4,7 @@ import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, t
 import { describeChatError, modelNotFoundMessage } from "@/lib/ai/errors";
 import { getDefaultModelId, getModelWithFallback, getStructuredModel } from "@/lib/ai/provider";
 import { evidenceKey, modelAnalysisSchema, modelEvidenceAnalysisSchema, modelSpontaneousAnalysisSchema, modelSpontaneousEvidenceAnalysisSchema, normalizeAnalysis, parseLooseJson, type EvidenceInput, type GoalRelevanceVerdict, type JourneyAnalysis } from "./analysis";
+import { hasMiniToolsUsage } from "@/lib/mini-tools/schema";
 import { analysisSystemPrompt, buildAnalysisPrompt, type AnalysisPromptInput } from "./prompt";
 import { isReflectionEmpty } from "./reflection";
 
@@ -152,7 +153,7 @@ export async function runJourneyAnalysis( input: AnalysisPromptInput, evidence?:
         const run = await attemptAnalysis( {
             model: getStructuredModel( evidence.modelId ),
             modelId: () => evidence.modelId,
-            system: analysisSystemPrompt( { withEvidence: true, spontaneous: !!input.spontaneous } ),
+            system: analysisSystemPrompt( { withEvidence: true, spontaneous: !!input.spontaneous, miniTools: hasMiniToolsUsage( input.miniTools ) } ),
             content,
             withEvidence: true,
             input: promptInput,
@@ -192,7 +193,7 @@ export async function runJourneyAnalysis( input: AnalysisPromptInput, evidence?:
     return strip( await attemptAnalysis( {
         model,
         modelId: () => modelId,
-        system: analysisSystemPrompt( { withEvidence: false, spontaneous: !!input.spontaneous } ),
+        system: analysisSystemPrompt( { withEvidence: false, spontaneous: !!input.spontaneous, miniTools: hasMiniToolsUsage( input.miniTools ) } ),
         content: note => base + note,
         withEvidence: false,
         input: textInput,

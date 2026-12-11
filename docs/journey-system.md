@@ -178,3 +178,9 @@ A 単発タスク is a record without a node (`records.node_id` null, `records.s
 - An irrelevant verdict closes the record as `abandoned` (`spontaneous.rejected`), deletes the evidence files, and gives no XP; it is not listed in the journey and does not break the task streak.
 - No claim without AI: a failed run can only be retried. `complete_task_with_reward` needs `goal_relevance.relevant = true` for these records.
 - The journey tags them 「単発」; the assistant's `list_journey` / `read_journey_entry` return `spontaneous: true`.
+
+## ミニツール (MVP 8.9)
+Details in `docs/mini-tools.md`.
+- **Counter question:** when the report has something in it and the task's counter (`record_mini_tools.counter`) is above 0, `analyzeReport` first asks 「カウンターの値（n）は何を数えたものですか？」 as a clarification round tagged `topic: "counter"` (`ClarificationEntry.topic`, kept by `asClarifications`). No model call and no analysis run is spent; `modelRoundsOf` leaves the model its 2 rounds. Asked once (answer or skip); never for an empty report or after 「これ以上書けない」.
+- **Prompt:** `AnalysisPromptInput.miniTools` adds the 「Mini tools」 section (counter + purpose in `<user_answer>`, calculator opens / calculations, timer runs) and the `MINI_TOOLS_PROMPT_SECTION` system paragraph (context, not evidence of effort).
+- **Journey / assistant:** `JourneyEntry.miniTools`, the 「ミニツール」 line in the journey, and `mini_tools` in `read_journey_entry`.

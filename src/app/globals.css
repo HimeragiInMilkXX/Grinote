@@ -528,3 +528,13 @@
     bottom: calc(var(--media-slider-chapter-start) + var(--media-spacing) * var(--media-chapter-inset-start));
     clip-path: inset(-1px);
 }
+
+/* ミニツール (MVP 8.9): a finished mini-timer countdown flashes a ring (not opacity, so the window stays readable) */
+@keyframes mini-tools-flash {
+    0%, 100% { box-shadow: 0 0 0 2px rgb(251 191 36), 0 10px 25px -5px rgb(0 0 0 / 0.25); }
+    50% { box-shadow: 0 0 0 9px rgb(251 191 36 / 0.25), 0 10px 25px -5px rgb(0 0 0 / 0.25); }
+}
+
+@utility animate-mini-tools-flash {
+    animation: mini-tools-flash 1.2s ease-out infinite;
+}

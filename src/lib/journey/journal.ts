@@ -8,6 +8,7 @@
 import { asGoalRelevance, type GoalRelevance } from "@/lib/spontaneous/relevance";
 import { asJourneyAnalysis, type JourneyAnalysis, type Verification } from "./analysis";
 import { asEvidenceItems, type EvidenceItem } from "./evidence";
+import { COUNTER_TOPIC } from "@/lib/mini-tools/counter-question";
 import type { ClarificationEntry } from "./prompt";
 import { toReflectionDraft, type Reflection } from "./reflection";
 
@@ -83,8 +84,19 @@ export function asClarifications( value: unknown ): ClarificationEntry[] {
             question: typeof c.question === "string" ? c.question : "",
             answer: typeof c.answer === "string" ? c.answer : "",
             skipped: c.skipped === true,
+            ...( typeof c.topic === "string" && c.topic ? { topic: c.topic } : {} ),
         } ) )
         .filter( c => c.question.length > 0 );
+
+}
+
+/**
+ * Clarification rounds the model itself used. The app's own counter question (MVP 8.9, `topic:
+ * "counter"`) is a round of its own and doesn't count against `MAX_CLARIFICATION_ROUNDS`.
+ */
+export function modelRoundsOf<T extends { topic?: string }>( rounds: number, clarifications: readonly T[] ): number {
+
+    return Math.max( 0, rounds - ( clarifications.some( c => c.topic === COUNTER_TOPIC ) ? 1 : 0 ) );
 
 }
 
