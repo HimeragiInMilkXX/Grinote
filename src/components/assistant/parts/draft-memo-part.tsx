@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { type DraftMemoToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -67,7 +68,7 @@ function MemoDraftCard({ toolCallId, output, markdown }: { toolCallId: string, o
       openTab( material.id, material.name )
       dismiss()
     } catch( e ) {
-      toast.error( String( e ) )
+      toast.error( errorText( e, "メモを作成できませんでした" ) )
     } finally {
       setBusy( false )
     }

@@ -41,7 +41,7 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
     if( recordError ) throw new Error( recordError.message );
 
     if( record.status === "completed" ) return { recordId, alreadyCompleted: true, xp: record.xp_change ?? 0 };
-    if( record.status !== "reviewing" ) throw new Error( "This task is not waiting for its report" );
+    if( record.status !== "reviewing" ) throw new Error( "このタスクはレポート待ちではありません。" );
 
     const rawDuration = Number( record.duration );
     const durationMs = Math.max( 0, Math.round( Number.isFinite( rawDuration ) ? rawDuration : 0 ) );

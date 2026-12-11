@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { getNodeLinks, listMaterialsForPicker, nodeExists, setNodeMaterialLinks } from "@/app/project/[projectId]/materials/serverActions"
 import LinkedMaterialsList from "@/components/material/link/linked-materials-list"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -33,7 +34,7 @@ const NodeMaterialsPicker = ( { project_id, node_id, editable = true }: { projec
 
     useEffect( () => { load().catch( () => setSaved( false ) ) }, [ load ] );
 
-    const loadAll = () => listMaterialsForPicker( project_id ).then( setAll ).catch( e => toast.error( String( e ) ) );
+    const loadAll = () => listMaterialsForPicker( project_id ).then( setAll ).catch( e => toast.error( errorText( e, "マテリアルの処理に失敗しました" ) ) );
 
     const toggle = async ( material_id: number, checked: boolean ) => {
 
@@ -46,7 +47,7 @@ const NodeMaterialsPicker = ( { project_id, node_id, editable = true }: { projec
             await setNodeMaterialLinks( project_id, node_id, [ ...ids ] );
             setLinked( await getNodeLinks( project_id, node_id ) );
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e, "マテリアルの処理に失敗しました" ) );
         } finally {
             setBusy( false );
         }

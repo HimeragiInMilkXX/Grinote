@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { getMaterialLinks, listProjectNodes, setMaterialNodeLinks } from "@/app/project/[projectId]/materials/serverActions"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -66,7 +67,7 @@ const LinkNodesDialog = ( { project_id, material_id, material_name, open, onOpen
                 setNodes( allNodes );
                 setSelected( new Set( links.map( l => l.id ) ) );
             } )
-            .catch( e => toast.error( String( e ) ) )
+            .catch( e => toast.error( errorText( e, "リンクの処理に失敗しました" ) ) )
             .finally( () => setLoading( false ) );
 
     }, [ open, project_id, material_id ] );
@@ -87,7 +88,7 @@ const LinkNodesDialog = ( { project_id, material_id, material_name, open, onOpen
             onSaved?.();
             onOpenChange( false );
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e, "リンクの処理に失敗しました" ) );
         } finally {
             setSaving( false );
         }

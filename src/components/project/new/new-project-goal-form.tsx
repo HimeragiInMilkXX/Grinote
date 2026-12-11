@@ -13,7 +13,7 @@ import z from "zod/v4"
 
 export const newProjectGoalFormSchema = z.object({
 
-    goal: z.string("Please enter the ability/skill that you want to achieve with Grinote!").nonempty()
+    goal: z.string("Grinoteで身につけたい能力やスキルを入力してください").nonempty("Grinoteで身につけたい能力やスキルを入力してください")
 
 })
 

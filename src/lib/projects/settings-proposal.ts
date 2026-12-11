@@ -68,7 +68,7 @@ export type CheckedSettingsProposal =
 export function checkSettingsProposal( current: ProjectSettingsSource, proposal: SettingsProposal, now: Date = new Date() ): CheckedSettingsProposal {
 
     const fields = proposedFields( proposal );
-    if( fields.length === 0 ) return { ok: false, problems: [ "The proposal contains no settings." ] };
+    if( fields.length === 0 ) return { ok: false, problems: [ "提案に設定の項目が含まれていません。" ] };
 
     const result = buildSettingsPatch( current, mergeSettingsProposal( current, proposal ), now );
 
@@ -109,7 +109,7 @@ export function checkSettingsProposal( current: ProjectSettingsSource, proposal:
         push( "description", saved.description || "（なし）", result.patch.description || "（なし）" );
     }
 
-    if( changes.length === 0 ) return { ok: false, problems: [ "Every proposed value is already the saved value; nothing would change." ] };
+    if( changes.length === 0 ) return { ok: false, problems: [ "提案された値はすべて現在の保存値と同じです。変更はありません。" ] };
 
     return { ok: true, proposal: changed, changes };
 

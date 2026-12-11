@@ -50,7 +50,7 @@ function MarkdownCodeBlock({
   return (
     <CodeBlock className="not-typeset mt-(--typeset-flow)">
       <CodeBlockHeader>
-        <CodeBlockTitle>{language || "text"}</CodeBlockTitle>
+        <CodeBlockTitle>{language || "テキスト"}</CodeBlockTitle>
         <CodeBlockActions>
           <CodeBlockCopyButton value={code} />
         </CodeBlockActions>

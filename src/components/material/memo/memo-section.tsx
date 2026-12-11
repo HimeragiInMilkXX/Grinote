@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { updateHTMLContent } from "@/app/project/[projectId]/materials/serverActions"
 import RichTextEditor, { EditorRef } from "@/components/richTextEditor/RichTextEditor"
 import { Button } from "@/components/ui/button"
@@ -35,7 +36,7 @@ const MemoSection = ( { material, heightClass = "h-[45vh]", fill = false }: { ma
             markSaved();
             toast.success( "メモを保存しました" );
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e, "メモを保存できませんでした" ) );
         } finally {
             setSaving( false );
         }

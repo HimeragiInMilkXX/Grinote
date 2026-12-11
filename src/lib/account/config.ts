@@ -5,6 +5,8 @@ export const ACCOUNT_CONFIG = {
     usernameMax: 20,
     bioMax: 200,
     genderCustomMax: 30,
+    /** Self-declared identity (free text, optional). Keep in step with `profile_self_identity_length`. */
+    identityMax: 30,
 
     /** Avatar bucket limits (same as the `avatars` bucket). */
     avatarMaxBytes: 2 * 1024 * 1024,

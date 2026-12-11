@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/errors/display";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEstimate } from "@/lib/next-action/labels";
@@ -47,7 +48,7 @@ const ScheduleTaskPicker = ( { view, dayKey, pending, onAdd }: Props ) => {
             } );
             return { ok: true as const, warnings: out.warnings, after: out.days[0]?.afterMinutes ?? 0 };
         } catch( e ) {
-            return { ok: false as const, problems: e instanceof ScheduleOpsError ? e.problems : [ String( e ) ] };
+            return { ok: false as const, problems: e instanceof ScheduleOpsError ? e.problems : [ errorText( e ) ] };
         }
     }, [ picked, dayKey, view ] );
 

@@ -18,8 +18,8 @@ export function GetProjectInfoPart({
   isStreaming: boolean
 }) {
   const target = part.input?.project_id
-    ? `the project information for id “${part.input.project_id}”`
-    : "the project information"
+    ? `ID「${part.input.project_id}」のプロジェクト情報`
+    : "プロジェクト情報"
 
   if (part.state === "output-available") {
     return (
@@ -27,7 +27,7 @@ export function GetProjectInfoPart({
         <TraceIcon>
           <StatusIcon />
         </TraceIcon>
-        <TraceTitle>Fetched {target}</TraceTitle>
+        <TraceTitle>{target}を取得しました</TraceTitle>
       </TraceLine>
     )
   }
@@ -40,7 +40,7 @@ export function GetProjectInfoPart({
             <TraceIcon>
               <StatusIcon status="error" />
             </TraceIcon>
-            <TraceTitle>Failed to fetch {target}</TraceTitle>
+            <TraceTitle>{target}の取得に失敗しました</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -60,7 +60,7 @@ export function GetProjectInfoPart({
         <StatusIcon status={isStreaming ? "running" : "error"} />
       </TraceIcon>
       <TraceTitle>
-        {isStreaming ? "Fetching" : "Failed to fetch"} {target}
+        {target}を{isStreaming ? "取得中..." : "取得できませんでした"}
       </TraceTitle>
     </TraceLine>
   )

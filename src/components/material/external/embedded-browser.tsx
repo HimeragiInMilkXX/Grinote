@@ -6,7 +6,7 @@ const EmbeddedBrowser = ( { className = '', src }: { className?: string, src: st
         <iframe
         
             src={src}
-            title="Embedded Browser"
+            title="埋め込みブラウザ"
             className={`${className} w-full h-full min-h-0 border-none pb-3 overflow-hidden`}
 
         />

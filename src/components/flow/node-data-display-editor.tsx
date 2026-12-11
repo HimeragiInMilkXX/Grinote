@@ -31,7 +31,7 @@ interface Props {
 
 export const nodeDetailsFormSchema = z.object({
 
-    task_name: z.string().min( 1, "Task name is required" ),
+    task_name: z.string().min( 1, "タスク名を入力してください" ),
     bg_color: z.string().optional(),
     text_color: z.string().optional(),
     description: z.string().optional(),
@@ -40,17 +40,17 @@ export const nodeDetailsFormSchema = z.object({
 
     time_limit: z.object({
 
-        hours: z.number().min(0).max(10),
-        minutes: z.number().min(0).max(59),
-        seconds: z.number().min(0).max(59)
+        hours: z.number().min(0, "時間は0以上で指定してください").max(10, "時間は10以下で指定してください"),
+        minutes: z.number().min(0, "分は0以上で指定してください").max(59, "分は59以下で指定してください"),
+        seconds: z.number().min(0, "秒は0以上で指定してください").max(59, "秒は59以下で指定してください")
 
         }).refine(
             val => ( val.hours > 0 || val.minutes > 0 || val.seconds > 0 ) && val.hours * 3600 + val.minutes * 60 + val.seconds >= 120,
-            { message: "Please specify a duration greater than or equal to 2 minutes" }
+            { message: "制限時間は2分以上で指定してください" }
         ).optional(),
 
     isLoop: z.boolean(),
-    repetitions_required: z.coerce.number().min( 2, "Please repeat for at least 2 times" )
+    repetitions_required: z.coerce.number().min( 2, "繰り返し回数は2回以上で指定してください" )
 
 })
 

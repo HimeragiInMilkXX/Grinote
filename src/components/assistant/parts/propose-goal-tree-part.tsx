@@ -42,7 +42,7 @@ export function ProposeGoalTreePart({
             {part.output?.goal && <p className="text-xs font-medium">{part.output.goal}</p>}
             {diff ? <ChangeList diff={diff} /> : null}
             <details>
-              <summary className="cursor-pointer text-[11px] text-muted-foreground">JSON</summary>
+              <summary className="cursor-pointer text-[11px] text-muted-foreground">詳細（JSON）</summary>
               <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word text-[10px]">
                 {JSON.stringify(part.output, null, 2)}
               </pre>

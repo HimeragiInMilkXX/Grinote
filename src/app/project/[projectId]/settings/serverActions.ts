@@ -3,6 +3,7 @@
 import { buildSettingsPatch, describeProjectSettingsError, type ProjectSettingsInput, type SettingsField } from "@/lib/projects/settings";
 import { createActionClient } from "@/utils/supabase/actions";
 import { requireUser } from "@/utils/supabase/server";
+import { errorText } from "@/lib/errors/display";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { removeProjectEvidence } from "@/lib/journey/evidence-db";
@@ -109,7 +110,7 @@ export const resetProjectProgress = async ( project_id: string ): Promise<{ ok: 
     try {
         await removeProjectEvidence( supabase, user.id, project_id );
     } catch( e ) {
-        return { ok: false, message: `証拠ファイルの削除に失敗しました: ${String( e )}` };
+        return { ok: false, message: `証拠ファイルの削除に失敗しました: ${errorText( e )}` };
     }
 
     const { error } = await supabase.rpc( "reset_project_progress", { p_project_id: project_id } );
@@ -173,7 +174,7 @@ export const deleteProject = async ( project_id: string, confirmName: string ): 
         .select( "id" )
         .eq( "project_id", project_id );
 
-    if( materialsError ) return { ok: false, message: materialsError.message };
+    if( materialsError ) return { ok: false, message: errorText( materialsError, "資料の取得に失敗しました。" ) };
 
     try {
 
@@ -191,7 +192,7 @@ export const deleteProject = async ( project_id: string, confirmName: string ): 
 
     } catch( e ) {
 
-        return { ok: false, message: `ファイルの削除に失敗しました: ${String( e )}` };
+        return { ok: false, message: `ファイルの削除に失敗しました: ${errorText( e )}` };
 
     }
 

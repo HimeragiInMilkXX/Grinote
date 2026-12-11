@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { type ProposeMaterialsToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -62,7 +63,7 @@ function MaterialProposalCard({ toolCallId, output }: { toolCallId: string, outp
       bumpVersion( v => v + 1 )
       dismiss()
     } catch( e ) {
-      toast.error( String( e ) )
+      toast.error( errorText( e, "マテリアルの提案を適用できませんでした" ) )
     } finally {
       setBusy( false )
     }

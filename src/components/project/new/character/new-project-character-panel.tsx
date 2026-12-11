@@ -22,7 +22,9 @@ const NewProjectCharacterPanel = ( { characters }: {
 
         setIsLoading( true );
 
-        await handlePickCharacter( pickCarouselRef.current?.getPickedCharacterId() ?? 1 )
+        const pickedId = pickCarouselRef.current?.getPickedCharacterId() ?? 1
+
+        await handlePickCharacter( pickedId, characters?.find( char => char.id === pickedId )?.name )
 
     }
 

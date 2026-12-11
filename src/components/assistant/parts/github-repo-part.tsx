@@ -11,7 +11,7 @@ import {
   TraceTitle,
 } from "@/components/ui/trace"
 
-const formatCount = new Intl.NumberFormat("en", {
+const formatCount = new Intl.NumberFormat("ja", {
   notation: "compact",
   maximumFractionDigits: 1,
 }).format
@@ -23,7 +23,7 @@ export function GithubRepoPart({
   part: GithubRepoToolPart
   isStreaming: boolean
 }) {
-  const repo = part.input?.repo ?? "repository"
+  const repo = part.input?.repo ?? "リポジトリ"
 
   if (part.state !== "output-available" && part.state !== "output-error") {
     return (
@@ -32,7 +32,7 @@ export function GithubRepoPart({
           <StatusIcon status={isStreaming ? "running" : "error"} />
         </TraceIcon>
         <TraceTitle>
-          {isStreaming ? "Looking up" : "Failed to look up"} {repo}
+          {repo}を{isStreaming ? "調べています..." : "調べられませんでした"}
         </TraceTitle>
       </TraceLine>
     )
@@ -50,7 +50,7 @@ export function GithubRepoPart({
             <TraceIcon>
               <StatusIcon status="error" />
             </TraceIcon>
-            <TraceTitle>Failed to look up {repo}</TraceTitle>
+            <TraceTitle>{repo}を調べられませんでした</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -71,8 +71,8 @@ export function GithubRepoPart({
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
-          <TraceTitle>Looked up {repo}</TraceTitle>
-          <TraceDescription>{formatCount(output.stars)} stars</TraceDescription>
+          <TraceTitle>{repo}を調べました</TraceTitle>
+          <TraceDescription>スター {formatCount(output.stars)}</TraceDescription>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>

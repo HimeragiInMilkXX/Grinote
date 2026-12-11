@@ -12,7 +12,7 @@ export async function loadToolSchedule( project_id: string ): Promise<ScheduleVi
     const supabase = await createClient();
     const view = await loadScheduleView( supabase, project_id );
 
-    if( !view ) throw new Error( `Project ${project_id} was not found.` );
+    if( !view ) throw new Error( `プロジェクト ${project_id} が見つかりません。` );
 
     return view;
 

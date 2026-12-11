@@ -3,6 +3,7 @@
 import { useSetAtom } from "jotai";
 import { toast } from "sonner";
 import { updateTutorialProgress } from "@/app/project/[projectId]/serverActions";
+import { TUTORIAL_ENABLED } from "@/lib/tutorial/config";
 import { currentStepAtom } from "@/components/tutorial/project/project-tutorial-panel";
 
 /** Toasts shown the first time each onboarding step is completed, by step index. */
@@ -23,6 +24,9 @@ export function useTutorialStep( project_id: string ) {
     const setCurrentStep = useSetAtom( currentStepAtom );
 
     return async function completeTutorialStep( index: number ): Promise<boolean> {
+
+        // tutorial off: nothing is recorded and no starter pack is given
+        if( !TUTORIAL_ENABLED ) return false;
 
         const updated = await updateTutorialProgress( project_id, index );
 

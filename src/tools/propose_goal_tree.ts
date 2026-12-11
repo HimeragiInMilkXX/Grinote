@@ -3,7 +3,7 @@ import { applyTreeChanges, MAX_OPS, normalizeOps, type ProtectedNode, type TreeC
 import { tool } from "ai"
 import { z } from "zod"
 
-const color = ( what: string ) => z.string().min(1).max(100).refine( s => s.includes("#") || s.includes("rgb"), { message: "Use a CSS hex color such as #FFFFFF" } ).describe(what);
+const color = ( what: string ) => z.string().min(1).max(100).refine( s => s.includes("#") || s.includes("rgb"), { message: "#FFFFFF のようなCSSの16進カラーを指定してください" } ).describe(what);
 
 export const timeLimitSchema = z.object({
     hours: z.number().int().min(0).max(10).describe("Whole hours in ONE session, integer 0-10. Never total project or milestone hours."),
@@ -85,16 +85,16 @@ export type ProposeGoalTreeOutput = {
 export function summarizeForModel( output: ProposeGoalTreeOutput ): string {
     const { diff, protectedNodes, warnings } = output;
     const lines = [
-        `Draft created (not saved): ${diff.added.length} added, ${diff.updated.length} updated, ${diff.moved.length} moved, ${diff.deleted.length} deleted.`,
-        ...diff.added.map( a => `+ ${a.task_name} under ${diff.names[a.parentId ?? ""] ?? a.parentId}` ),
+        `下書きを作成しました（未保存）: 追加${diff.added.length}件、更新${diff.updated.length}件、移動${diff.moved.length}件、削除${diff.deleted.length}件。`,
+        ...diff.added.map( a => `+ ${a.task_name}（親: ${diff.names[a.parentId ?? ""] ?? a.parentId}）` ),
         ...diff.updated.map( u => `~ ${u.task_name}: ${Object.keys(u.after).join(", ")}` ),
-        ...diff.moved.map( m => `> ${m.task_name}: ${diff.names[m.fromParentId ?? ""] ?? "none"} -> ${diff.names[m.toParentId ?? ""] ?? "none"}${m.auto ? " (auto, parent deleted)" : ""}` ),
+        ...diff.moved.map( m => `> ${m.task_name}: ${diff.names[m.fromParentId ?? ""] ?? "なし"} -> ${diff.names[m.toParentId ?? ""] ?? "なし"}${m.auto ? "（自動: 親が削除されたため）" : ""}` ),
         ...diff.deleted.map( d => `- ${d.task_name}` ),
     ];
     if( protectedNodes.length )
-        lines.push( `Needs user permission on the review card (repeating tasks with progress): ${protectedNodes.map( p => p.task_name ).join(", ")}.` );
-    if( warnings.length ) lines.push( `Warnings: ${warnings.join(" ")}` );
-    lines.push( "The review card is now shown to the user. Summarize briefly and stop; do not ask_user for approval or create another draft." );
+        lines.push( `ユーザーの許可が必要です（進行中の繰り返しタスク。確認カードで許可を求めます）: ${protectedNodes.map( p => p.task_name ).join(", ")}。` );
+    if( warnings.length ) lines.push( `警告: ${warnings.join(" ")}` );
+    lines.push( "確認カードをユーザーに表示しました。短く要約して終了してください。ask_user で承認を求めたり、別の下書きを作ったりしないでください。" );
     return lines.join("\n");
 }
 
@@ -121,7 +121,7 @@ export const proposeGoalTree = tool({
         const result = applyTreeChanges( graph, ops, { allowedProtectedIds: "all" } );
 
         if( result.errors.length > 0 ) {
-            throw new Error( `Invalid proposal, nothing was created. Fix these problems and retry once:\n- ${result.errors.join("\n- ")}` );
+            throw new Error( `提案が正しくないため、何も作成されませんでした。次の問題を直して、1回だけやり直してください:\n- ${result.errors.join("\n- ")}` );
         }
 
         const warnings = [ ...normalizeWarnings, ...result.warnings ];

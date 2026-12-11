@@ -17,7 +17,7 @@ export const readJourneyEntry = tool({
         const { entries } = await loadJourney( project_id );
         const entry = entries.find( e => e.recordId === record_id );
 
-        if( !entry ) throw new Error( `Journey entry ${record_id} does not exist in this project. Call list_journey for valid record ids.` );
+        if( !entry ) throw new Error( `記録 ${record_id} はこのプロジェクトに存在しません。有効な record_id は list_journey で確認してください。` );
 
         const journal = entry.journal;
         const analysis = journal?.analysis ?? null;
@@ -41,7 +41,7 @@ export const readJourneyEntry = tool({
                 rubric: analysis.rubric,
             } : null,
             ...entryAiFields( entry ),
-            note: journal ? null : "Completed before the journey system: no reflections or AI review.",
+            note: journal ? null : "ジャーニー機能の導入前に完了したタスクのため、振り返りやAIレビューはありません。",
         };
 
     },

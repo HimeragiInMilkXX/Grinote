@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { Button } from "@/components/ui/button"
 import { cn } from "cn"
 import { Material } from "@/types/materials"
@@ -31,7 +32,7 @@ const MemoView = ( { className = "", material, title, heightClass }: { className
             markSaved();
             toast.success( "メモを保存しました" );
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e, "メモを保存できませんでした" ) );
         } finally {
             setSaving( false );
         }
@@ -45,7 +46,7 @@ const MemoView = ( { className = "", material, title, heightClass }: { className
                 { title ?? <h3 className="text-2xl"> { material.name } </h3> }
                 <div className="flex items-center gap-3 shrink-0">
                     { dirty && <p className="text-sm text-red-600"> 保存されていない変更がある </p> }
-                    <Button className="py-3 px-4.5 bg-blue-300 hover:bg-blue-400 flex items-center" onClick={save} disabled={saving}> Save <Save/> </Button>
+                    <Button className="py-3 px-4.5 bg-blue-300 hover:bg-blue-400 flex items-center" onClick={save} disabled={saving}> 保存 <Save/> </Button>
                 </div>
             </div>
             <div className={cn( className, "flex flex-col gap-3 w-full" )}>

@@ -112,7 +112,7 @@ describe( "describeProjectSettingsError", () => {
 
     it( "maps trigger keys and falls back to the raw text", () => {
         expect( describeProjectSettingsError( "project_active_task" ) ).toContain( "タスク実行中" );
-        expect( describeProjectSettingsError( "boom" ) ).toBe( "boom" );
+        expect( describeProjectSettingsError( "boom" ) ).toBe( "設定の保存に失敗しました。" );
         expect( describeProjectSettingsError( null ) ).toBe( "設定の保存に失敗しました。" );
     });
 

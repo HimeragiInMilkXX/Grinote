@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { deleteProject, resetProjectProgress } from "@/app/project/[projectId]/settings/serverActions";
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ const ProjectDangerZone = ( { projectId, projectName, hasActiveTask }: Props ) =
 
         } catch( e ) {
 
-            toast.error( String( e ), { position: "top-left" } );
+            toast.error( errorText( e ), { position: "top-left" } );
 
         } finally {
 
@@ -75,7 +76,7 @@ const ProjectDangerZone = ( { projectId, projectName, hasActiveTask }: Props ) =
 
         } catch( e ) {
 
-            toast.error( String( e ), { position: "top-left" } );
+            toast.error( errorText( e ), { position: "top-left" } );
             setBusy( false );
 
         }

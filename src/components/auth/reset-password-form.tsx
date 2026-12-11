@@ -42,8 +42,8 @@ export default function ResetPasswordForm( { lockedUntil }: { lockedUntil: strin
 
             <form onSubmit={form.handleSubmit( onSubmit )}>
                 <FieldGroup>
-                    <FormTextField control={form.control} name="password" id="reset-password" label="新しいパスワード" type="password" autoComplete="new-password" description={PASSWORD_HINT}/>
-                    <FormTextField control={form.control} name="confirmPassword" id="reset-confirm" label="新しいパスワード（確認）" type="password" autoComplete="new-password"/>
+                    <FormTextField control={form.control} name="password" id="reset-password" label="新しいパスワード" type="password" placeholder="新しいパスワードを入力" autoComplete="new-password" description={PASSWORD_HINT} hintMode="tooltip"/>
+                    <FormTextField control={form.control} name="confirmPassword" id="reset-confirm" label="新しいパスワード（確認）" type="password" placeholder="もう一度新しいパスワードを入力" autoComplete="new-password"/>
                     { errors.root && <FieldError errors={[ errors.root ]}/> }
                     <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "変更中..." : "パスワードを変更" } </Button>
                 </FieldGroup>

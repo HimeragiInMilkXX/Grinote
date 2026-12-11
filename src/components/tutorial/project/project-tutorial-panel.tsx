@@ -43,7 +43,7 @@ export default function ProjectTutorialPanel( { className = "", project_id, tuto
 
                 trigger={
 
-                    <Button variant="default" size="icon" aria-label="Expand" className="absolute right-0 top-0 m-6 bg-green-400 shadow hover:bg-green-500 cursor-pointer">
+                    <Button variant="default" size="icon" aria-label="チュートリアルを開く" className="absolute right-0 top-0 m-6 bg-green-400 shadow hover:bg-green-500 cursor-pointer">
                         <GraduationCap className="h-4 w-4" size={24} />
                     </Button>
 
@@ -54,7 +54,7 @@ export default function ProjectTutorialPanel( { className = "", project_id, tuto
                     <Card className={`${className} max-w-none!`}>
 
                         <CollapsibleTrigger render={
-                            <Button variant="ghost" size="icon" aria-label="Expand" className="bg-transparent! hover:bg-gray-100! absolute right-0 top-0">
+                            <Button variant="ghost" size="icon" aria-label="最小化" className="bg-transparent! hover:bg-gray-100! absolute right-0 top-0">
                                 <Minimize2 className="h-4 w-4" />
                             </Button>
                         }/>

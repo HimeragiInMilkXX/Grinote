@@ -45,7 +45,7 @@ export function ModelSelect({
         if (typeof next === "string") onValueChange(next)
       }}
     >
-      <SelectTrigger aria-label="Model" className="bg-background">
+      <SelectTrigger aria-label="モデル" className="bg-background">
         <SelectValue />
       </SelectTrigger>
       <SelectContent

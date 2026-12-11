@@ -1,6 +1,8 @@
 "use client";
 
+import { errorText } from "@/lib/errors/display";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { scheduleVersionAtom } from "@/atoms/schedule_atoms";
 import { dayLabel } from "@/lib/next-action/labels";
@@ -82,7 +84,7 @@ export default function CarryOverDialog( { projectId, todayKey, goalKey, entries
             onApplied?.( res );
             router.refresh();
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e, "スケジュールを更新できませんでした" ) );
         } finally {
             setBusy( false );
         }
@@ -116,9 +118,9 @@ export default function CarryOverDialog( { projectId, todayKey, goalKey, entries
                                     <ChoiceButton selected={c.kind === "date"} onClick={ () => setChoice( e.id, { kind: "date", date: c.kind === "date" ? c.date : todayKey } ) }>日付を選ぶ</ChoiceButton>
                                     <ChoiceButton selected={c.kind === "remove"} destructive onClick={ () => setChoice( e.id, { kind: "remove" } ) }>外す</ChoiceButton>
                                     { c.kind === "date" && (
-                                        <input type="date" aria-label="移動先の日付" className="h-7 rounded-md border bg-background px-2 text-xs"
+                                        <DatePicker aria-label="移動先の日付" className="h-7 w-48 text-xs"
                                             min={todayKey} max={goalKey ?? undefined} value={c.date}
-                                            onChange={ ev => setChoice( e.id, { kind: "date", date: ev.target.value } ) }/>
+                                            onChange={ date => setChoice( e.id, { kind: "date", date } ) }/>
                                     ) }
                                 </div>
                             </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { dayLabel, formatEstimate } from "@/lib/next-action/labels";
 import { isPickableDay, isWorkDayKey } from "@/lib/next-action/schedule";
@@ -132,7 +132,7 @@ function EntryRow( { entry, view, pending, onMove, onRemove }: { entry: Schedule
 
             { !done && moving && (
                 <div className="flex items-center gap-1.5">
-                    <Input type="date" value={target} min={view.todayKey} max={ view.goalKey && view.goalKey >= view.todayKey ? view.goalKey : undefined } onChange={ e => setTarget( e.target.value ) } className="h-7 w-40 text-sm" aria-label="移動先の日付"/>
+                    <DatePicker value={target} min={view.todayKey} max={ view.goalKey && view.goalKey >= view.todayKey ? view.goalKey : undefined } onChange={setTarget} className="h-7 w-48 text-xs" aria-label="移動先の日付"/>
                     <Button size="xs" onClick={ () => { onMove( entry.id, target ); setMoving( false ); } } disabled={ pending || !targetOk }> 移動 </Button>
                 </div>
             )}

@@ -9,9 +9,9 @@ import { createNewProject } from "./serverActions"
 import { createClient } from "@/utils/supabase/client"
 import { normalizeWorkDays } from "@/lib/projects/work-days"
 
-export async function handlePickCharacter( pickedId: number ) {
+export async function handlePickCharacter( pickedId: number, name?: string ) {
 
-    updateNewProjectAtomValue( { character_id: pickedId } )
+    updateNewProjectAtomValue( { character_id: pickedId, character_name: name } )
     redirect( "/project/new/details" )
 
 }
@@ -48,11 +48,12 @@ export async function handleCreateProject() {
         redirect( "/login" )
     }
 
-    const data = getNewProjectValueAtomValue();
+    // character_name is only the wizard's default, not a column
+    const { character_name: _catalogName, ...data } = getNewProjectValueAtomValue();
 
     if( !isCompleteProjectInformation( data ) ) {
         clearNewProjectAtomValue();
-        throw new Error( "Incomplete project data" );
+        throw new Error( "プロジェクトの情報が不足しています。最初からやり直してください。" );
     }
 
     const work_days = normalizeWorkDays( data.work_days );

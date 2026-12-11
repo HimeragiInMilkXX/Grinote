@@ -9,6 +9,7 @@ export type ProfileRow = {
     gender: "male" | "female" | "custom" | null;
     gender_custom: string | null;
     bio: string | null;
+    self_identity: string | null;
     birthday: string | null;
     notification_email: string | null;
     email_notifications: boolean;

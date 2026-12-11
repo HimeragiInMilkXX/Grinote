@@ -26,7 +26,7 @@ describe( "normalizeMaterialOps", () => {
 
     it( "throws on unknown ids and bad urls", () => {
         expect( () => normalizeMaterialOps( { link: [ { material_id: 9, node_id: "n1" } ] }, ctx() ) ).toThrow( /material_id 9/ );
-        expect( () => normalizeMaterialOps( { link: [ { material_id: 1, node_id: "zz" } ] }, ctx() ) ).toThrow( /node_id "zz"/ );
+        expect( () => normalizeMaterialOps( { link: [ { material_id: 1, node_id: "zz" } ] }, ctx() ) ).toThrow( /node_id「zz」/ );
         expect( () => normalizeMaterialOps( { create_external: [ { name: "x", url: "javascript:alert(1)", node_ids: [] } ] }, ctx() ) ).toThrow( /http/ );
         expect( () => normalizeMaterialOps( { create_external: [ { name: "x", url: "not a url", node_ids: [] } ] }, ctx() ) ).toThrow( /http/ );
     } );
@@ -45,16 +45,16 @@ describe( "normalizeMaterialOps", () => {
 
     it( "rejects linking to the root node", () => {
         const c = { ...ctx(), rootIds: new Set( [ "n2" ] ) };
-        expect( () => normalizeMaterialOps( { link: [ { material_id: 2, node_id: "n2" } ] }, c ) ).toThrow( /root goal/ );
-        expect( () => normalizeMaterialOps( { create_external: [ { name: "x", url: "https://a.example.com", node_ids: [ "n2" ] } ] }, c ) ).toThrow( /root goal/ );
+        expect( () => normalizeMaterialOps( { link: [ { material_id: 2, node_id: "n2" } ] }, c ) ).toThrow( /ルート（最終目標）/ );
+        expect( () => normalizeMaterialOps( { create_external: [ { name: "x", url: "https://a.example.com", node_ids: [ "n2" ] } ] }, c ) ).toThrow( /ルート（最終目標）/ );
         // unlinking an old root link is still allowed
         c.links.add( "2:n2" );
         expect( normalizeMaterialOps( { unlink: [ { material_id: 2, node_id: "n2" } ] }, c ).ops.unlink ).toHaveLength( 1 );
     } );
 
     it( "throws when nothing is left", () => {
-        expect( () => normalizeMaterialOps( {}, ctx() ) ).toThrow( /Empty proposal/ );
-        expect( () => normalizeMaterialOps( { link: [ { material_id: 1, node_id: "n1" } ] }, ctx() ) ).toThrow( /Nothing left/ );
+        expect( () => normalizeMaterialOps( {}, ctx() ) ).toThrow( /提案が空/ );
+        expect( () => normalizeMaterialOps( { link: [ { material_id: 1, node_id: "n1" } ] }, ctx() ) ).toThrow( /提案が残りません/ );
     } );
 
 } );

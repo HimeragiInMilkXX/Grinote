@@ -72,8 +72,8 @@ export function normalizeScheduleOps( raw: RawScheduleOps, ctx: ScheduleOpsConte
     for( const [ i, r ] of ( raw.remove ?? [] ).entries() ) {
         const id = str( r?.item_id );
         const item = itemsById.get( id );
-        if( !item ) { problems.push( `remove[${i}]: 予定 "${id}" は存在しません (unknown item_id)` ); continue; }
-        if( item.done_at ) { problems.push( `remove[${i}]: 「${nameOfItem( item )}」は完了済みの予定なので削除できません (done entry)` ); continue; }
+        if( !item ) { problems.push( `remove[${i}]: 予定 "${id}" は存在しません` ); continue; }
+        if( item.done_at ) { problems.push( `remove[${i}]: 「${nameOfItem( item )}」は完了済みの予定なので削除できません` ); continue; }
         if( removed.has( id ) ) { warnings.push( `「${nameOfItem( item )}」の削除が重複していたので1つにまとめました` ); continue; }
         removed.add( id );
         ops.remove.push( { item_id: id } );
@@ -86,8 +86,8 @@ export function normalizeScheduleOps( raw: RawScheduleOps, ctx: ScheduleOpsConte
         const id = str( m?.item_id );
         const date = str( m?.date );
         const item = itemsById.get( id );
-        if( !item ) { problems.push( `move[${i}]: 予定 "${id}" は存在しません (unknown item_id)` ); continue; }
-        if( item.done_at ) { problems.push( `move[${i}]: 「${nameOfItem( item )}」は完了済みの予定なので移動できません (done entry)` ); continue; }
+        if( !item ) { problems.push( `move[${i}]: 予定 "${id}" は存在しません` ); continue; }
+        if( item.done_at ) { problems.push( `move[${i}]: 「${nameOfItem( item )}」は完了済みの予定なので移動できません` ); continue; }
         if( removed.has( id ) ) { problems.push( `move[${i}]: 「${nameOfItem( item )}」は削除と移動の両方に含まれています` ); continue; }
         if( moved.has( id ) ) { problems.push( `move[${i}]: 「${nameOfItem( item )}」の移動が重複しています` ); continue; }
         const bad = dayProblem( date, ctx );
@@ -107,15 +107,15 @@ export function normalizeScheduleOps( raw: RawScheduleOps, ctx: ScheduleOpsConte
         const date = str( a?.date );
         const node = nodesById.get( nodeId );
         const count = a?.count === undefined || a?.count === null ? 1 : Number( a.count );
-        if( !node ) { problems.push( `add[${i}]: タスク "${nodeId}" は存在しません (unknown node_id)` ); continue; }
+        if( !node ) { problems.push( `add[${i}]: タスク "${nodeId}" は存在しません` ); continue; }
         if( !Number.isInteger( count ) || count < 1 || count > MAX_ADD_COUNT ) { problems.push( `add[${i}]: 回数は1〜${MAX_ADD_COUNT}の整数で指定してください` ); continue; }
         const bad = dayProblem( date, ctx );
         if( bad ) { problems.push( `add[${i}]: ${bad}` ); continue; }
         const already = ( open.get( nodeId ) ?? 0 ) + ( addedPerNode.get( nodeId ) ?? 0 );
         const reason = capacityReason( node, already );
-        if( reason ) { problems.push( `add[${i}]: 「${node.name}」: ${reason} (over limit)` ); continue; }
+        if( reason ) { problems.push( `add[${i}]: 「${node.name}」: ${reason}` ); continue; }
         const capacity = capacityOf( node, already );
-        if( count > capacity ) { problems.push( `add[${i}]: 「${node.name}」はあと${capacity}回までしか予定できません（${count}回を指定） (over limit)` ); continue; }
+        if( count > capacity ) { problems.push( `add[${i}]: 「${node.name}」はあと${capacity}回までしか予定できません（${count}回を指定）` ); continue; }
         if( !node.isLoop && count > 1 ) { problems.push( `add[${i}]: 「${node.name}」は1回きりのタスクです` ); continue; }
         addedPerNode.set( nodeId, ( addedPerNode.get( nodeId ) ?? 0 ) + count );
         const same = ops.add.find( x => x.node_id === nodeId && x.date === date );
@@ -129,7 +129,7 @@ export function normalizeScheduleOps( raw: RawScheduleOps, ctx: ScheduleOpsConte
     if( problems.length > 0 ) throw new ScheduleOpsError( problems );
 
     const total = ops.add.reduce( ( s, a ) => s + a.count, 0 ) + ops.move.length + ops.remove.length;
-    if( total === 0 ) throw new ScheduleOpsError( [ "変更がありません (no changes)" ] );
+    if( total === 0 ) throw new ScheduleOpsError( [ "変更がありません" ] );
     if( total > MAX_SCHEDULE_OPS ) throw new ScheduleOpsError( [ `一度に変更できるのは${MAX_SCHEDULE_OPS}件までです（${total}件）` ] );
 
     const days = dayChanges( ops, ctx, [ ...touched ] );

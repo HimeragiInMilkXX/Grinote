@@ -113,7 +113,9 @@ const PdfEditor = ( { ref, src, className = "", onSavingChange }: PdfEditorProps
                         key={url}
                         ref={viewerRef}
                         config={{
-                            
+
+                            i18n: { defaultLocale: "ja" },
+
                             documentManager: {
                                 initialDocuments: [
                                     {

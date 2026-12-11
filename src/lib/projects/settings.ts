@@ -1,4 +1,6 @@
 import { z } from "zod/v4";
+import { errorText } from "@/lib/errors/display";
+import "@/lib/zod-locale";
 import { format } from "date-fns";
 import type { DurationObject } from "@/types/global";
 import { durationObjectToInterval, intervalToDurationObject, intervalToSeconds } from "@/utils/utils";
@@ -193,6 +195,6 @@ export function describeProjectSettingsError( message: string | null | undefined
 
     }
 
-    return text || "設定の保存に失敗しました。";
+    return errorText( text, "設定の保存に失敗しました。" );
 
 }

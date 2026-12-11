@@ -36,7 +36,7 @@ export async function requireUser( supabase: SupabaseClient ): Promise<User> {
 
     const { data: { user } } = await supabase.auth.getUser();
 
-    if( !user ) throw new Error( "Not logged in" );
+    if( !user ) throw new Error( "ログインしていません。ログインし直してください。" );
 
     return user;
 

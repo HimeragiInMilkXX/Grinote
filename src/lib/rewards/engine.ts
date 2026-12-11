@@ -50,20 +50,20 @@ export function validateRewardInput( input: RewardInput ) {
         if( name === "effectBonus" && value === undefined ) continue;
 
         if( typeof value !== "number" || !Number.isFinite( value ) )
-            throw new RewardInputError( `${name} must be a finite number` );
+            throw new RewardInputError( `${name} は有限の数値にしてください` );
 
     }
 
     if( input.estimatedTime < 0 || input.actualTime < 0 )
-        throw new RewardInputError( "Time values must not be negative" );
+        throw new RewardInputError( "時間の値は0以上にしてください" );
 
-    if( input.maxStage <= 0 ) throw new RewardInputError( "maxStage must be positive" );
+    if( input.maxStage <= 0 ) throw new RewardInputError( "maxStage は正の数にしてください" );
 
-    if( ( input.effectBonus ?? 0 ) < 0 ) throw new RewardInputError( "effectBonus must not be negative" );
+    if( ( input.effectBonus ?? 0 ) < 0 ) throw new RewardInputError( "effectBonus は0以上にしてください" );
 
     if( input.projectStreak < 0 || input.taskStreak < 0 ||
         !Number.isInteger( input.projectStreak ) || !Number.isInteger( input.taskStreak ) )
-        throw new RewardInputError( "Streak counts must be nonnegative integers" );
+        throw new RewardInputError( "連続日数は0以上の整数にしてください" );
 
 }
 

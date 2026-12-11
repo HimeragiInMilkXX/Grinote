@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { CheckCircle2, Circle, FilePlus2, Loader2, Plus, Trash2, TriangleAlert, Upload, XCircle } from "lucide-react"
 import { Button } from "../../ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../../ui/dialog"
@@ -25,7 +26,7 @@ export const materialCreateFormSchema = z.discriminatedUnion( "type", [
 
         ...materialBaseFields,
         type: z.literal("readonlys"),
-        file: z.file(),
+        file: z.file( "ファイルを選択してください" ),
         link: z.undefined()
 
     }),
@@ -36,7 +37,7 @@ export const materialCreateFormSchema = z.discriminatedUnion( "type", [
         ...materialBaseFields,
         type: z.literal("playables"),
         file: z.file().optional(),
-        link: z.string().nonempty().optional(),
+        link: z.string().nonempty( "リンクを入力してください" ).optional(),
 
     }).refine(
         d => !!d.file !== !!d.link,
@@ -58,7 +59,7 @@ export const materialCreateFormSchema = z.discriminatedUnion( "type", [
 
         ...materialBaseFields,
         type: z.literal("externals"),
-        link: z.string().nonempty(),
+        link: z.string().nonempty( "リンクを入力してください" ),
         file: z.undefined()
 
     })
@@ -239,7 +240,7 @@ const MaterialCreatePanel = ( { project_id }: { project_id: string } ) => {
 
             } catch( e ) {
 
-                updateItem( item.key, { status: "error", error: String( e ) } );
+                updateItem( item.key, { status: "error", error: errorText( e, "保存できませんでした" ) } );
 
             }
 
@@ -338,6 +339,7 @@ const MaterialCreatePanel = ( { project_id }: { project_id: string } ) => {
                                 queuedFile={selected.file}
                                 detectedType={selected.detectedType}
                                 defaultValues={selected.values}
+                                projectId={project_id}
                                 nodes={nodes}
                                 defaultNodeIds={selected.node_ids}
                                 submitLabel={selected.status === "checked" ? "更新" : "確認して次へ"}

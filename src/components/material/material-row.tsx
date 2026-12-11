@@ -1,5 +1,7 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
+import { labelText } from "./label-combobox";
 import { Material, materialTypeCaptions } from "@/types/materials"
 import { TableCell, TableRow } from "../ui/table";
 import { useAtom, useSetAtom } from "jotai";
@@ -10,6 +12,8 @@ import { deleteMaterial } from "@/app/project/[projectId]/materials/serverAction
 import { MaterialFlagButtons } from "./material-flag-buttons";
 import { useMaterialActions } from "./use-material-actions";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { ja } from "date-fns/locale";
 
 type MaterialRowProps = {
 
@@ -20,7 +24,7 @@ type MaterialRowProps = {
 
 const formatDate = ( iso: string ) => {
     const d = new Date( iso );
-    return `${d.toDateString()} ${d.toLocaleTimeString()}`;
+    return format( d, "yyyy年M月d日 H:mm", { locale: ja } );
 }
 
 const MaterialRow = ( { material, reloadList }: MaterialRowProps ) => {
@@ -54,7 +58,7 @@ const MaterialRow = ( { material, reloadList }: MaterialRowProps ) => {
 
         } catch( e ) {
 
-            toast.error( String( e ) );
+            toast.error( errorText( e, "削除できませんでした" ) );
 
         } finally {
 
@@ -85,7 +89,7 @@ const MaterialRow = ( { material, reloadList }: MaterialRowProps ) => {
                     </TableCell>
                     <TableCell> { materialTypeCaptions[material.type] } </TableCell>
                     <TableCell style={{ color: material.color }}> { material.name } </TableCell>
-                    <TableCell> { material.label } </TableCell>
+                    <TableCell> { labelText( material.label ) } </TableCell>
                     <TableCell className="text-right"> { formatDate( material.updated_at ) } </TableCell>
                     <TableCell className="text-right"> { formatDate( material.created_at ) } </TableCell>
                 </TableRow>

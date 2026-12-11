@@ -1,6 +1,7 @@
 "use client"
 
 import { TaskNodeType } from "@/types/flow"
+import { FLOW_ARIA_LABELS } from "../aria-labels"
 import { Background, Controls, Edge, Panel, ReactFlow, useEdgesState, useNodesState } from "@xyflow/react"
 import { getLayoutedElements } from "@/app/project/[projectId]/tree/clientActions";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ const PreviewClient = ( { initialNodes, initialEdges }: PreviewClientProps ) => 
 
             { nodes.length > 0 && (
 
-                <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView>
+                <ReactFlow ariaLabelConfig={FLOW_ARIA_LABELS} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView>
 
                     <Background/>
                     <Controls/>

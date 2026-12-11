@@ -169,7 +169,7 @@ export function normalizeOps( graph: Graph, input: Partial<TreeChangeOps> ): { o
         if( existingIds.has( ref ) ) return ref;
         const matches = byName.get( norm( ref ) );
         if( matches?.length === 1 ) {
-            warnings.push( `Resolved "${ref}" by task name; use exact node ids from get_graph_info.` );
+            warnings.push( `「${ref}」をタスク名で解決しました。get_graph_info の正確なノードIDを使ってください。` );
             return matches[0];
         }
         return ref;
@@ -233,20 +233,20 @@ function validateFields( label: string, fields: Partial<EditableTaskFields> ): s
     if( "task_name" in fields ) {
         const name = fields.task_name;
         if( typeof name !== "string" || !name.trim() || name.length > 100 )
-            errors.push( `${label}: task_name must be 1-100 characters.` );
+            errors.push( `${label}: task_name は1〜100文字にしてください。` );
     }
     for( const key of [ "bg_color", "text_color" ] as const ) {
         if( key in fields ) {
             const color = fields[key];
             if( typeof color !== "string" || !( color.includes( "#" ) || color.includes( "rgb" ) ) )
-                errors.push( `${label}: ${key} must be a CSS hex color such as #FFFFFF.` );
+                errors.push( `${label}: ${key} は #FFFFFF のようなCSSの16進カラーにしてください。` );
         }
     }
     if( "description" in fields && typeof fields.description !== "string" )
-        errors.push( `${label}: description must be a string.` );
+        errors.push( `${label}: description は文字列にしてください。` );
     for( const key of [ "isAction", "isLoop" ] as const ) {
         if( key in fields && typeof fields[key] !== "boolean" )
-            errors.push( `${label}: ${key} must be true or false.` );
+            errors.push( `${label}: ${key} は true か false にしてください。` );
     }
     if( "time_limit" in fields ) {
         const t = fields.time_limit;
@@ -254,12 +254,12 @@ function validateFields( label: string, fields: Partial<EditableTaskFields> ): s
             !isInt( t.hours ) || t.hours < 0 || t.hours > 10 ||
             !isInt( t.minutes ) || t.minutes < 0 || t.minutes > 59 ||
             !isInt( t.seconds ) || t.seconds < 0 || t.seconds > 59 )
-            errors.push( `${label}: time_limit must be {hours:0-10, minutes:0-59, seconds:0-59} with integers, e.g. 90 minutes = {hours:1,minutes:30,seconds:0}.` );
+            errors.push( `${label}: time_limit は整数の {hours:0-10, minutes:0-59, seconds:0-59} にしてください（例: 90分 = {hours:1,minutes:30,seconds:0}）。` );
     }
     if( "repetitions_required" in fields ) {
         const r = fields.repetitions_required;
         if( !isInt( r ) || ( r as number ) < 1 )
-            errors.push( `${label}: repetitions_required must be a positive integer.` );
+            errors.push( `${label}: repetitions_required は1以上の整数にしてください。` );
     }
 
     return errors;
@@ -286,11 +286,11 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
     const parent = new Map( originalParent );
 
     const roots = graph.nodes.filter( n => n.data.task.isRoot );
-    if( roots.length !== 1 ) errors.push( `The tree must have exactly one root node, found ${roots.length}.` );
+    if( roots.length !== 1 ) errors.push( `ツリーにはルートノードがちょうど1つ必要ですが、${roots.length}個ありました。` );
     const rootId = roots[0]?.id;
 
-    if( countOps( ops ) === 0 ) errors.push( "The proposal contains no changes." );
-    if( countOps( ops ) > MAX_OPS ) errors.push( `Too many changes (${countOps( ops )}). Use at most ${MAX_OPS} operations per proposal and describe the rest for a later proposal.` );
+    if( countOps( ops ) === 0 ) errors.push( "提案に変更が1つも含まれていません。" );
+    if( countOps( ops ) > MAX_OPS ) errors.push( `変更が多すぎます（${countOps( ops )}件）。1回の提案は最大${MAX_OPS}件までにして、残りは次の提案に回してください。` );
 
     // Track which nodes are touched, and how, to report protected loops.
     const touched = new Map<string, Set<string>>();
@@ -307,7 +307,7 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
     const assertEdgeEndpoint = ( id: string, context: string ) => {
         const node = original.get( id );
         if( node?.data.task.isCompleted ) {
-            errors.push( `${context}: ${label( id )} is completed; completed tasks cannot gain, lose or change connections.` );
+            errors.push( `${context}: ${label( id )}は完了済みです。完了済みタスクは接続の追加・削除・変更ができません。` );
             return false;
         }
         return true;
@@ -320,14 +320,14 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
         const id = a.key;
         const ctx = `add[${index}] "${a.task_name}"`;
 
-        if( original.has( id ) ) { errors.push( `${ctx}: key "${id}" is an existing node id; new nodes need a new unique key. To change an existing node use update or move.` ); return; }
-        if( addIds.has( id ) ) { errors.push( `${ctx}: duplicate key "${a.key}".` ); return; }
+        if( original.has( id ) ) { errors.push( `${ctx}: key「${id}」は既存のノードIDです。新しいノードには新しい一意の key が必要です。既存のノードを変えるには update か move を使ってください。` ); return; }
+        if( addIds.has( id ) ) { errors.push( `${ctx}: key「${a.key}」が重複しています。` ); return; }
         addIds.add( id );
         names[id] = a.task_name;
 
         const { key: _key, parentKey: _parentKey, position, ...fields } = a;
         const task: Task = { ...TASK_DEFAULTS, ...fields, isCompleted: false, repetitions_completed: 0, isRoot: false };
-        if( task.isLoop && task.repetitions_required < 2 ) errors.push( `${ctx}: a repeating task needs repetitions_required of at least 2.` );
+        if( task.isLoop && task.repetitions_required < 2 ) errors.push( `${ctx}: 繰り返しタスクの repetitions_required は2以上にしてください。` );
         errors.push( ...validateFields( ctx, task ) );
 
         addedNodes.push({
@@ -348,18 +348,18 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
     ops.add.forEach( ( a, index ) => {
         const ctx = `add[${index}] "${a.task_name}"`;
         const p = a.parentKey;
-        if( !p ) { errors.push( `${ctx}: parentKey is required.` ); return; }
-        if( p === a.key ) { errors.push( `${ctx}: a node cannot be its own parent.` ); return; }
+        if( !p ) { errors.push( `${ctx}: parentKey は必須です。` ); return; }
+        if( p === a.key ) { errors.push( `${ctx}: ノードを自分自身の親にはできません。` ); return; }
         if( !original.has( p ) && !addIds.has( p ) ) {
-            errors.push( `${ctx}: parent "${p}" not found. Use an exact node id from get_graph_info or a key from add.` );
+            errors.push( `${ctx}: 親「${p}」が見つかりません。get_graph_info の正確なノードID、または add 内の key を使ってください。` );
             return;
         }
-        if( deleteIds.has( p ) ) errors.push( `${ctx}: parent ${label( p )} is being deleted in this proposal.` );
+        if( deleteIds.has( p ) ) errors.push( `${ctx}: 親${label( p )}はこの提案内で削除されます。` );
         if( !assertEdgeEndpoint( p, ctx ) ) return;
         if( original.has( p ) ) {
             if( lockReason( original.get( p )!.data.task ) === "loop_in_progress" ) touch( p, "add child" );
             if( original.get( p )!.data.task.isAction && !original.get( p )!.data.task.isRoot )
-                warnings.push( `${label( p )} is an action: its new child tasks must be completed before it can start.` );
+                warnings.push( `${label( p )}はアクションです。新しい子タスクをすべて完了するまで開始できなくなります。` );
         }
     });
 
@@ -373,31 +373,31 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
 
         if( !node ) {
             errors.push( addIds.has( u.id )
-                ? `${ctx}: new nodes are defined fully in add; do not update them.`
-                : `${ctx}: node "${u.id}" not found. Use an exact node id from get_graph_info.` );
+                ? `${ctx}: 新しいノードは add で完全に定義されています。update はしないでください。`
+                : `${ctx}: ノード「${u.id}」が見つかりません。get_graph_info の正確なノードIDを使ってください。` );
             return;
         }
 
         const lock = lockReason( node.data.task );
-        if( lock === "root" ) { errors.push( `${ctx}: the root node can never be changed.` ); return; }
-        if( lock === "completed" ) { errors.push( `${ctx}: completed tasks can never be changed.` ); return; }
-        if( deleteIds.has( u.id ) ) { errors.push( `${ctx}: a node cannot be both updated and deleted.` ); return; }
+        if( lock === "root" ) { errors.push( `${ctx}: ルートノードは変更できません。` ); return; }
+        if( lock === "completed" ) { errors.push( `${ctx}: 完了済みタスクは変更できません。` ); return; }
+        if( deleteIds.has( u.id ) ) { errors.push( `${ctx}: 1つのノードを更新と削除の両方にはできません。` ); return; }
 
         const changes: Partial<EditableTaskFields> = {};
         for( const [ key, value ] of Object.entries( u.changes ?? {} ) ) {
             if( value === undefined ) continue;
             if( ( SYSTEM_FIELDS as readonly string[] ).includes( key ) ) {
-                errors.push( `${ctx}: ${key} is managed by the app and cannot be changed.` );
+                errors.push( `${ctx}: ${key} はアプリが管理しているため変更できません。` );
                 continue;
             }
             if( !( EDITABLE_FIELDS as readonly string[] ).includes( key ) ) {
-                warnings.push( `${ctx}: ignored unknown field "${key}".` );
+                warnings.push( `${ctx}: 未知のフィールド「${key}」は無視しました。` );
                 continue;
             }
             ( changes as Record<string, unknown> )[key] = value;
         }
 
-        if( updates.has( u.id ) ) warnings.push( `${ctx}: merged a second update for the same node.` );
+        if( updates.has( u.id ) ) warnings.push( `${ctx}: 同じノードへの2つ目の更新を統合しました。` );
         updates.set( u.id, { ...( updates.get( u.id ) ?? {} ), ...changes } );
         if( u.reason ) updateReasons.set( u.id, u.reason );
 
@@ -418,15 +418,15 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
             ( after as Record<string, unknown> )[key] = changes[key];
         });
 
-        if( Object.keys( after ).length === 0 ) { warnings.push( `${ctx}: no effective change, skipped.` ); return; }
+        if( Object.keys( after ).length === 0 ) { warnings.push( `${ctx}: 実質的な変更がないためスキップしました。` ); return; }
 
         errors.push( ...validateFields( ctx, after ) );
 
         const task: Task = { ...node.data.task, ...after };
         if( task.repetitions_required < ( task.repetitions_completed ?? 0 ) )
-            errors.push( `${ctx}: repetitions_required (${task.repetitions_required}) cannot be lower than repetitions already completed (${task.repetitions_completed}).` );
+            errors.push( `${ctx}: repetitions_required（${task.repetitions_required}）は完了済みの繰り返し回数（${task.repetitions_completed}）より小さくできません。` );
         if( task.isLoop && ( "isLoop" in after || "repetitions_required" in after ) && task.repetitions_required < 2 )
-            errors.push( `${ctx}: a repeating task needs repetitions_required of at least 2.` );
+            errors.push( `${ctx}: 繰り返しタスクの repetitions_required は2以上にしてください。` );
 
         if( lockReason( node.data.task ) === "loop_in_progress" ) touch( id, "update" );
 
@@ -445,26 +445,26 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
 
         if( !node ) {
             errors.push( addIds.has( m.id )
-                ? `${ctx}: to place a new node, set its parentKey in add instead of moving it.`
-                : `${ctx}: node "${m.id}" not found. Use an exact node id from get_graph_info.` );
+                ? `${ctx}: 新しいノードの配置は、移動ではなく add の parentKey で指定してください。`
+                : `${ctx}: ノード「${m.id}」が見つかりません。get_graph_info の正確なノードIDを使ってください。` );
             return;
         }
-        if( moveIds.has( m.id ) ) { errors.push( `${ctx}: the node is moved twice; keep one move.` ); return; }
+        if( moveIds.has( m.id ) ) { errors.push( `${ctx}: 同じノードが2回移動されています。移動は1つにしてください。` ); return; }
 
         const lock = lockReason( node.data.task );
-        if( lock === "root" ) { errors.push( `${ctx}: the root node cannot be moved or given a parent.` ); return; }
-        if( lock === "completed" ) { errors.push( `${ctx}: completed tasks cannot be moved.` ); return; }
-        if( deleteIds.has( m.id ) ) { errors.push( `${ctx}: a node cannot be both moved and deleted.` ); return; }
+        if( lock === "root" ) { errors.push( `${ctx}: ルートノードは移動できず、親も付けられません。` ); return; }
+        if( lock === "completed" ) { errors.push( `${ctx}: 完了済みタスクは移動できません。` ); return; }
+        if( deleteIds.has( m.id ) ) { errors.push( `${ctx}: 1つのノードを移動と削除の両方にはできません。` ); return; }
 
         const p = m.newParent;
-        if( !p ) { errors.push( `${ctx}: newParent is required; every node must stay connected to the root.` ); return; }
-        if( p === m.id ) { errors.push( `${ctx}: a node cannot be its own parent.` ); return; }
-        if( !original.has( p ) && !addIds.has( p ) ) { errors.push( `${ctx}: new parent "${p}" not found. Use an exact node id from get_graph_info or a key from add.` ); return; }
-        if( deleteIds.has( p ) ) { errors.push( `${ctx}: new parent ${label( p )} is being deleted in this proposal.` ); return; }
+        if( !p ) { errors.push( `${ctx}: newParent は必須です。すべてのノードはルートにつながっている必要があります。` ); return; }
+        if( p === m.id ) { errors.push( `${ctx}: ノードを自分自身の親にはできません。` ); return; }
+        if( !original.has( p ) && !addIds.has( p ) ) { errors.push( `${ctx}: 新しい親「${p}」が見つかりません。get_graph_info の正確なノードID、または add 内の key を使ってください。` ); return; }
+        if( deleteIds.has( p ) ) { errors.push( `${ctx}: 新しい親${label( p )}はこの提案内で削除されます。` ); return; }
         if( !assertEdgeEndpoint( p, ctx ) ) return;
 
         const from = originalParent.get( m.id ) ?? null;
-        if( from === p ) { warnings.push( `${ctx}: already under ${label( p )}, skipped.` ); return; }
+        if( from === p ) { warnings.push( `${ctx}: すでに${label( p )}の下にあるためスキップしました。` ); return; }
         if( from && !assertEdgeEndpoint( from, ctx ) ) return;
 
         moveIds.add( m.id );
@@ -491,14 +491,14 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
 
         if( !node ) {
             errors.push( addIds.has( d.id )
-                ? `${ctx}: do not add and delete the same node; just leave it out.`
-                : `${ctx}: node "${d.id}" not found. Use an exact node id from get_graph_info.` );
+                ? `${ctx}: 同じノードを add と delete の両方にしないでください。単に省いてください。`
+                : `${ctx}: ノード「${d.id}」が見つかりません。get_graph_info の正確なノードIDを使ってください。` );
             return;
         }
 
         const lock = lockReason( node.data.task );
-        if( lock === "root" ) { errors.push( `${ctx}: the root node can never be deleted.` ); return; }
-        if( lock === "completed" ) { errors.push( `${ctx}: completed tasks can never be deleted.` ); return; }
+        if( lock === "root" ) { errors.push( `${ctx}: ルートノードは削除できません。` ); return; }
+        if( lock === "completed" ) { errors.push( `${ctx}: 完了済みタスクは削除できません。` ); return; }
         if( lock === "loop_in_progress" ) touch( d.id, "delete" );
 
         const p = originalParent.get( d.id );
@@ -529,11 +529,11 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
             const childNode = original.get( child );
 
             if( childNode?.data.task.isCompleted ) {
-                errors.push( `delete ${label( entry.id )}: its child ${label( child )} is completed and cannot be moved, so ${label( entry.id )} cannot be deleted.` );
+                errors.push( `delete ${label( entry.id )}: 子${label( child )}は完了済みで移動できないため、${label( entry.id )}は削除できません。` );
                 continue;
             }
             if( !ancestor ) {
-                errors.push( `delete ${label( entry.id )}: its child ${label( child )} would have no parent. Move or delete the child too.` );
+                errors.push( `delete ${label( entry.id )}: 子${label( child )}の親がなくなります。その子も移動または削除してください。` );
                 continue;
             }
             if( !assertEdgeEndpoint( ancestor, `delete ${label( entry.id )}` ) ) continue;
@@ -545,7 +545,7 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
             if( lockReason( original.get( ancestor )?.data.task ) === "loop_in_progress" ) touch( ancestor, "add child" );
 
             if( !addIds.has( child ) )
-                movedDiff.push({ id: child, task_name: names[child], fromParentId: entry.id, toParentId: ancestor, auto: true, reason: `${names[entry.id]} is deleted` });
+                movedDiff.push({ id: child, task_name: names[child], fromParentId: entry.id, toParentId: ancestor, auto: true, reason: `${names[entry.id]}が削除されるため` });
 
         }
     });
@@ -569,7 +569,7 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
         let current = parent.get( id );
         while( current ) {
             if( seen.has( current ) ) {
-                errors.push( `${label( id )} would end up inside its own branch (a cycle). Choose a parent outside its branch.` );
+                errors.push( `${label( id )}が自分自身のブランチの内側に入ってしまいます（循環）。ブランチの外にある親を選んでください。` );
                 break;
             }
             seen.add( current );
@@ -591,8 +591,8 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
 
     survivingIds.forEach( id => {
         if( reachable.has( id ) || !rootId ) return;
-        if( changedParent.has( id ) ) errors.push( `${label( id )} would not be connected to the root.` );
-        else warnings.push( `${label( id )} is already disconnected from the root; consider moving it under a parent or deleting it.` );
+        if( changedParent.has( id ) ) errors.push( `${label( id )}がルートにつながらなくなります。` );
+        else warnings.push( `${label( id )}はすでにルートから切り離されています。親の下へ移動するか、削除を検討してください。` );
     });
 
     // ---------- PROTECTED ----------
@@ -608,7 +608,7 @@ export function applyTreeChanges( graph: Graph, rawOps: Partial<TreeChangeOps>, 
             actions: Array.from( actions ),
         });
         if( allowed !== "all" && !allowed.includes( id ) )
-            errors.push( `${label( id )} is a repeating task with progress (${task.repetitions_completed}/${task.repetitions_required}); changing it needs the user's permission.` );
+            errors.push( `${label( id )}は進行中の繰り返しタスク（${task.repetitions_completed}/${task.repetitions_required}）です。変更にはユーザーの許可が必要です。` );
     });
 
     // ---------- RESULT GRAPH ----------

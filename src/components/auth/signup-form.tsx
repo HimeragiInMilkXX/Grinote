@@ -56,12 +56,12 @@ const SignupForm = ( { error }: { error?: string | string[] } ) => {
 
             <form id="signup-form" onSubmit={form.handleSubmit( onSubmit )}>
                 <FieldGroup>
-                    <FormTextField control={form.control} name="username" id="signup-username" label="ユーザー名" placeholder="grinote_user" autoComplete="username"
+                    <FormTextField control={form.control} name="username" id="signup-username" label="ユーザー名" placeholder="grinote_user" autoComplete="username" hintMode="tooltip"
                         description="3〜20文字の半角英数字と「_」。ログインにも使えます（変更は1か月に1回まで）"/>
-                    <FormTextField control={form.control} name="email" id="signup-email" label="メールアドレス" type="email" placeholder="user@example.com" autoComplete="email"
+                    <FormTextField control={form.control} name="email" id="signup-email" label="メールアドレス" type="email" placeholder="user@example.com" autoComplete="email" hintMode="tooltip"
                         description="登録を完了するための確認メールが届きます"/>
-                    <FormTextField control={form.control} name="password" id="signup-password" label="パスワード" type="password" placeholder="●●●●●●●●" autoComplete="new-password" description={PASSWORD_HINT}/>
-                    <FormTextField control={form.control} name="confirmPassword" id="signup-confirm" label="パスワード（確認）" type="password" placeholder="●●●●●●●●" autoComplete="new-password"/>
+                    <FormTextField control={form.control} name="password" id="signup-password" label="パスワード" type="password" placeholder="パスワードを入力" autoComplete="new-password" description={PASSWORD_HINT} hintMode="tooltip"/>
+                    <FormTextField control={form.control} name="confirmPassword" id="signup-confirm" label="パスワード（確認）" type="password" placeholder="もう一度パスワードを入力" autoComplete="new-password"/>
                     { errors.root && <FieldError errors={[ errors.root ]}/> }
                     <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "作成中..." : "アカウントを作成" } </Button>
                 </FieldGroup>

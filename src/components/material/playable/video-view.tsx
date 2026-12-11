@@ -3,6 +3,7 @@
 import { VideoPlayer } from '@videojs/react/video';
 import { YouTubeVideo } from '@videojs/react/media/youtube-video';
 import { VideoSkin } from '@/components/videojs/video/skin';
+import { I18nProvider } from '@videojs/react/i18n';
 import { cn } from "cn";
 
 const VideoView = ( { src, className = "", title }: { src: string, className?: string, title?: React.ReactNode } ) => {
@@ -14,11 +15,13 @@ const VideoView = ( { src, className = "", title }: { src: string, className?: s
             </div>
             <div className={cn( className, "flex flex-col gap-3 w-full flex-1 min-h-0" )}>
                 <div className="pb-3 overflow-auto max-w-full pt-3 min-h-0">
-                    <VideoPlayer>
-                        <VideoSkin className="aspect-video">
-                            <YouTubeVideo src={src} />
-                        </VideoSkin>
-                    </VideoPlayer>
+                    <I18nProvider locale="ja">
+                        <VideoPlayer>
+                            <VideoSkin className="aspect-video">
+                                <YouTubeVideo src={src} />
+                            </VideoSkin>
+                        </VideoPlayer>
+                    </I18nProvider>
                 </div>
             </div>
         </>

@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { type ListScheduleToolPart, type ProposeScheduleToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -122,7 +123,7 @@ function ScheduleProposalCard({ toolCallId, output }: { toolCallId: string, outp
       toast.success( "スケジュールに適用しました", res.warnings.length ? { description: res.warnings.join( "\n" ) } : undefined )
       dismiss()
     } catch( e ) {
-      toast.error( String( e ) )
+      toast.error( errorText( e, "スケジュールに適用できませんでした" ) )
     } finally {
       setBusy( false )
     }

@@ -13,7 +13,7 @@ import Inline from "yet-another-react-lightbox/plugins/inline";
 import { buttonVariants } from "@/components/ui/button";
 import { Download } from "lucide-react";
 
-const ImageView = ( { src, alt = 'image', className = "", title }: { src: string, alt?: string, className?: string, title?: React.ReactNode } ) => {
+const ImageView = ( { src, alt = '画像', className = "", title }: { src: string, alt?: string, className?: string, title?: React.ReactNode } ) => {
 
     return (
 
@@ -41,6 +41,20 @@ const ImageView = ( { src, alt = 'image', className = "", title }: { src: string
                             buttons: "both",
                         }}
                         styles={{ root: { "--yarl__color_backdrop": "rgba(0,0,0,0.02)" } }}
+                        labels={{
+                            Previous: "前へ",
+                            Next: "次へ",
+                            Close: "閉じる",
+                            Slide: "スライド",
+                            Carousel: "カルーセル",
+                            Lightbox: "画像ビューア",
+                            "Photo gallery": "画像ギャラリー",
+                            "{index} of {total}": "{index} / {total}",
+                            "Zoom in": "拡大",
+                            "Zoom out": "縮小",
+                            "Rotate left": "左に回転",
+                            "Rotate right": "右に回転",
+                        } as Record<string, string>}
                         carousel={{ finite: true }}
                         controller={{ disableSwipeNavigation: true }}
                         inline={{ style: { width: "100%", height: "100%" } }}

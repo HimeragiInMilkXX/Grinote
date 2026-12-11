@@ -22,7 +22,7 @@ const NewProjectCompletePanel = ( { project }: NewProjectCompletePanelProps ) =>
             </CardHeader>
 
             <CardContent className="relative flex flex-col gap-3">
-                <Image loading="eager" src={characterThumbnail( project.characters )} width={500} height={500} className="object-cover aspect-square" alt="character"/>
+                <Image loading="eager" src={characterThumbnail( project.characters )} width={500} height={500} className="object-cover aspect-square" alt="キャラクター"/>
                 <section className="flex flex-col gap-3">
 
                     <h3 className="text-4xl font-bold"> {project.name} </h3>

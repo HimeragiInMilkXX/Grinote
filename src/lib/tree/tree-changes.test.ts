@@ -124,30 +124,30 @@ describe( "add", () => {
     it( "warns when adding children to an existing action", () => {
         const r = applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "C" ) ] }) );
         expect( r.errors ).toEqual( [] );
-        expect( r.warnings.join() ).toContain( "must be completed before it can start" );
+        expect( r.warnings.join() ).toContain( "開始できなくなります" );
     });
 
     it( "rejects attaching to a completed node", () => {
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "A2" ) ] }) ).errors, "completed" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "A2" ) ] }) ).errors, "完了済み" );
     });
 
     it( "rejects unknown parents, self parents, duplicate keys and existing ids as keys", () => {
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "nope" ) ] }) ).errors, "not found" );
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "n1" ) ] }) ).errors, "own parent" );
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "root" ), addOp( "n1", "root" ) ] }) ).errors, "duplicate" );
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "A1", "root" ) ] }) ).errors, "existing node id" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "nope" ) ] }) ).errors, "見つかりません" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "n1" ) ] }) ).errors, "自分自身の親" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "root" ), addOp( "n1", "root" ) ] }) ).errors, "重複" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "A1", "root" ) ] }) ).errors, "既存のノードID" );
     });
 
     it( "rejects new nodes forming a cycle among themselves", () => {
         const r = applyTreeChanges( fixture(), ops({ add: [ addOp( "x", "y" ), addOp( "y", "x" ) ] }) );
-        expectError( r.errors, "cycle" );
+        expectError( r.errors, "循環" );
     });
 
     it( "validates field ranges", () => {
         const bad = addOp( "n1", "root", { time_limit: { hours: 0, minutes: 90, seconds: 0 } } );
         expectError( applyTreeChanges( fixture(), ops({ add: [ bad ] }) ).errors, "time_limit" );
         const loop = addOp( "n2", "root", { isLoop: true, repetitions_required: 1 } );
-        expectError( applyTreeChanges( fixture(), ops({ add: [ loop ] }) ).errors, "at least 2" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ loop ] }) ).errors, "2以上" );
     });
 
 });
@@ -175,30 +175,30 @@ describe( "update", () => {
     });
 
     it( "rejects updating the root or completed nodes", () => {
-        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "root", changes: { task_name: "X" } } ] }) ).errors, "root" );
-        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "A2", changes: { task_name: "X" } } ] }) ).errors, "completed" );
+        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "root", changes: { task_name: "X" } } ] }) ).errors, "ルートノード" );
+        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "A2", changes: { task_name: "X" } } ] }) ).errors, "完了済み" );
     });
 
     it( "rejects system fields and ignores unknown fields with a warning", () => {
         const r = applyTreeChanges( fixture(), ops({ update: [ { id: "A1", changes: { isCompleted: true, foo: 1, task_name: "Y" } } ] }) );
-        expectError( r.errors, "isCompleted is managed by the app" );
-        expect( r.warnings.join() ).toContain( "unknown field \"foo\"" );
+        expectError( r.errors, "isCompleted はアプリが管理" );
+        expect( r.warnings.join() ).toContain( "「foo」" );
     });
 
     it( "rejects repetitions_required below repetitions_completed", () => {
         const r = applyTreeChanges( fixture(), ops({ update: [ { id: "L", changes: { repetitions_required: 1 } } ] }), { allowedProtectedIds: [ "L" ] } );
-        expectError( r.errors, "cannot be lower" );
+        expectError( r.errors, "小さくできません" );
     });
 
     it( "skips no-op updates with a warning", () => {
         const r = applyTreeChanges( fixture(), ops({ update: [ { id: "A1", changes: { task_name: "Read docs" } } ] }) );
         expect( r.errors ).toEqual( [] );
         expect( r.diff.updated ).toHaveLength( 0 );
-        expect( r.warnings.join() ).toContain( "no effective change" );
+        expect( r.warnings.join() ).toContain( "実質的な変更がない" );
     });
 
     it( "rejects updating a node that is also deleted", () => {
-        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "B1", changes: { task_name: "X" } } ], delete: [ { id: "B1" } ] }) ).errors, "both updated and deleted" );
+        expectError( applyTreeChanges( fixture(), ops({ update: [ { id: "B1", changes: { task_name: "X" } } ], delete: [ { id: "B1" } ] }) ).errors, "更新と削除の両方" );
     });
 
 });
@@ -222,29 +222,29 @@ describe( "move (break + reconnect)", () => {
     });
 
     it( "rejects moving into its own branch", () => {
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "C", newParent: "C1" } ] }) ).errors, "cycle" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "C", newParent: "C1" } ] }) ).errors, "循環" );
     });
 
     it( "rejects moving the root, a completed node, or under a completed node", () => {
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "root", newParent: "A" } ] }) ).errors, "root" );
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "A2", newParent: "B" } ] }) ).errors, "completed" );
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "A2" } ] }) ).errors, "completed" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "root", newParent: "A" } ] }) ).errors, "ルートノード" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "A2", newParent: "B" } ] }) ).errors, "完了済み" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "A2" } ] }) ).errors, "完了済み" );
     });
 
     it( "rejects disconnecting without a new parent", () => {
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "" } ] }) ).errors, "newParent is required" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "" } ] }) ).errors, "newParent は必須" );
     });
 
     it( "rejects moving a new node (use parentKey instead) and moving twice", () => {
         expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "root" ) ], move: [ { id: "n1", newParent: "A" } ] }) ).errors, "parentKey" );
-        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "A" }, { id: "B1", newParent: "C" } ] }) ).errors, "moved twice" );
+        expectError( applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "A" }, { id: "B1", newParent: "C" } ] }) ).errors, "2回移動" );
     });
 
     it( "skips a move to the current parent with a warning", () => {
         const r = applyTreeChanges( fixture(), ops({ move: [ { id: "B1", newParent: "B" } ] }) );
         expect( r.errors ).toEqual( [] );
         expect( r.diff.moved ).toHaveLength( 0 );
-        expect( r.warnings.join() ).toContain( "already under" );
+        expect( r.warnings.join() ).toContain( "すでに" );
     });
 
 });
@@ -282,17 +282,17 @@ describe( "delete", () => {
     });
 
     it( "rejects deleting the root, a completed node, or a parent of a completed node", () => {
-        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "root" } ] }) ).errors, "root" );
-        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "A2" } ] }) ).errors, "completed" );
-        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "A" } ] }) ).errors, "is completed and cannot be moved" );
+        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "root" } ] }) ).errors, "ルートノード" );
+        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "A2" } ] }) ).errors, "完了済み" );
+        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "A" } ] }) ).errors, "完了済みで移動できない" );
     });
 
     it( "rejects attaching new nodes to a node being deleted", () => {
-        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "B1" ) ], delete: [ { id: "B1" } ] }) ).errors, "being deleted" );
+        expectError( applyTreeChanges( fixture(), ops({ add: [ addOp( "n1", "B1" ) ], delete: [ { id: "B1" } ] }) ).errors, "削除されます" );
     });
 
     it( "rejects unknown ids", () => {
-        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "ghost" } ] }) ).errors, "not found" );
+        expectError( applyTreeChanges( fixture(), ops({ delete: [ { id: "ghost" } ] }) ).errors, "見つかりません" );
     });
 
 });
@@ -304,7 +304,7 @@ describe( "protected loops (isLoop with progress)", () => {
     it( "is listed and blocked by default", () => {
         const r = applyTreeChanges( fixture(), touchLoop );
         expect( r.protectedNodes ).toEqual( [ expect.objectContaining({ id: "L", actions: [ "update" ], repetitions_completed: 2 }) ] );
-        expectError( r.errors, "needs the user's permission" );
+        expectError( r.errors, "ユーザーの許可" );
     });
 
     it( "is allowed when the user allows the id, or deferred with \"all\" while drafting", () => {
@@ -336,9 +336,9 @@ describe( "protected loops (isLoop with progress)", () => {
 describe( "structure and limits", () => {
 
     it( "rejects empty proposals and more than MAX_OPS operations", () => {
-        expectError( applyTreeChanges( fixture(), emptyOps() ).errors, "no changes" );
+        expectError( applyTreeChanges( fixture(), emptyOps() ).errors, "変更が1つも" );
         const many = Array.from( { length: MAX_OPS + 1 }, ( _, i ) => addOp( `n${i}`, "root" ) );
-        expectError( applyTreeChanges( fixture(), ops({ add: many }) ).errors, "too many" );
+        expectError( applyTreeChanges( fixture(), ops({ add: many }) ).errors, "変更が多すぎます" );
     });
 
     it( "warns (not errors) about pre-existing disconnected nodes the proposal does not touch", () => {
@@ -346,17 +346,17 @@ describe( "structure and limits", () => {
         g.nodes.push( node( "orphan", task( "Lost" ) ) );
         const r = applyTreeChanges( g, ops({ add: [ addOp( "n1", "root" ) ] }) );
         expect( r.errors ).toEqual( [] );
-        expect( r.warnings.join() ).toContain( "already disconnected" );
+        expect( r.warnings.join() ).toContain( "すでにルートから切り離" );
         // ...but the proposal may fix it
         const fixed = applyTreeChanges( g, ops({ move: [ { id: "orphan", newParent: "A" } ] }) );
         expect( fixed.errors ).toEqual( [] );
-        expect( fixed.warnings.join() ).not.toContain( "already disconnected" );
+        expect( fixed.warnings.join() ).not.toContain( "すでにルートから切り離" );
     });
 
     it( "rejects a graph without exactly one root", () => {
         const g = fixture();
         g.nodes[0].data.task.isRoot = false;
-        expectError( applyTreeChanges( g, ops({ add: [ addOp( "n1", "A" ) ] }) ).errors, "exactly one root" );
+        expectError( applyTreeChanges( g, ops({ add: [ addOp( "n1", "A" ) ] }) ).errors, "ルートノードがちょうど1つ" );
     });
 
     it( "keeps every surviving node reachable from the root after a mixed proposal", () => {
@@ -409,7 +409,7 @@ describe( "normalizeOps", () => {
     it( "leaves existing ids used as keys untouched so the collision is reported", () => {
         const { ops: n } = normalizeOps( fixture(), { add: [ addOp( "A1", "root" ) ] } );
         expect( n.add[0].key ).toBe( "A1" );
-        expectError( applyTreeChanges( fixture(), n ).errors, "existing node id" );
+        expectError( applyTreeChanges( fixture(), n ).errors, "既存のノードID" );
     });
 
 });

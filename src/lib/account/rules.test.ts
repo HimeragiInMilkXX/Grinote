@@ -157,10 +157,13 @@ describe( "schemas", () => {
     it( "profile details: custom gender text, bio ≤ 200, birthday not in the future", () => {
 
         const schema = profileDetailsSchema( "2026-12-04" );
-        const base = { gender: "none" as const, genderCustom: "", bio: "", birthday: "" };
+        const base = { gender: "none" as const, genderCustom: "", selfIdentity: "", bio: "", birthday: "" };
         expect( schema.safeParse( base ).success ).toBe( true );
         expect( schema.safeParse( { ...base, gender: "custom" } ).success ).toBe( false );
         expect( schema.safeParse( { ...base, gender: "custom", genderCustom: "ノンバイナリー" } ).success ).toBe( true );
+        expect( schema.safeParse( { ...base, selfIdentity: "香港人" } ).success ).toBe( true );
+        expect( schema.safeParse( { ...base, selfIdentity: "あ".repeat( 30 ) } ).success ).toBe( true );
+        expect( schema.safeParse( { ...base, selfIdentity: "あ".repeat( 31 ) } ).success ).toBe( false );
         expect( schema.safeParse( { ...base, bio: "あ".repeat( 201 ) } ).success ).toBe( false );
         expect( schema.safeParse( { ...base, birthday: "2026-12-05" } ).success ).toBe( false );
         expect( schema.safeParse( { ...base, birthday: "1899-12-31" } ).success ).toBe( false );
@@ -170,10 +173,11 @@ describe( "schemas", () => {
 
     it( "maps form values to columns and back", () => {
 
-        const patch = toProfileDetailsPatch( { gender: "male", genderCustom: "ignored", bio: "  hi  ", birthday: "" } );
-        expect( patch ).toEqual( { gender: "male", gender_custom: null, bio: "hi", birthday: null } );
-        expect( fromProfileDetails( { gender: null, gender_custom: null, bio: null, birthday: "2000-01-01" } ) )
-            .toEqual( { gender: "none", genderCustom: "", bio: "", birthday: "2000-01-01" } );
+        const patch = toProfileDetailsPatch( { gender: "male", genderCustom: "ignored", selfIdentity: "  香港人 ", bio: "  hi  ", birthday: "" } );
+        expect( patch ).toEqual( { gender: "male", gender_custom: null, self_identity: "香港人", bio: "hi", birthday: null } );
+        expect( toProfileDetailsPatch( { gender: "none", genderCustom: "", selfIdentity: "   ", bio: "", birthday: "" } ).self_identity ).toBeNull();
+        expect( fromProfileDetails( { gender: null, gender_custom: null, self_identity: "香港人", bio: null, birthday: "2000-01-01" } ) )
+            .toEqual( { gender: "none", genderCustom: "", selfIdentity: "香港人", bio: "", birthday: "2000-01-01" } );
 
     } );
 

@@ -34,7 +34,7 @@ export function MessageActions({
   return (
     <MessageFooter className="px-0">
       <MessageAction
-        label={copied ? "Copied" : "Copy"}
+        label={copied ? "コピーしました" : "コピー"}
         onClick={() => {
           navigator.clipboard
             .writeText(text)
@@ -45,7 +45,7 @@ export function MessageActions({
         {copied ? <CheckIcon /> : <CopyIcon />}
       </MessageAction>
       {onRetry && (
-        <MessageAction label="Retry" onClick={onRetry}>
+        <MessageAction label="再試行" onClick={onRetry}>
           <RefreshCcwIcon />
         </MessageAction>
       )}

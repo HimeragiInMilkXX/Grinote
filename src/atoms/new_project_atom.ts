@@ -10,6 +10,8 @@ export type NewProjectInformationDraft = {
     final_goal?: string;
     achieve_date_goal?: Date;
     character_given_name?: string;
+    /** Catalog name of the picked character: the default for the given name. Never saved to the DB. */
+    character_name?: string;
     description?: string;
     name?: string;
     daily_time_goal?: { hours: number, minutes: number, seconds: number };

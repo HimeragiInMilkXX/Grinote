@@ -89,7 +89,7 @@ export const saveMaterial = async ( project_id: string, data: MaterialCreateForm
     await requireUser( supabase );
 
     // Link and File can't exist at the same time
-    if( data?.link && data?.file ) throw new Error("Link and file shouldn't exist at the same time");
+    if( data?.link && data?.file ) throw new Error("リンクとファイルは同時に指定できません。");
 
     // insert Data
     const row = {
@@ -241,7 +241,7 @@ export const fetchReadonlyMaterial = async ( material: Material ): Promise<{ url
 
     const supabase = await createClient();
 
-    if( material.type !== "readonlys" ) throw new Error("Requested material isn't a readonly");
+    if( material.type !== "readonlys" ) throw new Error("指定された資料は閲覧用の資料ではありません。");
 
     const { data: { publicUrl } } = supabase.storage.from("materials_media").getPublicUrl( material.link );
 
@@ -266,7 +266,7 @@ export const fetchPlayableMaterial = async ( material: Material ): Promise<{ url
 
     const supabase = await createClient();
 
-    if( material.type !== "playables" ) throw new Error("Requested material isn't a playable");
+    if( material.type !== "playables" ) throw new Error("指定された資料は再生用の資料ではありません。");
 
     if( !material.link.includes("materials") ) return { url: material.link, ext: undefined };
 

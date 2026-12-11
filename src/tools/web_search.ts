@@ -17,7 +17,7 @@ export const webSearch = tool({
       }),
     });
 
-    if (!response.ok) throw new Error(`Tavily failed: ${response.statusText}`);
+    if (!response.ok) throw new Error(`Web検索に失敗しました（${response.status}）。`);
     const data = await response.json();
 
     return {

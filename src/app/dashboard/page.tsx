@@ -5,6 +5,7 @@ import { CalendarDays, Plus } from "lucide-react";
 import Link from "next/link";
 import { hasDoneIntroduction } from "./serverActions";
 import ApproachTutorialDialog from "@/components/tutorial/approach/approach-tutorial-dialog";
+import { TUTORIAL_ENABLED } from "@/lib/tutorial/config";
 import { redirectIfNotAuthenticated } from "@/utils/redirectIfNotAuthenticated";
 
 const Dashboard = async () => {
@@ -20,7 +21,7 @@ const Dashboard = async () => {
 
     if( projectError ) throw projectError;
 
-    const isIntroductionDone = await hasDoneIntroduction();
+    const isIntroductionDone = TUTORIAL_ENABLED ? await hasDoneIntroduction() : true;
 
     return (
         <div className="flex w-full max-w-2xl flex-col gap-3 px-4">
@@ -38,7 +39,7 @@ const Dashboard = async () => {
             </section>
 
             <DashboardProjectList projects={projects} />
-            <ApproachTutorialDialog isIntroductionDone={isIntroductionDone}/>
+            { TUTORIAL_ENABLED && <ApproachTutorialDialog isIntroductionDone={isIntroductionDone}/> }
 
         </div>
     )

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react";
+import { FLOW_ARIA_LABELS } from "./aria-labels";
 import { ReactFlow, addEdge, Node, Edge, Connection, OnConnect, applyNodeChanges, applyEdgeChanges, Background, useReactFlow, ConnectionLineType, getOutgoers, EdgeMouseHandler, Panel, OnConnectStartParams, NodeMouseHandler, ReactFlowJsonObject, ReactFlowInstance, useNodesInitialized, NodeChange, EdgeChange, OnConnectEnd, IsValidConnection } from "@xyflow/react";
 import useUndoable from "use-undoable";
 
@@ -827,6 +828,7 @@ function FlowClient( { hasActiveTask, activeNodeId = null, initialNodes, initial
 
             <ReactFlow
 
+                ariaLabelConfig={FLOW_ARIA_LABELS}
                 onInit={setRfInstance}
                 ref={reactFlowRef}
                 nodeTypes={nodeTypes}

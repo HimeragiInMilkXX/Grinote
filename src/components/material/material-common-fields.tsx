@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import PopoverSimplfied from "@/components/miscellaneous/popover";
+import LabelCombobox from "./label-combobox";
 
 /** Fields shared by the material create and edit forms. */
 export const materialBaseFields = {
 
     label: z.string().optional(),
     color: z.string().optional(),
-    name: z.string().nonempty(),
+    name: z.string().nonempty( "マテリアル名を入力してください" ),
     description: z.string().optional(),
 
 }
@@ -33,7 +34,7 @@ type MaterialCommonFieldValues = {
  * Name / description / label / color inputs used by both material forms.
  * Must be rendered inside a react-hook-form `FormProvider`.
  */
-const MaterialCommonFields = ( { idPrefix }: { idPrefix: string } ) => {
+const MaterialCommonFields = ( { idPrefix, projectId }: { idPrefix: string, projectId: string } ) => {
 
     const { control } = useFormContext<MaterialCommonFieldValues>();
     const [ isColorOpen, setIsColorOpen ] = useState<boolean>(false);
@@ -73,7 +74,7 @@ const MaterialCommonFields = ( { idPrefix }: { idPrefix: string } ) => {
                 render={ ( { field, fieldState } ) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${idPrefix}-label`}> ラベル・カテゴリ </FieldLabel>
-                        <Input { ...field } id={`${idPrefix}-label`} aria-invalid={fieldState.invalid} placeholder="Uncategorized" autoComplete="off" />
+                        <LabelCombobox projectId={projectId} id={`${idPrefix}-label`} value={field.value ?? ""} onChange={field.onChange} invalid={fieldState.invalid}/>
                         { fieldState.invalid && <FieldError errors={[fieldState.error]} /> }
                     </Field>
                 )}

@@ -7,7 +7,7 @@ export const githubRepo = tool({
   inputSchema: z.object({
     repo: z
       .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/, 'Must be in "owner/name" format.')
+      .regex(/^[\w.-]+\/[\w.-]+$/, '"owner/name" の形式で指定してください。')
       .describe('The repository in "owner/name" format, e.g. "vercel/next.js"'),
   }),
   outputSchema: z.union([
@@ -34,7 +34,7 @@ export const githubRepo = tool({
         signal,
       })
       if (!res.ok) {
-        return { error: `Could not find repository ${repo}.` }
+        return { error: `リポジトリ ${repo} が見つかりません。` }
       }
       const data = await res.json()
       return {
@@ -43,11 +43,11 @@ export const githubRepo = tool({
         stars: Number(data.stargazers_count ?? 0),
         forks: Number(data.forks_count ?? 0),
         openIssues: Number(data.open_issues_count ?? 0),
-        language: String(data.language ?? "Unknown"),
+        language: String(data.language ?? "不明"),
         url: String(data.html_url ?? `https://github.com/${repo}`),
       }
     } catch {
-      return { error: `Could not reach GitHub for ${repo}.` }
+      return { error: `${repo} のGitHub情報を取得できませんでした。` }
     }
   },
 })

@@ -59,7 +59,7 @@ const MaterialListOptionsPanel = ({ ref, project_id, version = 0 }: { ref: RefOb
                 enableFilterLabel: false,
                 typeFilter: 'readonlys',
                 colorFilter: '#000',
-                labelFilter: 'uncategorized'
+                labelFilter: ''
 
             },
 
@@ -105,7 +105,7 @@ const MaterialListOptionsPanel = ({ ref, project_id, version = 0 }: { ref: RefOb
     return (
         <PopoverSimplfied
         
-            trigger={ <Button variant="ghost" className="bg-blue-300 hover:bg-blue-400! cursor-pointer py-4 px-4.5 flex items-center leading-snug"> Options { isOptionsEnabled ? <CircleCheck size={12}/> : <CircleX size={12}/> } </Button> }
+            trigger={ <Button variant="ghost" className="bg-blue-300 hover:bg-blue-400! cursor-pointer py-4 px-4.5 flex items-center leading-snug"> オプション { isOptionsEnabled ? <CircleCheck size={12}/> : <CircleX size={12}/> } </Button> }
             content={
 
                 <div className="flex flex-col gap-3 w-50">

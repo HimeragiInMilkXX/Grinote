@@ -152,7 +152,7 @@ Server code:
 - `data.ts`: `loadInventoryView`, `loadInventorySummary` (never throws).
 - `actions.ts`: `feedItem`, `consumeEnhancement`, `claimMailboxItem`, `getUnclaimedCount`, `getRecordMailbox`, `getActiveEffects`, `grantStarterPack`.
 
-The starter pack is given once, when the project tutorial is finished: 2 foods (preferred first) + 1 matching ingredient.
+The starter pack is given once, when the project tutorial is finished: 2 foods (preferred first) + 1 matching ingredient. Since MVP 8.7 the tutorial is off (`TUTORIAL_ENABLED = false`, `src/lib/tutorial/config.ts`), so no starter pack is given; it returns if the flag is switched back on.
 
 ## 8. UI map
 

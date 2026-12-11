@@ -32,7 +32,7 @@ export default function WelcomeForm( { suggestion }: { suggestion: string } ) {
 
             <form onSubmit={form.handleSubmit( onSubmit )}>
                 <FieldGroup>
-                    <FormTextField control={form.control} name="username" id="welcome-username" label="ユーザー名" placeholder="grinote_user" autoComplete="username"
+                    <FormTextField control={form.control} name="username" id="welcome-username" label="ユーザー名" placeholder="grinote_user" autoComplete="username" hintMode="tooltip"
                         description="3〜20文字の半角英数字と「_」。ログインにも使えます（変更は1か月に1回まで）"/>
                     { errors.root && <FieldError errors={[ errors.root ]}/> }
                     <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "保存中..." : "はじめる" } </Button>

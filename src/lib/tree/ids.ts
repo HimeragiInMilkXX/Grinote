@@ -36,7 +36,7 @@ export function newNodeId( taken?: { has( id: string ): boolean } ): string {
         const id = randomUuid();
         if( !taken?.has( id ) ) return id;
     }
-    throw new Error( "Could not generate a unique node id." );
+    throw new Error( "ノードIDを生成できませんでした。もう一度お試しください。" );
 }
 
 type IdGraph<N extends { id: string }> = { nodes: N[], edges: Edge[] };

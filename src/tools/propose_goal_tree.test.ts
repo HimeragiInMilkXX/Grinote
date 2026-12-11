@@ -79,10 +79,10 @@ describe( "summarizeForModel", () => {
             warnings: [],
             requiresConfirmation: true,
         });
-        expect( text ).toContain( "1 added, 1 updated, 1 moved, 1 deleted" );
-        expect( text ).toContain( "+ New under Root" );
+        expect( text ).toContain( "追加1件、更新1件、移動1件、削除1件" );
+        expect( text ).toContain( "+ New（親: Root）" );
         expect( text ).toContain( "> M: Root -> U" );
-        expect( text ).toContain( "Needs user permission" );
+        expect( text ).toContain( "ユーザーの許可が必要です" );
     });
 
 });

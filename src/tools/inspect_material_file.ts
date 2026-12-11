@@ -17,13 +17,13 @@ export const inspectMaterialFileTool = tool({
 
         const { materials } = await loadProjectMaterials( project_id );
         const material = materials.find( m => m.id === material_id );
-        if( !material ) throw new Error( `Material ${material_id} does not exist in this project. Call list_materials for valid ids.` );
+        if( !material ) throw new Error( `資料 ${material_id} はこのプロジェクトに存在しません。有効なIDは list_materials で確認してください。` );
 
         return inspectMaterialFile( material, question, abortSignal );
 
     },
     toModelOutput: ( { output } ) => ( {
         type: "text",
-        value: `Findings from "${output.name}" (${output.kind}, read by ${output.model}${ output.truncated ? ", cut" : "" }):\n${output.findings}`,
+        value: `「${output.name}」の読み取り結果（${output.kind}、読み取りモデル: ${output.model}${ output.truncated ? "、途中で省略" : "" }）:\n${output.findings}`,
     } ),
 });

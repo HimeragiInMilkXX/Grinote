@@ -36,7 +36,7 @@ export const draftMemo = tool({
             const { materials } = await loadProjectMaterials( project_id );
             const m = materials.find( mat => mat.id === material_id );
 
-            if( !m ) throw new Error( `Material ${material_id} does not exist in this project. Call list_materials, or omit material_id to propose a new memo.` );
+            if( !m ) throw new Error( `資料 ${material_id} はこのプロジェクトに存在しません。list_materials で確認するか、material_id を省いて新しいメモを提案してください。` );
 
             material_name = m.name;
 
@@ -58,7 +58,7 @@ export const draftMemo = tool({
     },
     toModelOutput: ({ output }) => ( {
         type: "text",
-        value: `Memo draft "${output.title}" created for ${output.material_name ? `material "${output.material_name}" (${output.mode})` : "a new memo"}. ` +
-            "It is NOT saved; the user reviews the preview card and inserts it into the editor. Tell the user briefly and stop.",
+        value: `メモの下書き「${output.title}」を作成しました（${output.material_name ? `資料「${output.material_name}」・${output.mode}` : "新しいメモ"}）。` +
+            "まだ保存されていません。ユーザーがプレビューカードを確認してエディタに挿入します。短く伝えて終了してください。",
     } ),
 });

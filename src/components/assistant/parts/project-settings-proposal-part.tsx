@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { type ProposeProjectSettingsToolPart } from "@/tools"
 import type { ProposeProjectSettingsOutput } from "@/tools/propose_project_settings"
 import { StatusIcon } from "@/components/assistant/status-icon"
@@ -53,7 +54,7 @@ function SettingsProposalCard({ toolCallId, output }: { toolCallId: string, outp
       dismiss()
       router.refresh()
     } catch( e ) {
-      toast.error( String( e ) )
+      toast.error( errorText( e, "設定を更新できませんでした" ) )
     } finally {
       setBusy( false )
     }

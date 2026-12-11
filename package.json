@@ -67,6 +67,7 @@
     "pdfjs-dist": "^6.5.438",
     "react": "19.2.8",
     "react-colorful": "^5.8.1",
+    "react-day-picker": "^10.0.2",
     "react-dom": "19.2.8",
     "react-hook-form": "^7.85.0",
     "react-markdown": "10.1.0",

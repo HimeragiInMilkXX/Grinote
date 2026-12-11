@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import "@/lib/zod-locale";
 import { ACCOUNT_CONFIG } from "./config";
 import { USERNAME_PATTERN } from "./rules";
 
@@ -66,6 +67,7 @@ export const GENDER_OPTIONS = [
 export const profileDetailsSchema = ( today: string ) => z.object( {
     gender: z.enum( [ "none", "male", "female", "custom" ] ),
     genderCustom: z.string().trim().max( ACCOUNT_CONFIG.genderCustomMax, `${ACCOUNT_CONFIG.genderCustomMax}文字以内で入力してください。` ),
+    selfIdentity: z.string().trim().max( ACCOUNT_CONFIG.identityMax, `アイデンティティは${ACCOUNT_CONFIG.identityMax}文字以内で入力してください。` ),
     bio: z.string().max( ACCOUNT_CONFIG.bioMax, `自己紹介は${ACCOUNT_CONFIG.bioMax}文字以内で入力してください。` ),
     birthday: z.string().refine(
         v => v === "" || ( /^\d{4}-\d{2}-\d{2}$/.test( v ) && !Number.isNaN( Date.parse( v ) ) && v >= ACCOUNT_CONFIG.birthdayMin && v <= today ),
@@ -82,6 +84,7 @@ export function toProfileDetailsPatch( v: ProfileDetailsValues ) {
     return {
         gender: v.gender === "none" ? null : v.gender,
         gender_custom: v.gender === "custom" ? v.genderCustom.trim() : null,
+        self_identity: v.selfIdentity.trim() === "" ? null : v.selfIdentity.trim(),
         bio: bio === "" ? null : bio,
         birthday: v.birthday === "" ? null : v.birthday,
     };
@@ -89,10 +92,10 @@ export function toProfileDetailsPatch( v: ProfileDetailsValues ) {
 }
 
 /** `profile` columns → form values. */
-export function fromProfileDetails( p: { gender: string | null; gender_custom: string | null; bio: string | null; birthday: string | null } ): ProfileDetailsValues {
+export function fromProfileDetails( p: { gender: string | null; gender_custom: string | null; self_identity?: string | null; bio: string | null; birthday: string | null } ): ProfileDetailsValues {
 
     const gender = p.gender === "male" || p.gender === "female" || p.gender === "custom" ? p.gender : "none";
-    return { gender, genderCustom: p.gender_custom ?? "", bio: p.bio ?? "", birthday: p.birthday ?? "" };
+    return { gender, genderCustom: p.gender_custom ?? "", selfIdentity: p.self_identity ?? "", bio: p.bio ?? "", birthday: p.birthday ?? "" };
 
 }
 

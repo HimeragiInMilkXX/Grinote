@@ -5,6 +5,7 @@ import { Control, Controller, useWatch } from "react-hook-form";
 import { MaterialListOptionsValues } from "./material-list-options-panel";
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
+import { labelText } from "../label-combobox";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type SelectItemOption = { label: string, value: string }
@@ -86,7 +87,7 @@ const MaterialListFilterPanel = ( { existingFilterableValues, control }: Materia
 
     const typeSelectItems = toItems( existingFilterableValues.type, t => materialTypeCaptions[t as MaterialType] ?? t );
     const colorSelectItems = toItems( existingFilterableValues.color );
-    const labelSelectItems = toItems( existingFilterableValues.label );
+    const labelSelectItems = toItems( existingFilterableValues.label, labelText );
 
     return (
 

@@ -9,7 +9,7 @@ const ProjectCard = ( { project, className = "" }: { project: Project, className
     return (
         <Link href={`/project/${project.id}/dashboard`} className={`${className} flex shrink-0 gap-3 rounded-xl border-black/10 border border-l-6 ${projectColorStyle( project.color ).accent} hover:bg-gray-100 transition-all cursor-pointer overflow-hidden`}>
 
-            <Image width={100} loading="eager" height={100} className="aspect-square object-cover" src={characterThumbnail( project.characters )} alt="character"/>
+            <Image width={100} loading="eager" height={100} className="aspect-square object-cover" src={characterThumbnail( project.characters )} alt="キャラクター"/>
 
             <section className="box-border p-3 flex flex-col justify-center items-start min-w-50">
 

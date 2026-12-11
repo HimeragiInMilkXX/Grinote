@@ -18,8 +18,8 @@ export function WebSearchPart({
   isStreaming: boolean
 }) {
   const target = part.input?.query
-    ? `the web for “${part.input.query}”`
-    : "the web"
+    ? `「${part.input.query}」のウェブ検索`
+    : "ウェブ検索"
 
   if (part.state === "output-available") {
     return (
@@ -27,7 +27,7 @@ export function WebSearchPart({
         <TraceIcon>
           <StatusIcon />
         </TraceIcon>
-        <TraceTitle>Searched {target}</TraceTitle>
+        <TraceTitle>{target}を実行しました</TraceTitle>
       </TraceLine>
     )
   }
@@ -40,7 +40,7 @@ export function WebSearchPart({
             <TraceIcon>
               <StatusIcon status="error" />
             </TraceIcon>
-            <TraceTitle>Failed to search {target}</TraceTitle>
+            <TraceTitle>{target}に失敗しました</TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent>
@@ -60,7 +60,7 @@ export function WebSearchPart({
         <StatusIcon status={isStreaming ? "running" : "error"} />
       </TraceIcon>
       <TraceTitle>
-        {isStreaming ? "Searching" : "Failed to search"} {target}
+        {target}を{isStreaming ? "実行中..." : "実行できませんでした"}
       </TraceTitle>
     </TraceLine>
   )

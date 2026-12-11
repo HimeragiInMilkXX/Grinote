@@ -14,7 +14,7 @@ export default async function Home() {
 				href="/login"
 				className={buttonVariants({ variant: "default", size: "lg" })}
 				>
-				Login
+				ログイン
 			</Link>
 
 		</div>

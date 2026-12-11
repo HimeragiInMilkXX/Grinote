@@ -35,10 +35,10 @@ export const proposeProjectSettings = tool({
         const supabase = await createClient();
         const { count } = await supabase.from( "records" ).select( "id", { count: "exact", head: true } )
             .eq( "project_id", project_id ).in( "status", [ "active", "paused", "reviewing" ] );
-        if( ( count ?? 0 ) > 0 ) throw new Error( "A task is active or its report is pending, so settings can't be changed now. Tell the user to finish (or abandon) the task first; do not retry." );
+        if( ( count ?? 0 ) > 0 ) throw new Error( "タスクの実行中、またはレポートが未提出のため、今は設定を変更できません。先にタスクを完了（または中止）するようユーザーに伝え、再試行はしないでください。" );
 
         const checked = checkSettingsProposal( project, proposal );
-        if( !checked.ok ) throw new Error( `Invalid settings proposal:\n- ${checked.problems.join( "\n- " )}` );
+        if( !checked.ok ) throw new Error( `設定の提案が正しくありません:\n- ${checked.problems.join( "\n- " )}` );
 
         return { status: "draft", project_id, reason, proposal: checked.proposal, changes: checked.changes };
 
@@ -46,9 +46,9 @@ export const proposeProjectSettings = tool({
     toModelOutput: ( { output } ) => ( {
         type: "text",
         value: [
-            "Settings draft created (not saved):",
+            "設定の下書きを作成しました（未保存）:",
             ...output.changes.map( c => `${c.label}: ${c.before} -> ${c.after}` ),
-            "The review card is now shown to the user. Summarize briefly and stop; do not create another draft.",
+            "確認カードをユーザーに表示しました。短く要約して終了してください。別の下書きを作らないでください。",
         ].join( "\n" ),
     } ),
 });

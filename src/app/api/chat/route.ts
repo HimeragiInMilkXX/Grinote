@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   try {
     body = await req.json()
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 })
+    return Response.json({ error: "リクエストの形式が正しくありません。" }, { status: 400 })
   }
 
   const model = (body as { model?: unknown })?.model
@@ -50,14 +50,14 @@ export async function POST(req: Request) {
   const projectId = body.project_id;
 
   if (typeof projectId !== "string" || !projectId) {
-    return Response.json({ error: "project_id is required." }, { status: 400 })
+    return Response.json({ error: "project_id が必要です。" }, { status: 400 })
   }
 
   const pageContext = parsePageContext(body.context)
 
   if (!isModelAllowed(modelId)) {
     return Response.json(
-      { error: `Model ${modelId} is not available.` },
+      { error: `モデル「${modelId}」は利用できません。` },
       { status: 400 }
     )
   }
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       tools: tools as Parameters<typeof validateUIMessages>[0]["tools"],
     })
   } catch {
-    return Response.json({ error: "Invalid messages." }, { status: 400 })
+    return Response.json({ error: "メッセージの形式が正しくありません。" }, { status: 400 })
   }
 
   const modelMessages = await convertToModelMessages(messages)

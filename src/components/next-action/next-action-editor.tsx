@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import type { NextActionState, PlanCandidateOption, PlanEdits } from "@/lib/next-action/actions";
 import { dayLabel, formatEstimate } from "@/lib/next-action/labels";
@@ -83,7 +84,7 @@ const NextActionEditor = ( { state, initial, pending, onCancel, onSave }: Props 
                             次の作業日（{ dayLabel( nextWorkDay, todayKey ) }）
                         </Button>
                     ) }
-                    <input id="na-day" type="date" className={`${SELECT_CLASS} w-auto`} value={day} min={todayKey} max={maxDay} onChange={e => e.target.value && setDay( e.target.value )}/>
+                    <DatePicker id="na-day" className="h-8 w-52 text-sm" value={day} min={todayKey} max={maxDay} onChange={date => date && setDay( date )}/>
                 </div>
             </div>
 

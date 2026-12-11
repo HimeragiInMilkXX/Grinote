@@ -18,7 +18,7 @@ export const getRecord = async ( record_id: number, project_id: string ): Promis
     // the report still has to be confirmed before there is anything to show here
     if( record.status === "reviewing" ) redirect( `/project/${project_id}/task_report?recordId=${record_id}` );
 
-    if( record.status !== 'completed' ) throw new Error( "Task is not completed yet" );
+    if( record.status !== 'completed' ) throw new Error( "このタスクはまだ完了していません。" );
 
     return record;
 

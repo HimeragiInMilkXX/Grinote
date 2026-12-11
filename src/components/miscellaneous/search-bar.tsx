@@ -24,14 +24,14 @@ const Searchbar = ( { handleSearch, className = "" }: { handleSearch: ( query: s
             <div className="relative grow">
                 <Input
                     className="pl-8.5 pr-4"
-                    placeholder="Enter keyword..."
+                    placeholder="キーワードを入力…"
                     ref={inputRef}
                     onKeyDown={(e) => { if( e.key === "Enter" ) searchWithInputValue() }}
                     onBlur={(e) => handleSearch(e.target.value)}/>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2" size={12}/>
             </div>
 
-            <Button variant="ghost" className="bg-yellow-300 hover:bg-yellow-400 px-4.5 py-4" onClick={searchWithInputValue}> Search </Button>
+            <Button variant="ghost" className="bg-yellow-300 hover:bg-yellow-400 px-4.5 py-4" onClick={searchWithInputValue}> 検索 </Button>
 
         </div>
     )

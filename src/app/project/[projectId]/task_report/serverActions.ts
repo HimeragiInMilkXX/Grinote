@@ -153,7 +153,7 @@ async function ensureJournal( supabase: SupabaseClient, record: RecordRow, proje
     await createJournalSnapshot( supabase, { recordId: record.id, projectId, userId, nodeId: record.node_id, node } );
 
     const created = await loadJournal( supabase, record.id );
-    if( !created ) throw new Error( "journal was not created" );
+    if( !created ) throw new Error( "レポートの下書きを作成できませんでした。" );
 
     return created;
 
@@ -389,7 +389,7 @@ function describeConfirmError( e: unknown ): string {
     const text = errorMessage( e );
 
     if( text.includes( "journal_required" ) ) return MESSAGES.notReady;
-    if( text.includes( "record_not_active" ) || text.includes( "not waiting for its report" ) ) return MESSAGES.notReviewing;
+    if( text.includes( "record_not_active" ) || text.includes( "レポート待ちではありません" ) ) return MESSAGES.notReviewing;
     if( text.includes( "node_already_completed" ) ) return "このタスクはすでに完了しています。";
     if( text.includes( "xp_conflict" ) ) return "経験値が同時に更新されました。もう一度お試しください。";
 

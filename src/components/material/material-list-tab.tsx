@@ -39,7 +39,7 @@ const MaterialListTab = ( { project_id }: { project_id: string }) => {
 
 
             // Options(Filter, Arrange)
-            if( !materialListOptionsPanelRef.current ) throw new Error( "Options not correctly fetched" );
+            if( !materialListOptionsPanelRef.current ) throw new Error( "オプションを取得できませんでした" );
 
             const { filter, arrange } = materialListOptionsPanelRef.current.getOptionsValues();
 

@@ -30,6 +30,8 @@ type Props = {
     /** Type grinote detected from the file */
     detectedType?: MaterialType | null;
     defaultValues: MaterialCreateFormInput;
+    /** the project, for the label suggestions */
+    projectId: string;
     nodes: PickerNode[];
     defaultNodeIds: string[];
     submitLabel: string;
@@ -37,7 +39,7 @@ type Props = {
 }
 
 /** Details form for one material in the create queue. */
-const MaterialCreateForm = ( { queuedFile, detectedType, defaultValues, nodes, defaultNodeIds, submitLabel, onSubmit }: Props ) => {
+const MaterialCreateForm = ( { queuedFile, detectedType, defaultValues, projectId, nodes, defaultNodeIds, submitLabel, onSubmit }: Props ) => {
 
     const form = useForm<MaterialCreateFormInput, unknown, MaterialCreateFormOutput>({
 
@@ -118,7 +120,7 @@ const MaterialCreateForm = ( { queuedFile, detectedType, defaultValues, nodes, d
                     )}
                 />
 
-                <MaterialCommonFields idPrefix="material-create"/>
+                <MaterialCommonFields idPrefix="material-create" projectId={projectId}/>
 
                 {/* file */}
                 { showFile && (

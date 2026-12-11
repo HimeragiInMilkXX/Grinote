@@ -80,7 +80,7 @@ const MaterialEditPanel = ( { ref, material, reloadList }: { ref: RefObject<Mate
 
                 <FormProvider {...form}>
 
-                    <MaterialEditForm onSubmit={onSubmit}/>
+                    <MaterialEditForm onSubmit={onSubmit} projectId={material.project_id}/>
 
                 </FormProvider>
 

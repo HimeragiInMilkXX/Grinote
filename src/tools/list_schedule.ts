@@ -31,7 +31,7 @@ export const listSchedule = tool({
         return {
             today: view.todayKey,
             daily_goal_minutes: view.goalMinutes,
-            work_days: view.workDays.length ? workDayNames( view.workDays ) : "every day",
+            work_days: view.workDays.length ? workDayNames( view.workDays ) : "毎日",
             target_date: view.goalKey,
             overdue: overdueEntries( view.entries ).map( e => ( {
                 item_id: e.id,
@@ -63,7 +63,7 @@ export const listSchedule = tool({
                 task: n.name,
                 path: n.path.join( " > " ) || null,
                 minutes: n.estimateMinutes || null,
-                repeating: n.isLoop ? `${n.repetitionsCompleted}/${n.repetitionsRequired} done` : null,
+                repeating: n.isLoop ? `${n.repetitionsCompleted}/${n.repetitionsRequired}回完了` : null,
                 can_schedule_times: capacityOf( n, open.get( n.id ) ?? 0 ),
                 waiting_for_subtasks: n.state === "blocked",
             } ) ),

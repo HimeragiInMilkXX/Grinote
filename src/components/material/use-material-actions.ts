@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { setMaterialFavourite, setMaterialPinned } from "@/app/project/[projectId]/materials/serverActions";
 import { materialListVersionAtom } from "@/atoms/material_atoms";
 import { Material } from "@/types/materials";
@@ -21,7 +22,7 @@ export const useMaterialActions = () => {
             bumpVersion( v => v + 1 );
             return !material.is_favourite;
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e ) );
             return null;
         } finally {
             toast.dismiss( pending );
@@ -39,7 +40,7 @@ export const useMaterialActions = () => {
             bumpVersion( v => v + 1 );
             return pinned ? new Date().toISOString() : null;
         } catch( e ) {
-            toast.error( String( e ) );
+            toast.error( errorText( e ) );
             return false;
         } finally {
             toast.dismiss( pending );

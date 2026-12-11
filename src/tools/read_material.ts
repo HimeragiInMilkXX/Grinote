@@ -21,7 +21,7 @@ export const readMaterial = tool({
 
         const m = materials.find( mat => mat.id === material_id );
 
-        if( !m ) throw new Error( `Material ${material_id} does not exist in this project. Call list_materials for valid ids.` );
+        if( !m ) throw new Error( `資料 ${material_id} はこのプロジェクトに存在しません。有効なIDは list_materials で確認してください。` );
 
         const memo = htmlToPlainText( m.content );
 

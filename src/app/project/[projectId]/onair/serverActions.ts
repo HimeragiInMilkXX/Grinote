@@ -41,7 +41,7 @@ export const getActiveTask = async ( project_id: string ): Promise<OnAirRecord |
 
     if( error ) throw error.message
 
-    if( activeTask.length > 1 ) throw new Error("More than one task is active");
+    if( activeTask.length > 1 ) throw new Error("実行中のタスクが複数あります。");
 
     if( activeTask.length < 1 ) return null;
 
@@ -249,7 +249,7 @@ export const abandonTask = async ( record_id: number, project_id: string ) => {
     if( loaded ) {
         const closed = applyTimerEvent( loaded.timer, { type: "close" }, Date.now(), { overrunGraceMs: TIMER_BREAK_OVERRUN_GRACE_MS } );
         const saved = await saveTimer( supabase, loaded.row, closed, { status: "abandoned", ended_at: new Date().toISOString() } );
-        if( !saved ) throw new Error( "The task changed in another tab, try again" );
+        if( !saved ) throw new Error( "別のタブでタスクが変更されました。もう一度お試しください。" );
     }
 
     redirect(`/project/${project_id}/dashboard`)
@@ -273,7 +273,7 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
     if( !loaded ) {
         // a double click or a second tab: fine if it is already waiting for its report
         const { data: current } = await supabase.from( "records" ).select( "status" ).eq( "id", record_id ).eq( "project_id", project_id ).maybeSingle();
-        if( current?.status !== "reviewing" ) throw new Error( "This task is not in progress" );
+        if( current?.status !== "reviewing" ) throw new Error( "このタスクは進行中ではありません。" );
         redirect( `/project/${project_id}/task_report?recordId=${record_id}` );
     }
 
@@ -290,7 +290,7 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
 
     if( !data?.length ) {
         const { data: current } = await supabase.from( "records" ).select( "status" ).eq( "id", record_id ).eq( "project_id", project_id ).maybeSingle();
-        if( current?.status !== "reviewing" ) throw new Error( "The task changed in another tab, try again" );
+        if( current?.status !== "reviewing" ) throw new Error( "別のタブでタスクが変更されました。もう一度お試しください。" );
     }
     else {
         // the report's task snapshot (its estimate is what the reward uses); kept after 作業に戻る

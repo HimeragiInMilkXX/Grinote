@@ -1,8 +1,10 @@
 import AssistantDrawer from "@/components/assistant/assistant-drawer";
 import { Chat } from "@/components/assistant/chat";
 import AppMenuMount from "@/components/navigation/app-menu-mount";
+import GoalNoticeWatcher from "@/components/timer/goal-notice-watcher";
 import ProjectNavigation from "@/components/navigation/project-navigation";
 import ProjectTutorialPanel from "@/components/tutorial/project/project-tutorial-panel";
+import { TUTORIAL_ENABLED } from "@/lib/tutorial/config";
 import { getAvailableModels } from "@/lib/ai/provider";
 import { getProject } from "@/lib/projects";
 import { redirectIfNotAuthenticated } from "@/utils/redirectIfNotAuthenticated";
@@ -35,7 +37,8 @@ export default async function ProjectPageLayout({ children, params }: LayoutProp
 			<ProjectOpenedTracker projectId={projectId}/>
             {children}
 			<AppMenuMount/>
-			<ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/>
+			<GoalNoticeWatcher/>
+			{ TUTORIAL_ENABLED && <ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/> }
 
 			<ChatProvider models={getAvailableModels()} >
 

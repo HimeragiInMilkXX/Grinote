@@ -12,10 +12,10 @@ export async function createNewProject( data: NewProjectInformation, work_days: 
     const { data: { user } } = await supabase.auth.getUser();
 
     if( !user ) {
-        throw new Error( "User not logged in" );
+        throw new Error( "ログインしていません。ログインし直してください。" );
     }
 
-    if( !isProjectColor( data.color ) ) throw new Error( "Invalid project color" );
+    if( !isProjectColor( data.color ) ) throw new Error( "プロジェクトのカラーが正しくありません。" );
 
     const { data: returnData, error } = await supabase.from( 'projects' ).insert([ {
 

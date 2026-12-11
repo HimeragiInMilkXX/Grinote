@@ -131,7 +131,7 @@ export function Chat({ project_id }: { project_id: string }) {
                             <TraceIcon>
                               <StatusIcon status="running" />
                             </TraceIcon>
-                            <TraceTitle>Thinking</TraceTitle>
+                            <TraceTitle>考え中…</TraceTitle>
                           </TraceLine>
                         </Trace>
                       </MessageContent>
@@ -205,7 +205,7 @@ export function Chat({ project_id }: { project_id: string }) {
                   }}
                   onReject={() => dismissProposal(pendingProposal.toolCallId)}
                   onRequestChanges={request => {
-                    sendMessage({ text: `Please revise the proposed tree changes. My requested changes: ${request}` }, { body: { model: resolvedModel, project_id, context } })
+                    sendMessage({ text: `ツリーの変更案を修正してください。修正内容：${request}` }, { body: { model: resolvedModel, project_id, context } })
                     dismissProposal(pendingProposal.toolCallId)
                   }}
                 />

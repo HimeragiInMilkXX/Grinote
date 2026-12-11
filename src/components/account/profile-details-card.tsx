@@ -10,6 +10,7 @@ import { todayInTokyo } from "@/lib/account/rules";
 import { GENDER_OPTIONS, profileDetailsSchema, type ProfileDetailsValues } from "@/lib/account/schemas";
 import { Button } from "../ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field";
+import { DatePicker } from "../ui/date-picker";
 import { Input } from "../ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Textarea } from "../ui/textarea";
@@ -69,6 +70,14 @@ export default function ProfileDetailsCard( { defaults }: { defaults: ProfileDet
                         ) }/>
                     ) }
 
+                    <Controller name="selfIdentity" control={form.control} render={ ( { field, fieldState } ) => (
+                        <Field data-invalid={fieldState.invalid}>
+                            <FieldLabel htmlFor="account-self-identity"> アイデンティティ（自己申告） </FieldLabel>
+                            <Input { ...field } id="account-self-identity" maxLength={ACCOUNT_CONFIG.identityMax} placeholder="例：香港人" autoComplete="off" aria-invalid={fieldState.invalid}/>
+                            { fieldState.invalid && <FieldError errors={[ fieldState.error ]}/> }
+                        </Field>
+                    ) }/>
+
                     <Controller name="bio" control={form.control} render={ ( { field, fieldState } ) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor="account-bio"> 自己紹介 </FieldLabel>
@@ -83,7 +92,7 @@ export default function ProfileDetailsCard( { defaults }: { defaults: ProfileDet
                     <Controller name="birthday" control={form.control} render={ ( { field, fieldState } ) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor="account-birthday"> 誕生日 </FieldLabel>
-                            <Input { ...field } id="account-birthday" type="date" min={ACCOUNT_CONFIG.birthdayMin} max={today} aria-invalid={fieldState.invalid} className="w-fit"/>
+                            <DatePicker id="account-birthday" value={field.value} onChange={field.onChange} min={ACCOUNT_CONFIG.birthdayMin} max={today} captionLayout="dropdown" clearable placeholder="誕生日を選択" aria-invalid={fieldState.invalid} className="w-fit min-w-48"/>
                             { fieldState.invalid && <FieldError errors={[ fieldState.error ]}/> }
                         </Field>
                     ) }/>

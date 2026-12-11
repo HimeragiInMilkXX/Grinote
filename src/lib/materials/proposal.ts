@@ -52,8 +52,8 @@ export const normalizeMaterialOps = ( raw: Partial<MaterialOps>, ctx: MaterialPr
     const checkNodes = ( ids: string[] | undefined, where: string ) => {
         const out: string[] = [];
         for( const id of ids ?? [] ) {
-            if( !ctx.nodeIds.has( id ) ) errors.push( `${where}: node_id "${id}" does not exist in this project (use exact ids from get_graph_info)` );
-            else if( ctx.rootIds?.has( id ) ) errors.push( `${where}: node_id "${id}" is the root goal; materials can't be linked to the root, use a task under it` );
+            if( !ctx.nodeIds.has( id ) ) errors.push( `${where}: node_id「${id}」はこのプロジェクトに存在しません（get_graph_info の正確なIDを使ってください）` );
+            else if( ctx.rootIds?.has( id ) ) errors.push( `${where}: node_id「${id}」はルート（最終目標）です。資料はルートに紐づけられないため、その下のタスクを指定してください` );
             else if( !out.includes( id ) ) out.push( id );
         }
         return out;
@@ -68,8 +68,8 @@ export const normalizeMaterialOps = ( raw: Partial<MaterialOps>, ctx: MaterialPr
         const url = normalizeUrl( c.url ?? "" );
         const name = ( c.name ?? "" ).trim();
 
-        if( !url ) { errors.push( `create_external[${i}]: url must be a full http(s) URL copied from web_search results` ); continue; }
-        if( !name ) { errors.push( `create_external[${i}]: name is required` ); continue; }
+        if( !url ) { errors.push( `create_external[${i}]: url は web_search の結果からコピーした完全な http(s) URL にしてください` ); continue; }
+        if( !name ) { errors.push( `create_external[${i}]: name は必須です` ); continue; }
 
         const node_ids = checkNodes( c.node_ids, `create_external[${i}]` );
 
@@ -91,9 +91,9 @@ export const normalizeMaterialOps = ( raw: Partial<MaterialOps>, ctx: MaterialPr
 
             const material_id = Number( p.material_id );
 
-            if( !ctx.materialIds.has( material_id ) ) { errors.push( `${kind}[${i}]: material_id ${p.material_id} does not exist (use ids from list_materials)` ); continue; }
-            if( !ctx.nodeIds.has( p.node_id ) ) { errors.push( `${kind}[${i}]: node_id "${p.node_id}" does not exist (use exact ids from get_graph_info)` ); continue; }
-            if( kind === "link" && ctx.rootIds?.has( p.node_id ) ) { errors.push( `link[${i}]: node_id "${p.node_id}" is the root goal; materials can't be linked to the root, use a task under it` ); continue; }
+            if( !ctx.materialIds.has( material_id ) ) { errors.push( `${kind}[${i}]: material_id ${p.material_id} は存在しません（list_materials のIDを使ってください）` ); continue; }
+            if( !ctx.nodeIds.has( p.node_id ) ) { errors.push( `${kind}[${i}]: node_id「${p.node_id}」は存在しません（get_graph_info の正確なIDを使ってください）` ); continue; }
+            if( kind === "link" && ctx.rootIds?.has( p.node_id ) ) { errors.push( `link[${i}]: node_id「${p.node_id}」はルート（最終目標）です。資料はルートに紐づけられないため、その下のタスクを指定してください` ); continue; }
 
             const pair = { material_id, node_id: p.node_id };
             const key = linkKey( pair );
@@ -124,21 +124,21 @@ export const normalizeMaterialOps = ( raw: Partial<MaterialOps>, ctx: MaterialPr
 
         const title = ( s.title ?? "" ).trim();
 
-        if( !title ) { errors.push( `suggestions[${i}]: title is required` ); continue; }
+        if( !title ) { errors.push( `suggestions[${i}]: title は必須です` ); continue; }
 
         suggestions.push( { title: title.slice( 0, 200 ), reason: ( s.reason ?? "" ).trim().slice( 0, 400 ), search_query: s.search_query?.trim() || undefined, node_ids: checkNodes( s.node_ids, `suggestions[${i}]` ) } );
 
     }
 
-    if( errors.length ) throw new Error( `Invalid material proposal:\n- ${errors.join( "\n- " )}` );
+    if( errors.length ) throw new Error( `資料の提案が正しくありません:\n- ${errors.join( "\n- " )}` );
 
     const total = create_external.length + link.length + unlink.length + suggestions.length;
 
     if( total === 0 ) throw new Error( warnings.length
-        ? `Nothing left to propose after removing no-ops: ${warnings.join( " " )}`
-        : "Empty proposal: provide at least one of create_external, link, unlink or suggestions." );
+        ? `変更のない項目を除くと提案が残りません: ${warnings.join( " " )}`
+        : "提案が空です。create_external・link・unlink・suggestions のいずれかを1件以上指定してください。" );
 
-    if( total > MAX_MATERIAL_OPS ) throw new Error( `Too many items (${total}); use at most ${MAX_MATERIAL_OPS}.` );
+    if( total > MAX_MATERIAL_OPS ) throw new Error( `項目が多すぎます（${total}件）。最大 ${MAX_MATERIAL_OPS} 件までにしてください。` );
 
     return { ops: { create_external, link, unlink, suggestions }, warnings };
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { updateProjectSettings } from "@/app/project/[projectId]/settings/serverActions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { buildSettingsPatch, canRenameCharacter, CHARACTER_NAME_MAX, DAILY_GOAL_MAX_HOURS, projectToSettingsInput, type ProjectSettingsInput } from "@/lib/projects/settings";
@@ -123,7 +125,7 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
         } catch( e ) {
 
-            toast.error( String( e ), { position: "top-left" } );
+            toast.error( errorText( e, "設定を保存できませんでした" ), { position: "top-left" } );
 
         } finally {
 
@@ -248,7 +250,7 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
                             render={ ( { field, fieldState } ) => (
                                 <Field data-invalid={fieldState.invalid}>
                                     <FieldLabel htmlFor="settings-achieve-date"> 達成日時 </FieldLabel>
-                                    <Input { ...field } type="date" id="settings-achieve-date" disabled={locked} aria-invalid={fieldState.invalid}/>
+                                    <DatePicker id="settings-achieve-date" value={field.value ?? ""} onChange={field.onChange} min={ editing ? format( new Date(), "yyyy-MM-dd" ) : undefined } disabled={locked} aria-invalid={fieldState.invalid}/>
                                     { editing && <FieldDescription> ＊変更する場合は今日以降の日付を選んでください </FieldDescription> }
                                     { fieldState.invalid && <FieldError errors={[ fieldState.error ]}/> }
                                 </Field>

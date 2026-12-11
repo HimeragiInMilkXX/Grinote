@@ -78,14 +78,14 @@ export const proposeMaterials = tool({
     toModelOutput: ({ output }) => {
         const { ops, warnings } = output;
         const lines = [
-            `Material draft created (not saved): ${ops.create_external.length} new links, ${ops.link.length} links, ${ops.unlink.length} unlinks, ${ops.suggestions.length} suggestions.`,
+            `資料の下書きを作成しました（未保存）: 新しいリンク${ops.create_external.length}件、紐づけ${ops.link.length}件、紐づけ解除${ops.unlink.length}件、提案${ops.suggestions.length}件。`,
             ...ops.create_external.map( c => `+ ${c.name} (${c.url})` ),
             ...ops.link.map( l => `link ${output.materialNames[l.material_id]} -> ${output.nodeNames[l.node_id]}` ),
             ...ops.unlink.map( l => `unlink ${output.materialNames[l.material_id]} -x- ${output.nodeNames[l.node_id]}` ),
             ...ops.suggestions.map( s => `? ${s.title}` ),
         ];
-        if( warnings.length ) lines.push( `Warnings: ${warnings.join( " " )}` );
-        lines.push( "The review card is now shown to the user. Summarize briefly and stop; do not create another draft." );
+        if( warnings.length ) lines.push( `警告: ${warnings.join( " " )}` );
+        lines.push( "確認カードをユーザーに表示しました。短く要約して終了してください。別の下書きを作らないでください。" );
         return { type: "text", value: lines.join( "\n" ) };
     },
 });

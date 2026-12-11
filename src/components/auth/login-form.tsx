@@ -41,7 +41,7 @@ const LoginForm = ( { error }: { error?: string | string[] } ) => {
             <form id="login-form" onSubmit={form.handleSubmit( onSubmit )}>
                 <FieldGroup>
                     <FormTextField control={form.control} name="identifier" id="login-identifier" label="ユーザー名またはメールアドレス" placeholder="grinote_user / user@example.com" autoComplete="username"/>
-                    <FormTextField control={form.control} name="password" id="login-password" label="パスワード" type="password" placeholder="●●●●●●●●" autoComplete="current-password"/>
+                    <FormTextField control={form.control} name="password" id="login-password" label="パスワード" type="password" placeholder="パスワードを入力" autoComplete="current-password"/>
                     <Link href="/forgot-password" className="-mt-3 self-end text-xs text-blue-600 underline underline-offset-3"> パスワードをお忘れの方 </Link>
                     { errors.root && <FieldError errors={[ errors.root ]}/> }
                     <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "ログイン中..." : "ログイン" } </Button>

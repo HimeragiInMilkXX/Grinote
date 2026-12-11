@@ -32,21 +32,21 @@ const HEADINGS: { level: 1 | 2 | 3 | 4 | 5 | 6, icon: LucideIcon }[] = [
     { level: 6, icon: Heading6 },
 ]
 const ALIGNMENTS: { value: 'left' | 'center' | 'right' | 'justify', title: string, icon: LucideIcon }[] = [
-    { value: 'left', title: 'Align left', icon: AlignLeft },
-    { value: 'center', title: 'Align center', icon: AlignCenter },
-    { value: 'right', title: 'Align right', icon: AlignRight },
-    { value: 'justify', title: 'Align justify', icon: AlignJustify },
+    { value: 'left', title: '左揃え', icon: AlignLeft },
+    { value: 'center', title: '中央揃え', icon: AlignCenter },
+    { value: 'right', title: '右揃え', icon: AlignRight },
+    { value: 'justify', title: '両端揃え', icon: AlignJustify },
 ]
 
 const dropdownItemClass = "cursor-pointer px-2 py-1 hover:bg-gray-100 rounded"
 const dropdownTriggerClass = "flex items-center gap-1 p-1.5 rounded hover:bg-gray-300"
 
 /** Popover with a color picker and a reset button; the trigger draws an icon with a colored underline. */
-const ColorPickerPopover = ( { color, onChange, children }: { color: string, onChange: ( color: string ) => void, children: React.ReactNode } ) => (
+const ColorPickerPopover = ( { color, onChange, label, children }: { color: string, onChange: ( color: string ) => void, label: string, children: React.ReactNode } ) => (
     <PopoverSimplfied
 
         trigger={
-            <Button variant="outline" size="icon" className="h-fit rounded-none p-1.5 bg-transparent border-0">
+            <Button variant="outline" size="icon" title={label} aria-label={label} className="h-fit rounded-none p-1.5 bg-transparent border-0">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 22h16" stroke={color} strokeWidth="4"/>
                     {children}
@@ -57,7 +57,7 @@ const ColorPickerPopover = ( { color, onChange, children }: { color: string, onC
         content={
             <div className='flex flex-col gap-1.5'>
                 <HexAlphaColorPicker color={color} onChange={onChange}/>
-                <Button variant="ghost" className="text-left" onClick={() => onChange("")}> Reset Color </Button>
+                <Button variant="ghost" className="text-left" onClick={() => onChange("")}> 色をリセット </Button>
             </div>
         }
 
@@ -86,7 +86,7 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
     }
 
     function setLink() {
-        const url = prompt('Enter link:')
+        const url = prompt('リンクのURLを入力してください')
         if (url) run( c => c.setLink({ href: url }) )
     }
 
@@ -128,26 +128,26 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
 
                 {/* Group 1: Basic Formatting & Font Controls */}
                 <div className="flex items-center gap-1.5">
-                    <Control editorKey="bold" editor={editor} onChange={() => run( c => c.toggleBold() )} title="Bold">
+                    <Control editorKey="bold" editor={editor} onChange={() => run( c => c.toggleBold() )} title="太字">
                         <Bold className="w-4 h-4" />
                     </Control>
-                    <Control editorKey="italic" editor={editor} onChange={() => run( c => c.toggleItalic() )} title="Italic">
+                    <Control editorKey="italic" editor={editor} onChange={() => run( c => c.toggleItalic() )} title="斜体">
                         <Italic className="w-4 h-4" />
                     </Control>
-                    <Control editorKey="underline" editor={editor} onChange={() => run( c => c.toggleUnderline() )} title="Underline">
+                    <Control editorKey="underline" editor={editor} onChange={() => run( c => c.toggleUnderline() )} title="下線">
                         <Underline className="w-4 h-4" />
                     </Control>
-                    <Control editorKey="strike" editor={editor} onChange={() => run( c => c.toggleStrike() )} title="Strikethrough">
+                    <Control editorKey="strike" editor={editor} onChange={() => run( c => c.toggleStrike() )} title="取り消し線">
                         <Strikethrough className="w-4 h-4" />
                     </Control>
 
                     {/* Font Size Dropdown */}
                     <DropdownMenu>
-                        <DropdownMenuTrigger className={dropdownTriggerClass}>
+                        <DropdownMenuTrigger className={dropdownTriggerClass} title="文字サイズ" aria-label="文字サイズ">
                             <ALargeSmall className="w-4 h-4" /><ChevronDown className="w-3 h-3" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="flex flex-col gap-1.5 bg-white p-3 px-4.5 border border-gray-400 shadow-md rounded-md z-50">
-                            <DropdownMenuItem className={dropdownItemClass} onClick={() => run( c => c.unsetFontSize() )}> Unset </DropdownMenuItem>
+                            <DropdownMenuItem className={dropdownItemClass} onClick={() => run( c => c.unsetFontSize() )}> 指定なし </DropdownMenuItem>
                             { FONT_SIZES.map( size => (
                                 <DropdownMenuItem key={size} className={dropdownItemClass} onClick={() => run( c => c.setFontSize(`${size}px`) )}> {size} </DropdownMenuItem>
                             ))}
@@ -155,13 +155,13 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
                     </DropdownMenu>
 
                     {/* Text Color Picker */}
-                    <ColorPickerPopover color={currentColor} onChange={setColor}>
+                    <ColorPickerPopover color={currentColor} onChange={setColor} label="文字色">
                         <path d="m6 16 6-12 6 12"/>
                         <path d="M8 12h8"/>
                     </ColorPickerPopover>
 
                     {/* Highlight Picker */}
-                    <ColorPickerPopover color={currentHighlight} onChange={setHighlight}>
+                    <ColorPickerPopover color={currentHighlight} onChange={setHighlight} label="背景色">
                         <g transform="scale(0.85)">
                             <path d="m9 11-6 6v3h9l3-3"/>
                             <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
@@ -170,7 +170,7 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
 
                     {/* Heading Dropdown */}
                     <DropdownMenu>
-                        <DropdownMenuTrigger className={dropdownTriggerClass}>
+                        <DropdownMenuTrigger className={dropdownTriggerClass} title="見出し" aria-label="見出し">
                             <Heading className="w-4 h-4" /><ChevronDown className="w-3 h-3" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="flex bg-white p-2 border border-gray-400 shadow-md rounded-md z-50 gap-1">
@@ -188,12 +188,12 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
                 <div className="flex items-center gap-1.5">
 
                     <DropdownMenu>
-                        <DropdownMenuTrigger className={dropdownTriggerClass}>
+                        <DropdownMenuTrigger className={dropdownTriggerClass} title="リスト" aria-label="リスト">
                             <List className="w-4 h-4" /><ChevronDown className="w-3 h-3" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="flex flex-col gap-1.5 bg-white p-3 border border-gray-400 shadow-md rounded-md z-50">
-                            <DropdownMenuItem onClick={() => run( c => c.toggleBulletList() )} className="flex gap-3 cursor-pointer items-center p-1 hover:bg-gray-100 rounded"><List className="w-4 h-4" /> Dotted</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => run( c => c.toggleOrderedList() )} className="flex gap-3 cursor-pointer items-center p-1 hover:bg-gray-100 rounded"><ListOrdered className="w-4 h-4" /> Number</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => run( c => c.toggleBulletList() )} className="flex gap-3 cursor-pointer items-center p-1 hover:bg-gray-100 rounded"><List className="w-4 h-4" /> 箇条書き</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => run( c => c.toggleOrderedList() )} className="flex gap-3 cursor-pointer items-center p-1 hover:bg-gray-100 rounded"><ListOrdered className="w-4 h-4" /> 番号付き</DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
 
@@ -202,11 +202,11 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
                     ))}
 
                     <DropdownMenu>
-                        <DropdownMenuTrigger className="p-1.5 rounded hover:bg-gray-300 flex items-center">
+                        <DropdownMenuTrigger className="p-1.5 rounded hover:bg-gray-300 flex items-center" title="行間" aria-label="行間">
                             <Icon icon="tabler:line-height" width={20} height={20} />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="flex flex-col gap-1 bg-white p-3 border border-gray-400 shadow-md rounded-md z-50 max-h-48 overflow-y-auto">
-                            <DropdownMenuItem className={dropdownItemClass} onClick={() => run( c => c.unsetLineHeight() )}> Unset </DropdownMenuItem>
+                            <DropdownMenuItem className={dropdownItemClass} onClick={() => run( c => c.unsetLineHeight() )}> 指定なし </DropdownMenuItem>
                             { LINE_HEIGHTS.map( lineHeight => (
                                 <DropdownMenuItem key={lineHeight} className={dropdownItemClass} onClick={() => run( c => c.toggleTextStyle({ lineHeight }) )}> { Number(lineHeight) * 100 }% </DropdownMenuItem>
                             ))}
@@ -219,29 +219,29 @@ export default function ToolbarContents({ editor, material_id }: ToolbarContents
 
                 {/* Group 3: Subscript, Superscript & Blockquote */}
                 <div className="flex items-center gap-1.5">
-                    <Control editorKey="subscript" editor={editor} onChange={() => run( c => c.toggleSubscript() )} title="Subscript"> <SubscriptIcon className="w-4 h-4" /> </Control>
-                    <Control editorKey="superscript" editor={editor} onChange={() => run( c => c.toggleSuperscript() )} title="Superscript"> <SuperscriptIcon className="w-4 h-4" /> </Control>
-                    <Control editorKey="blockquote" editor={editor} onChange={() => run( c => c.toggleBlockquote() )} title="Blockquote"> <Quote className="w-4 h-4" /> </Control>
+                    <Control editorKey="subscript" editor={editor} onChange={() => run( c => c.toggleSubscript() )} title="下付き文字"> <SubscriptIcon className="w-4 h-4" /> </Control>
+                    <Control editorKey="superscript" editor={editor} onChange={() => run( c => c.toggleSuperscript() )} title="上付き文字"> <SuperscriptIcon className="w-4 h-4" /> </Control>
+                    <Control editorKey="blockquote" editor={editor} onChange={() => run( c => c.toggleBlockquote() )} title="引用"> <Quote className="w-4 h-4" /> </Control>
                 </div>
 
             </div>
 
             {/* Bottom Row Controls */}
             <div className="flex gap-1.5 items-center">
-                <Button variant="outline" size="icon" className="h-fit rounded-none p-1.5" onClick={setLink}> <LinkIcon className="w-4 h-4" /> </Button>
+                <Button variant="outline" size="icon" title="リンク" aria-label="リンク" className="h-fit rounded-none p-1.5" onClick={setLink}> <LinkIcon className="w-4 h-4" /> </Button>
 
                 <Button variant="outline" size="icon" className="h-fit rounded-none p-1.5">
-                    <label htmlFor={imageInputId} className="cursor-pointer"><Image className="w-4 h-4" /></label>
+                    <label htmlFor={imageInputId} className="cursor-pointer" title="画像を挿入" aria-label="画像を挿入"><Image className="w-4 h-4" /></label>
                 </Button>
                 <input type="file" accept="image/*" onChange={onImageUpload} hidden name="image" id={imageInputId}/>
 
-                <Control editorKey="codeBlock" editor={editor} onChange={() => run( c => c.toggleCodeBlock() )} title="Code block"> <SquareCode className="w-4 h-4" /> </Control>
-                <Control editorKey="code" editor={editor} onChange={() => run( c => c.toggleCode() )} title="Code"> <Code className="w-4 h-4" /> </Control>
+                <Control editorKey="codeBlock" editor={editor} onChange={() => run( c => c.toggleCodeBlock() )} title="コードブロック"> <SquareCode className="w-4 h-4" /> </Control>
+                <Control editorKey="code" editor={editor} onChange={() => run( c => c.toggleCode() )} title="コード"> <Code className="w-4 h-4" /> </Control>
 
-                <Button variant="outline" size="icon" className="h-fit rounded-none p-1.5" onClick={() => run( c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) )}> <Table className="w-4 h-4" /> </Button>
+                <Button variant="outline" size="icon" title="表を挿入" aria-label="表を挿入" className="h-fit rounded-none p-1.5" onClick={() => run( c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) )}> <Table className="w-4 h-4" /> </Button>
 
-                <Button variant="outline" size="icon" className="h-fit p-1.5" onClick={() => run( c => c.undo() )}> <Undo className="w-4 h-4" /> </Button>
-                <Button variant="outline" size="icon" className="h-fit p-1.5" onClick={() => run( c => c.redo() )}> <Redo className="w-4 h-4" /> </Button>
+                <Button variant="outline" size="icon" title="元に戻す" aria-label="元に戻す" className="h-fit p-1.5" onClick={() => run( c => c.undo() )}> <Undo className="w-4 h-4" /> </Button>
+                <Button variant="outline" size="icon" title="やり直す" aria-label="やり直す" className="h-fit p-1.5" onClick={() => run( c => c.redo() )}> <Redo className="w-4 h-4" /> </Button>
             </div>
 
         </div>

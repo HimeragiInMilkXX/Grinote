@@ -6,9 +6,8 @@ import {
   QuestionnaireActions,
   QuestionnaireChoice,
   QuestionnaireChoices,
-  QuestionnaireDescription,
+  QuestionnaireChoiceDescription,
   QuestionnaireError,
-  QuestionnaireInput,
   QuestionnaireItem,
   QuestionnaireSubmit,
   QuestionnaireTitle,
@@ -16,7 +15,11 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { DiffCountBadges } from "@/components/flow/generated/change-format"
 import { countOps, withoutOpsFor } from "@/lib/tree/tree-changes"
-import { useRef, useState } from "react"
+import { useState } from "react"
+import { TextChoice, useTextChoices } from "./questionnaire-other"
+
+/** Choice that asks the model to redo the proposal; needs typed text. */
+const REVISE_VALUE = "revise"
 
 const ACTION_LABELS: Record<string, string> = {
   update: "内容の変更",
@@ -46,29 +49,16 @@ export function ProposalQuestionCard({
   const deniedIds = protectedNodes.map( p => p.id ).filter( id => !allowedIds.includes( id ) )
   const remainingOps = output?.ops ? countOps( withoutOpsFor( output.ops, deniedIds ) ) : 0
 
+  // "修正を依頼" needs typed text (never silently turned into a different answer)
+  const answers = useTextChoices("review", [ REVISE_VALUE ])
+
   const items = [
     {
       name: "review",
       required: true,
-      prompt: "この変更案でよろしいですか？",
-      description: "承認するとツリー編集画面で最終確認できます。保存するまで反映されません。",
-      choices: [
-        {
-          value: "accept",
-          label: "承認して適用",
-          description: "変更をツリーに適用して確認する",
-        },
-        {
-          value: "reject",
-          label: "却下",
-          description: "変更を破棄する",
-        },
-      ],
-      input: { label: "修正を依頼", placeholder: "修正してほしい内容を入力..." },
+      choices: [ { value: "preview" }, { value: REVISE_VALUE }, { value: "reject" } ],
     },
   ]
-
-  const questionnaireInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <div className="sticky bottom-2 isolate z-50 mx-auto w-full max-w-2xl px-6 pt-2">
@@ -109,69 +99,64 @@ export function ProposalQuestionCard({
           { notice && <p className="mb-2 px-1 text-xs text-red-600">{notice}</p> }
 
           <Questionnaire
-            defaultItem="review"
+            item={answers.item}
+            onItemChange={answers.setItem}
             items={items}
+            onChange={answers.formProps.onChange}
+            onKeyDown={answers.formProps.onKeyDown}
             onSubmit={(event) => {
 
               event.preventDefault()
 
-              if( !questionnaireInputRef.current ) return;
+              if( answers.guard( "review" ) ) return
 
               const formData = new FormData(event.currentTarget);
-              const answer = String(formData.get("review") ?? "").trim();
+              const choice = String(formData.get("review") ?? "").trim();
 
-              if( answer === "accept" ) {
+              if( choice === "preview" ) {
                 if( remainingOps === 0 ) {
                   setNotice( "許可されていない変更を除くと、適用できる変更がありません。許可するか、修正を依頼してください。" )
                   return
                 }
+                setNotice( null )
                 onAccept( allowedIds );
-              } else if( answer === "reject") {
-                if( questionnaireInputRef.current?.value.trim().length > 0 )
-                  onRequestChanges( questionnaireInputRef.current?.value );
-                else
-                  onReject()
-              } else {
-                onRequestChanges( answer )
+              } else if( choice === REVISE_VALUE ) {
+                onRequestChanges( answers.resolve( "review", choice ) );
+              } else if( choice === "reject" ) {
+                onReject()
               }
 
             }}
           >
-            {items.map((question) => (
-                <QuestionnaireItem
-                  key={question.name}
-                  name={question.name}
-                  required={question.required}
-                >
-                  <QuestionnaireTitle>{question.prompt}</QuestionnaireTitle>
-                  <QuestionnaireDescription>
-                    {question.description}
-                  </QuestionnaireDescription>
-                  <QuestionnaireChoices>
-                    {question.choices.map((choice) => (
-                      <QuestionnaireChoice key={choice.value} value={choice.value}>
-                        <span className="font-medium">{choice.label}</span>
-                        {"description" in choice ? (
-                          <span className="text-muted-foreground">
-                            {choice.description}
-                          </span>
-                        ) : null}
-                      </QuestionnaireChoice>
-                    ))}
-                    {"input" in question ? (
-                      <QuestionnaireInput
-                        aria-label={question.input.label}
-                        placeholder={question.input.placeholder}
-                        ref={questionnaireInputRef}
-                      />
-                    ) : null}
-                  </QuestionnaireChoices>
-                  <QuestionnaireError />
-                </QuestionnaireItem>
-              ))}
-              <QuestionnaireActions>
-                <QuestionnaireSubmit />
-              </QuestionnaireActions>
+            <QuestionnaireItem name="review" required invalid={answers.invalid("review")}>
+              <QuestionnaireTitle>この変更案でよろしいですか？</QuestionnaireTitle>
+              <QuestionnaireChoices>
+                <QuestionnaireChoice value="preview">
+                  <span className="font-medium">プレビューして確認</span>
+                  <QuestionnaireChoiceDescription>
+                    ツリー編集画面で変更をプレビューし、確認してから保存します（保存するまで反映されません）
+                  </QuestionnaireChoiceDescription>
+                </QuestionnaireChoice>
+                <TextChoice
+                  answers={answers}
+                  name="review"
+                  value={REVISE_VALUE}
+                  label="修正を依頼"
+                  description="修正してほしい内容を入力して、案を作り直してもらいます"
+                  placeholder="修正してほしい内容を入力..."
+                />
+                <QuestionnaireChoice value="reject">
+                  <span className="font-medium">却下</span>
+                  <QuestionnaireChoiceDescription>変更を破棄する</QuestionnaireChoiceDescription>
+                </QuestionnaireChoice>
+              </QuestionnaireChoices>
+              <QuestionnaireError>
+                { answers.invalid("review") ? "修正内容を入力してください" : undefined }
+              </QuestionnaireError>
+            </QuestionnaireItem>
+            <QuestionnaireActions>
+              <QuestionnaireSubmit>決定</QuestionnaireSubmit>
+            </QuestionnaireActions>
           </Questionnaire>
       </div>
     </div>

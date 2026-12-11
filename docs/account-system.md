@@ -76,6 +76,7 @@ deleted and signed out. Signup and email change check the same function first.
 | Notification email | One of the user's emails (main + identity emails); checkbox on/off | `profile_guard` (`profile_notification_email_invalid`) |
 | Photo | JPEG/PNG/WebP/GIF ≤ 2 MB, `avatars/{user_id}/…`; inherited from Google / X when empty | bucket limits + storage RLS, `validateAvatarFile` |
 | Gender | `male` / `female` / `custom` + text ≤ 30, or unset | CHECK `profile_gender_check` |
+| Identity (自己申告, MVP 8.7) | optional free text, 1–30 characters after trimming (`profile.self_identity`) | CHECK `profile_self_identity_length` + schema (`ACCOUNT_CONFIG.identityMax`) |
 | Bio | ≤ 200 characters | CHECK `profile_bio_length` |
 | Birthday | 1900-01-01 … today (Tokyo) | `profile_guard` (`profile_birthday_invalid`) + schema |
 
@@ -85,7 +86,7 @@ Notification preferences are stored; nothing sends notifications yet.
 
 ## Database (`supabase/migrations/20261204000001_account_system.sql`)
 
-- `profile`: `username`, `username_changed_at`, `avatar_url`, `avatar_path`, `gender`, `gender_custom`, `bio`,
+- `profile`: `username`, `username_changed_at`, `avatar_url`, `avatar_path`, `gender`, `gender_custom`, `self_identity`, `bio`,
   `birthday`, `notification_email`, `email_notifications`, `created_at`, `updated_at`.
 - `account_security(user_id, password_changed_at, email_changed_at)`: owner can read; only triggers write.
 - Triggers: `handle_new_user_profile` (profile with the signup username if valid and free, OAuth photo, notification

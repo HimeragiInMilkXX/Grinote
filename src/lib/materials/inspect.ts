@@ -38,17 +38,17 @@ export const isMaterialInspectionAvailable = () => getEvidenceModelId() !== null
 export async function inspectMaterialFile( material: Material, question: string, abortSignal?: AbortSignal ): Promise<MaterialInspection> {
 
     const modelId = getEvidenceModelId();
-    if( !modelId ) throw new Error( "Reading file contents is not available on this server (no Gemini API key). Tell the user and work from the material's name, description and memo." );
+    if( !modelId ) throw new Error( "このサーバーではファイルの中身を読み取れません（Gemini APIキーが未設定）。ユーザーにそのことを伝え、資料の名前・説明・メモをもとに進めてください。" );
 
     const info = materialFileInfo( material );
-    if( !info ) throw new Error( `Material ${material.id} is not a stored image, PDF, audio or video file, so its content can't be read. Use read_material for its memo.` );
+    if( !info ) throw new Error( `資料 ${material.id} は保存済みの画像・PDF・音声・動画ではないため、中身を読み取れません。メモは read_material で確認してください。` );
 
     const supabase = await createClient();
     const { data, error } = await supabase.storage.from( BUCKET ).download( material.link );
-    if( error || !data ) throw new Error( `The file of material ${material.id} could not be downloaded.` );
+    if( error || !data ) throw new Error( `資料 ${material.id} のファイルをダウンロードできませんでした。` );
 
     const limit = MATERIAL_INSPECT_LIMITS[ info.kind ].maxBytes;
-    if( data.size > limit ) throw new Error( `The file is too large to read (${Math.round( data.size / 1024 / 1024 )} MB, limit ${Math.round( limit / 1024 / 1024 )} MB).` );
+    if( data.size > limit ) throw new Error( `ファイルが大きすぎて読み取れません（${Math.round( data.size / 1024 / 1024 )} MB、上限 ${Math.round( limit / 1024 / 1024 )} MB）。` );
 
     const bytes = new Uint8Array( await data.arrayBuffer() );
 
@@ -86,7 +86,7 @@ export async function inspectMaterialFile( material: Material, question: string,
     } );
 
     const text = result.text.trim();
-    if( !text ) throw new Error( "The file was read but the model returned no findings. Try a more specific question once." );
+    if( !text ) throw new Error( "ファイルを読み取りましたが、モデルから結果が返りませんでした。もっと具体的な質問で1回だけ試してください。" );
 
     return {
         material_id: material.id,

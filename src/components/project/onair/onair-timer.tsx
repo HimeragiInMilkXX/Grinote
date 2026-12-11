@@ -13,6 +13,7 @@ import { formatMinutes } from "@/components/project/journey/format";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSetAtom } from "jotai";
+import { timerVersionAtom } from "@/atoms/timer_atoms";
 import { isLoadingAtom } from "@/components/miscellaneous/loading-overlay";
 import { Spinner } from "@/components/ui/spinner";
 import { AbandonDialog, BreakEndDialog, BreakOfferDialog, PauseReasonDialog, StarterCheckDialog, TimerChangeDialog } from "./timer/timer-dialogs";
@@ -31,20 +32,6 @@ export interface OnAirGoals {
 interface Props { activeTask: OnAirRecord; serverNow: number; goals?: OnAirGoals }
 
 const NO_GOALS: OnAirGoals = { taskGoalMs: 0, dailyGoalMs: 0, todayOtherFocusMs: 0 };
-
-/** Each goal notice fires once per record, also across reloads. */
-const goalNoticeKey = ( recordId: number, goal: "task" | "day" ) => `grinote:goal-notified:${recordId}:${goal}`;
-
-function claimGoalNotice( recordId: number, goal: "task" | "day" ) {
-    try {
-        const key = goalNoticeKey( recordId, goal );
-        if( localStorage.getItem( key ) ) return false;
-        localStorage.setItem( key, String( Date.now() ) );
-        return true;
-    } catch {
-        return true;
-    }
-}
 
 function GoalBar( { label, valueMs, goalMs }: { label: string, valueMs: number, goalMs: number } ) {
     const ratio = Math.min( 1, valueMs / goalMs );
@@ -88,6 +75,7 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
     const [ task, setTask ] = useState<OnAirRecord>( activeTask );
     const [ busy, setBusy ] = useState( false );
     const setOverlay = useSetAtom( isLoadingAtom );
+    const bumpTimerVersion = useSetAtom( timerVersionAtom );
     const [ ended, setEnded ] = useState( false );
     const [ dialog, setDialog ] = useState<null | "pause" | "abandon" | "change">( null );
     const [ breakEndDismissed, setBreakEndDismissed ] = useState( false );
@@ -105,6 +93,7 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
             const res = await timerAction( task.id, task.project_id, event );
             sync( res.serverNow );
             if( res.record ) setTask( res.record );
+            bumpTimerVersion( v => v + 1 );
             if( !res.ok ) toast.error( res.message );
             return res.ok;
         } catch {
@@ -175,19 +164,8 @@ const OnAirTimer = ( { activeTask, serverNow, goals = NO_GOALS }: Props ) => {
         }
     } );
 
-    // goal notices: the task's goal time (one session) and the project's daily goal
+    // The goal notices (task goal time, daily goal) are fired by GoalNoticeWatcher on every page.
     const todayFocusMs = goals.todayOtherFocusMs + view.liveFocusMs;
-    useEffect( () => {
-        if( goals.taskGoalMs > 0 && view.liveFocusMs >= goals.taskGoalMs && claimGoalNotice( task.id, "task" ) ) {
-            notifyTimer( "タスクの目標時間に達しました！", `${minutes( goals.taskGoalMs )}集中しました。完成するか、このまま続けましょう。`, { tag: "grinote-goal-task" } );
-        }
-    }, [ goals.taskGoalMs, view.liveFocusMs, task.id ] );
-    useEffect( () => {
-        // only when this task crosses it (a goal reached before the task started is not news)
-        if( goals.dailyGoalMs > 0 && goals.todayOtherFocusMs < goals.dailyGoalMs && todayFocusMs >= goals.dailyGoalMs && claimGoalNotice( task.id, "day" ) ) {
-            notifyTimer( "今日の目標時間を達成しました！", `今日は合計${minutes( todayFocusMs )}集中しました。`, { tag: "grinote-goal-day" } );
-        }
-    }, [ goals.dailyGoalMs, goals.todayOtherFocusMs, todayFocusMs, task.id ] );
 
     // tab title
     useEffect( () => {

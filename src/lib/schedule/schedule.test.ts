@@ -216,7 +216,7 @@ describe( "normalizeScheduleOps", () => {
 
     it( "drops no-op moves with a warning and refuses an empty batch", () => {
         expect( problemsOf( () => normalizeScheduleOps( { move: [ { item_id: "x", date: TODAY } ] }, ctx( [ item( "x", "a2", TODAY ) ] ) ) ) )
-            .toEqual( [ expect.stringMatching( /no changes/ ) ] );
+            .toEqual( [ expect.stringMatching( /変更がありません/ ) ] );
         expect( problemsOf( () => normalizeScheduleOps( {}, ctx() ) ) ).toHaveLength( 1 );
     } );
 

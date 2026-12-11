@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { fetchPlayableMaterial, fetchReadonlyMaterial, getMaterial } from "@/app/project/[projectId]/materials/serverActions";
 import { supported_audio_format } from "@/lib/file-formats";
 import { Material } from "@/types/materials";
@@ -52,7 +53,7 @@ const MaterialViewer = ( { project_id, material_id, memoHeightClass, layoutId = 
                 if( !cancelled ) setMedia( m );
             }
 
-        } ).catch( e => { if( !cancelled ) setError( String( e ) ) } );
+        } ).catch( e => { if( !cancelled ) setError( errorText( e, "資料の読み込みに失敗しました" ) ) } );
 
         return () => { cancelled = true };
 

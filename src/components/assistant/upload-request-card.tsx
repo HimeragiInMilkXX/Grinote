@@ -1,5 +1,6 @@
 "use client"
 
+import { errorText } from "@/lib/errors/display";
 import { type RequestMaterialUploadToolPart } from "@/tools"
 import { UPLOAD_REQUEST_MAX_FILES, type UploadAccept } from "@/tools/request_material_upload"
 import { Button } from "@/components/ui/button"
@@ -103,7 +104,7 @@ export function UploadRequestCard({
       bumpMaterials((v) => v + 1)
       onAnswer(part.toolCallId, { skipped: false, uploaded })
     } catch (e) {
-      setError(`アップロードに失敗しました：${e instanceof Error ? e.message : String(e)}`)
+      setError(`アップロードに失敗しました：${errorText(e)}`)
       // files saved before the failure are still reported so the assistant can use them
       if (uploaded.length) {
         bumpMaterials((v) => v + 1)

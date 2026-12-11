@@ -62,7 +62,7 @@ export const proposeSchedule = tool({
                 items: view.items,
             } );
         } catch( e ) {
-            if( e instanceof ScheduleOpsError ) throw new Error( `Invalid schedule proposal (today is ${view.todayKey}):\n- ${e.problems.join( "\n- " )}` );
+            if( e instanceof ScheduleOpsError ) throw new Error( `スケジュールの提案が正しくありません（今日は ${view.todayKey}）:\n- ${e.problems.join( "\n- " )}` );
             throw e;
         }
 
@@ -84,14 +84,14 @@ export const proposeSchedule = tool({
     toModelOutput: ({ output }) => {
         const { ops, nodeNames, itemInfo } = output;
         const lines = [
-            `Schedule draft created (not saved): ${ops.add.reduce( ( s, a ) => s + a.count, 0 )} added, ${ops.move.length} moved, ${ops.remove.length} removed.`,
-            ...ops.add.map( a => `+ ${nodeNames[ a.node_id ]} on ${a.date}${ a.count > 1 ? ` x${a.count}` : "" }` ),
+            `スケジュールの下書きを作成しました（未保存）: 追加${ops.add.reduce( ( s, a ) => s + a.count, 0 )}件、移動${ops.move.length}件、削除${ops.remove.length}件。`,
+            ...ops.add.map( a => `+ ${nodeNames[ a.node_id ]}（${a.date}）${ a.count > 1 ? ` x${a.count}` : "" }` ),
             ...ops.move.map( m => `> ${itemInfo[ m.item_id ]?.name} ${itemInfo[ m.item_id ]?.date} -> ${m.date}` ),
             ...ops.remove.map( r => `- ${itemInfo[ r.item_id ]?.name} (${itemInfo[ r.item_id ]?.date})` ),
-            ...output.days.map( d => `${d.key}: ${d.beforeMinutes} -> ${d.afterMinutes} min${ d.goalMinutes ? ` (daily goal ${d.goalMinutes})` : "" }` ),
+            ...output.days.map( d => `${d.key}: ${d.beforeMinutes} -> ${d.afterMinutes}分${ d.goalMinutes ? `（1日の目標 ${d.goalMinutes}分）` : "" }` ),
         ];
-        if( output.warnings.length ) lines.push( `Warnings: ${output.warnings.join( " " )}` );
-        lines.push( "The review card is now shown to the user. Summarize briefly and stop; do not create another draft." );
+        if( output.warnings.length ) lines.push( `警告: ${output.warnings.join( " " )}` );
+        lines.push( "確認カードをユーザーに表示しました。短く要約して終了してください。別の下書きを作らないでください。" );
         return { type: "text", value: lines.join( "\n" ) };
     },
 });

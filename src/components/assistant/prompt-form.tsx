@@ -67,7 +67,7 @@ export function PromptForm({
               type="button"
               size="icon-sm"
               variant="outline"
-              aria-label="Stop generating"
+              aria-label="生成を停止"
               className="ml-auto"
               onClick={onStop}
             >
@@ -78,7 +78,7 @@ export function PromptForm({
               type="submit"
               size="icon-sm"
               variant="default"
-              aria-label="Send message"
+              aria-label="送信"
               className="ml-auto"
               disabled={!input.trim()}
             >

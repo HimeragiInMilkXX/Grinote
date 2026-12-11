@@ -28,8 +28,7 @@ export function SourcesPart({ parts }: { parts: ChatMessagePart[] }) {
               <GlobeIcon />
             </TraceIcon>
             <TraceTitle>
-              Used {sources.length}{" "}
-              {sources.length === 1 ? "source" : "sources"}
+              {sources.length}件の情報源を使用しました
             </TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
@@ -48,7 +47,7 @@ export function SourcesPart({ parts }: { parts: ChatMessagePart[] }) {
                   </TraceIcon>
                   <TraceTitle>
                     {source.title || getHostname(source.url)}
-                    <span className="sr-only"> (opens in a new tab)</span>
+                    <span className="sr-only">（新しいタブで開く）</span>
                   </TraceTitle>
                   <TraceIcon>
                     <ArrowUpRightIcon />

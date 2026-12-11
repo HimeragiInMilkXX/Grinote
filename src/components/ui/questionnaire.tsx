@@ -27,10 +27,19 @@ function QuestionnaireProgress({
   return (
     <QuestionnairePrimitive.Progress
       data-slot="questionnaire-progress"
+      aria-label="質問の進行状況"
       className={cn(
         "min-h-[1lh] w-fit min-w-[14ch] text-xs font-medium text-muted-foreground tabular-nums",
         className
       )}
+      render={(renderProps, state) => {
+        const text = `質問 ${state.current} / ${state.total}`
+        return (
+          <div {...renderProps} aria-valuetext={text}>
+            {text}
+          </div>
+        )
+      }}
       {...props}
     />
   )
@@ -181,6 +190,7 @@ function QuestionnaireInput({
 
 function QuestionnaireError({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Error>) {
   return (
@@ -188,7 +198,9 @@ function QuestionnaireError({
       data-slot="questionnaire-error"
       className={cn("mt-2 text-sm text-destructive", className)}
       {...props}
-    />
+    >
+      {children ?? "回答を選んでください"}
+    </QuestionnairePrimitive.Error>
   )
 }
 
@@ -228,7 +240,7 @@ function QuestionnairePrevious({
       )}
       {...props}
     >
-      {children ?? "Previous"}
+      {children ?? "戻る"}
     </QuestionnairePrimitive.Previous>
   )
 }
@@ -253,7 +265,7 @@ function QuestionnaireSkip({
       )}
       {...props}
     >
-      {children ?? "Skip"}
+      {children ?? "スキップ"}
     </QuestionnairePrimitive.Skip>
   )
 }
@@ -278,7 +290,7 @@ function QuestionnaireNext({
       )}
       {...props}
     >
-      {children ?? "Next"}
+      {children ?? "次へ"}
     </QuestionnairePrimitive.Next>
   )
 }
@@ -303,7 +315,7 @@ function QuestionnaireSubmit({
       )}
       {...props}
     >
-      {children ?? "Submit"}
+      {children ?? "送信"}
     </QuestionnairePrimitive.Submit>
   )
 }

@@ -35,11 +35,11 @@ export function ReasoningPart({
         <StatusIcon status={status} />
       </TraceIcon>
       <TraceTitle>
-        {running ? "Thinking" : cutOff ? "思考が中断されました" : "Thought"}
+        {running ? "考え中…" : cutOff ? "思考が中断されました" : "思考しました"}
       </TraceTitle>
       {!running && !cutOff && duration !== undefined && (
         <TraceDescription>
-          {Math.max(1, Math.round(duration / 1000))}s
+          {Math.max(1, Math.round(duration / 1000))}秒
         </TraceDescription>
       )}
     </TraceLine>
