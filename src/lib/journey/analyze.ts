@@ -3,7 +3,7 @@ import "server-only";
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, type FilePart, type LanguageModel, type UserContent } from "ai";
 import { describeChatError, modelNotFoundMessage } from "@/lib/ai/errors";
 import { getDefaultModelId, getModelWithFallback, getStructuredModel } from "@/lib/ai/provider";
-import { evidenceKey, modelAnalysisSchema, modelEvidenceAnalysisSchema, normalizeAnalysis, parseLooseJson, type EvidenceInput, type JourneyAnalysis } from "./analysis";
+import { evidenceKey, modelAnalysisSchema, modelEvidenceAnalysisSchema, modelSpontaneousAnalysisSchema, modelSpontaneousEvidenceAnalysisSchema, normalizeAnalysis, parseLooseJson, type EvidenceInput, type GoalRelevanceVerdict, type JourneyAnalysis } from "./analysis";
 import { analysisSystemPrompt, buildAnalysisPrompt, type AnalysisPromptInput } from "./prompt";
 import { isReflectionEmpty } from "./reflection";
 
@@ -24,7 +24,7 @@ export function getJourneyModelId(): string {
 }
 
 export type JourneyAnalysisRun =
-    | { ok: true; model: string; result: { kind: "clarify"; questions: string[] } | { kind: "analysis"; analysis: JourneyAnalysis } }
+    | { ok: true; model: string; result: { kind: "clarify"; questions: string[] } | { kind: "analysis"; analysis: JourneyAnalysis; goalRelevance?: GoalRelevanceVerdict } }
     | { ok: false; model: string; message: string };
 
 /** Evidence ready for the multimodal model (`parts[i]` null = file i couldn't be given). */
@@ -36,6 +36,10 @@ export interface EvidenceForRun {
 type Attempt =
     | JourneyAnalysisRun
     | { ok: false; model: string; message: string; providerError: true };
+
+const outputSchema = ( withEvidence: boolean, spontaneous: boolean ) => spontaneous
+    ? ( withEvidence ? modelSpontaneousEvidenceAnalysisSchema : modelSpontaneousAnalysisSchema )
+    : ( withEvidence ? modelEvidenceAnalysisSchema : modelAnalysisSchema );
 
 /**
  * Runs the attempts against one model (plus one retry for unusable output). Provider errors come
@@ -67,7 +71,7 @@ async function attemptAnalysis( args: {
                 model: args.model,
                 system: args.system,
                 ...( typeof content === "string" ? { prompt: content } : { messages: [ { role: "user" as const, content } ] } ),
-                output: Output.object( { schema: args.withEvidence ? modelEvidenceAnalysisSchema : modelAnalysisSchema } ),
+                output: Output.object( { schema: outputSchema( args.withEvidence, !!input.spontaneous ) } ),
                 maxOutputTokens: 8192,
                 maxRetries: 1,
                 abortSignal: AbortSignal.any( [ args.signal, AbortSignal.timeout( TIMEOUT_MS ) ] ),
@@ -99,13 +103,19 @@ async function attemptAnalysis( args: {
 
         }
 
-        const normalized = normalizeAnalysis( raw, { canClarify: input.canClarify, evidence: args.evidence, model: args.modelId() } );
+        const normalized = normalizeAnalysis( raw, {
+            canClarify: input.canClarify,
+            evidence: args.evidence,
+            model: args.modelId(),
+            // a 単発タスク: the first "irrelevant" answer that didn't ask is sent back once
+            ...( input.spontaneous ? { goalRelevance: { askFirst: attempt < MAX_ATTEMPTS } } : {} ),
+        } );
 
         if( normalized.kind !== "invalid" ) return { ok: true, model: args.modelId(), result: normalized };
 
         console.warn( "[journey] invalid analysis output", { attempt, reason: normalized.reason } );
 
-        note = `\n\nYour previous answer could not be used (${normalized.reason}). Return ONLY the JSON object with every key filled in${input.canClarify ? "" : ", decision \"analyze\""}.`;
+        note = `\n\nYour previous answer could not be used (${normalized.reason}). Return ONLY the JSON object with every key filled in${input.canClarify ? "" : ", decision \"analyze\""}${input.spontaneous ? ", including goal_relevant and goal_relevance_reason" : ""}.`;
 
     }
 
@@ -142,7 +152,7 @@ export async function runJourneyAnalysis( input: AnalysisPromptInput, evidence?:
         const run = await attemptAnalysis( {
             model: getStructuredModel( evidence.modelId ),
             modelId: () => evidence.modelId,
-            system: analysisSystemPrompt( { withEvidence: true } ),
+            system: analysisSystemPrompt( { withEvidence: true, spontaneous: !!input.spontaneous } ),
             content,
             withEvidence: true,
             input: promptInput,
@@ -182,7 +192,7 @@ export async function runJourneyAnalysis( input: AnalysisPromptInput, evidence?:
     return strip( await attemptAnalysis( {
         model,
         modelId: () => modelId,
-        system: analysisSystemPrompt( { withEvidence: false } ),
+        system: analysisSystemPrompt( { withEvidence: false, spontaneous: !!input.spontaneous } ),
         content: note => base + note,
         withEvidence: false,
         input: textInput,

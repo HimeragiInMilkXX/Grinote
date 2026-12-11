@@ -66,11 +66,12 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
     const supabase = await createActionClient();
 
     // the canvas is read-only while a task runs or its report is pending (a stale tab must not
-    // delete or change the node of that record)
+    // delete or change the node of that record). A 単発タスク has no node, so the tree stays editable
     const { count: openRecords, error: openRecordsError } = await supabase
         .from( "records" )
         .select( "id", { count: "exact", head: true } )
         .eq( "project_id", project_id )
+        .not( "node_id", "is", null )
         .in( "status", [ "active", "paused", "reviewing" ] );
 
     if( openRecordsError ) throw openRecordsError;

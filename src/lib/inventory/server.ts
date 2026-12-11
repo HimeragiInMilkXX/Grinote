@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutRejectedSpontaneous } from "@/lib/spontaneous/rules";
 
 /**
  * Server-side reads and the single write path of the inventory (outside task completion, which
@@ -147,7 +148,7 @@ export async function loadDailyTaskStreak( supabase: SupabaseClient, projectId: 
 
     let query = supabase
         .from( "records" )
-        .select( "status, completed_at, updated_at" )
+        .select( "status, completed_at, updated_at, spontaneous" )
         .eq( "project_id", projectId )
         .or( `completed_at.gte.${todayStart},and(status.eq.abandoned,updated_at.gte.${todayStart})` );
 
@@ -156,8 +157,9 @@ export async function loadDailyTaskStreak( supabase: SupabaseClient, projectId: 
     const { data, error } = await query;
     if( error ) throw new Error( error.message );
 
+    // a 単発タスク rejected at its report doesn't break the streak
     return computeTaskStreak(
-        ( data ?? [] )
+        withoutRejectedSpontaneous( data ?? [] )
             .filter( r => r.status === "completed" || r.status === "abandoned" )
             .map( r => ( { status: r.status as "completed" | "abandoned", at: r.completed_at ?? r.updated_at } ) )
     );

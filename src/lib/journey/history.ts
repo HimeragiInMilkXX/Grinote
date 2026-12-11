@@ -13,10 +13,14 @@ import type { HistorySummary } from "./prompt";
 import { summarizeStoredTimer } from "@/lib/timer/summary";
 import type { TimerSummary } from "@/lib/timer/types";
 import { asTaskLoot, type TaskLoot } from "@/lib/inventory/loot";
+import { asSpontaneous } from "@/lib/spontaneous/schema";
 
 export interface JourneyEntry {
     recordId: number;
-    nodeId: string;
+    /** null for a 単発タスク (MVP 8.8) */
+    nodeId: string | null;
+    /** a 単発タスク: defined on the spot, not part of the goal tree (journey tag 「単発」) */
+    spontaneous: boolean;
     taskName: string;
     taskDescription: string | null;
     startedAt: string;
@@ -51,7 +55,8 @@ const one = <T,>( v: T | T[] | null | undefined ): T | null => Array.isArray( v 
 
 type EntryRow = {
     id: number;
-    node_id: string;
+    node_id: string | null;
+    spontaneous?: unknown;
     started_at: string;
     completed_at: string | null;
     updated_at: string;
@@ -64,7 +69,7 @@ type EntryRow = {
     task_journals: TaskJournalRow | TaskJournalRow[] | null;
 };
 
-export const JOURNEY_ENTRY_SELECT = "id, node_id, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, loot, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
+export const JOURNEY_ENTRY_SELECT = "id, node_id, spontaneous, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, loot, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
 
 export function toJourneyEntry( row: EntryRow ): JourneyEntry {
 
@@ -79,7 +84,9 @@ export function toJourneyEntry( row: EntryRow ): JourneyEntry {
     return {
         recordId: row.id,
         nodeId: row.node_id,
-        taskName: journalRow?.task_name ?? node?.task_name ?? "（削除されたタスク）",
+        spontaneous: row.node_id === null && asSpontaneous( row.spontaneous ) !== null,
+        // the journal snapshot is the task of a 単発タスク (it has no node)
+        taskName: journalRow?.task_name ?? node?.task_name ?? asSpontaneous( row.spontaneous )?.task_name ?? "（削除されたタスク）",
         taskDescription: journalRow?.task_description ?? node?.description ?? null,
         startedAt: row.started_at,
         completedAt: row.completed_at ?? row.updated_at,
@@ -141,7 +148,7 @@ export function toHistorySummary( entry: JourneyEntry ): HistorySummary | null {
 
     return {
         date: dateKeyInZone( new Date( entry.completedAt ), REWARD_DAY_TIMEZONE ),
-        task: entry.taskName,
+        task: entry.spontaneous ? `${entry.taskName}（単発タスク）` : entry.taskName,
         score: entry.journal?.aiScore ?? null,
         conclusion: analysis.conclusion,
         struggles: analysis.struggles,

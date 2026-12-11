@@ -5,7 +5,7 @@ import { dayKey, entryAiFields, entryWorkFields, loadJourney, minutes } from "./
 
 export const readJourneyEntry = tool({
     description:
-        "Read the full report of one completed task from the journey: focus minutes and how they worked (timer, sessions, breaks, pauses), the user's three reflections (what they did/learned/felt, what was difficult, " +
+        "Read the full report of one completed task from the journey (spontaneous: true = a 単発タスク defined on the spot, not in the goal tree): focus minutes and how they worked (timer, sessions, breaks, pauses), the user's three reflections (what they did/learned/felt, what was difficult, " +
         "what they think comes next), the AI's clarifying questions with the answers, and the AI review (what they did, achieved, struggled with, " +
         "next actions, conclusion, effort score with reasons). Read-only. Get record_id from list_journey.",
     inputSchema: z.object({
@@ -26,6 +26,7 @@ export const readJourneyEntry = tool({
             record_id: entry.recordId,
             date: dayKey( entry.completedAt ),
             task_name: entry.taskName,
+            spontaneous: entry.spontaneous,
             task_description: entry.taskDescription,
             estimated_minutes: entry.estimatedMinutes > 0 ? minutes( entry.estimatedMinutes ) : null,
             actual_minutes: minutes( entry.actualMinutes ),

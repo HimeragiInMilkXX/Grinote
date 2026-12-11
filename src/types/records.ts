@@ -4,7 +4,8 @@ import type { TimerState } from "@/lib/timer/types";
 export type OnAirRecord = {
 
     id: number;
-    node_id: string;
+    /** null for a 単発タスク (MVP 8.8): see `spontaneous` */
+    node_id: string | null;
     project_id: string;
     user_id: string;
     started_at: string;
@@ -27,5 +28,7 @@ export type OnAirRecord = {
     formula_version?: string | null;
     /** Work timer (MVP 4.5, src/lib/timer). Open records always have one; null on records before 4.5. */
     timer?: TimerState | null;
+    /** 単発タスク snapshot (MVP 8.8, src/lib/spontaneous/schema.ts; read it with `asSpontaneous`); null for a tree task */
+    spontaneous?: unknown;
 
 }

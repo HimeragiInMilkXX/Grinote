@@ -170,3 +170,11 @@ Every record from 4.5 on has `records.timer` (the `TimerState` from `src/lib/tim
 ## Loot on the journey (MVP 7.5)
 
 Each entry also shows the items the task gave (`records.loot`, `TaskLootCard`, selected in `JOURNEY_ENTRY_SELECT`), and the entry XP is the total (`awardedXp + bonusXp`). The stats card shows the time bonus accumulator, and 現在の連続 is the effective streak (with restores). See `docs/inventory-system.md`.
+
+## 単発タスク (MVP 8.8)
+A 単発タスク is a record without a node (`records.node_id` null, `records.spontaneous` snapshot; the journal's `node_id` is null too). The report works as above, with these differences (details in CLAUDE.md, "単発タスク (MVP 8.8)"):
+- The analysis of a written report also returns `goal_relevant` + `goal_relevance_reason` (the project's final goal and a capped outline of the tree's node names are in the prompt). The verdict is stored in `task_journals.goal_relevance`.
+- An empty report still gets a relevance-only run (`runSpontaneousRelevance`, `phase: "report"`; clarifying questions use the journal's `clarifications`). Relevant: score 0 (`skipped`, ×1.00); irrelevant: rejected.
+- An irrelevant verdict closes the record as `abandoned` (`spontaneous.rejected`), deletes the evidence files, and gives no XP; it is not listed in the journey and does not break the task streak.
+- No claim without AI: a failed run can only be retried. `complete_task_with_reward` needs `goal_relevance.relevant = true` for these records.
+- The journey tags them 「単発」; the assistant's `list_journey` / `read_journey_entry` return `spontaneous: true`.

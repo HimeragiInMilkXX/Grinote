@@ -14,6 +14,8 @@ import { motion, useDragControls } from "motion/react";
 import NodeDataDisplayEditor from "@/components/flow/node-data-display-editor";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Zap } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import NodeDataConfirmPanel from "@/components/flow/node-data-confirm-panel";
@@ -52,6 +54,10 @@ type ClientPoint = { clientX: number, clientY: number }
 interface FlowClientProps {
 
     hasActiveTask: boolean;
+    /** a 単発タスク (no node) runs / waits for its report: the tree stays editable, but no node can start */
+    spontaneousOpen?: "running" | "report" | null;
+    /** 単発タスク may start now (today's plan is done, nothing is open) */
+    canStartSpontaneous?: boolean;
     initialNodes: TaskNodeType[];
     initialEdges: Edge[];
     project_id: string;
@@ -145,7 +151,7 @@ const FlowNotice = ( { children }: { children: React.ReactNode } ) => (
     </Panel>
 )
 
-function FlowClient( { hasActiveTask, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
+function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneous = false, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
 
     // For onboarding
     const advanceTutorial = useTutorialStep( project_id );
@@ -881,10 +887,22 @@ function FlowClient( { hasActiveTask, activeNodeId = null, initialNodes, initial
                         <DraggablePanel>
                             { onPointerDown => isEditMode
                                 ? <NodeDataDisplayEditor project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} requiresSaveAction={() => setRequiresSaveAction(true)}/>
-                                : <NodeDataConfirmPanel project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown}/> }
+                                : <NodeDataConfirmPanel project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} spontaneousOpen={spontaneousOpen}/> }
                         </DraggablePanel>
 
-                        : <p className='text-2xl'> { isEditMode ? "右クリックから始めましょう！" : "今日はどれにしますか？" } </p>
+                        : <div className="flex flex-col items-end gap-2">
+                            <p className='text-2xl'> { isEditMode ? "右クリックから始めましょう！" : "今日はどれにしますか？" } </p>
+                            { !isEditMode && canStartSpontaneous && (
+                                <Button variant="outline" nativeButton={false} render={ <Link href={`/project/${project_id}/spontaneous`}/> }>
+                                    <Zap/> 単発タスクを始める
+                                </Button>
+                            ) }
+                            { !isEditMode && spontaneousOpen && (
+                                <Button variant="outline" nativeButton={false} render={ <Link href={ spontaneousOpen === "running" ? `/project/${project_id}/onair` : `/project/${project_id}/task_report` }/> }>
+                                    <Zap/> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" }
+                                </Button>
+                            ) }
+                        </div>
 
                     ) }
 

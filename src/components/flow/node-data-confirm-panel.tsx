@@ -21,10 +21,12 @@ interface Props {
     selectedNode: TaskNodeType;
     onPointerDown: (event: React.PointerEvent) => void;
     project_id: string;
+    /** a 単発タスク is running / waiting for its report: no node can start meanwhile */
+    spontaneousOpen?: "running" | "report" | null;
 
 }
 
-const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id }: Props ) => {
+const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, spontaneousOpen = null }: Props ) => {
 
     const [ data, setData ] = useState<Task>(selectedNode.data.task)
 
@@ -110,7 +112,9 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id }: Prop
             <CardFooter className="flex gap-1.5 items-center">
                 { (data.isAction && !data.isCompleted) ?
 
-                    <Button className="w-full bg-green-500 hover:bg-green-600" disabled={isStarting} onClick={onTaskStart}> スタート </Button> :
+                    ( spontaneousOpen
+                        ? <Button className="w-full" disabled title={ spontaneousOpen === "running" ? "単発タスクが実行中です" : "単発タスクのレポートを先に提出してください" }> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" } </Button>
+                        : <Button className="w-full bg-green-500 hover:bg-green-600" disabled={isStarting} onClick={onTaskStart}> スタート </Button> ) :
                     <Button className="w-full" disabled> このノートは行動ではないです </Button>
 
                 }

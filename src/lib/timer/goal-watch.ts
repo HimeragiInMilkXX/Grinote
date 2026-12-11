@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { intervalToMinutes } from "@/lib/rewards/breakdown";
 import { loadTodayFocusMs, scheduleTodayKey } from "@/lib/schedule/data";
 import { asTimerState, legacyTimer } from "@/lib/timer/machine";
+import { asSpontaneous } from "@/lib/spontaneous/schema";
 import { taskMinutes } from "@/lib/timer/suggest";
 import type { TimerState } from "@/lib/timer/types";
 import { intervalToDurationObject } from "@/utils/utils";
@@ -36,6 +37,7 @@ type Row = {
     duration: number | null;
     updated_at: string;
     timer: unknown;
+    spontaneous: unknown;
     nodes: { task_name: string | null; time_limit: string | null } | { task_name: string | null; time_limit: string | null }[] | null;
     projects: { name: string | null; daily_time_goal: string | null } | { name: string | null; daily_time_goal: string | null }[] | null;
 };
@@ -58,7 +60,7 @@ export async function getRunningGoalWatches(): Promise<GoalWatchResult> {
 
         const { data, error } = await supabase
             .from( "records" )
-            .select( "id, project_id, status, duration, updated_at, timer, nodes ( task_name, time_limit ), projects ( name, daily_time_goal )" )
+            .select( "id, project_id, status, duration, updated_at, timer, spontaneous, nodes ( task_name, time_limit ), projects ( name, daily_time_goal )" )
             .eq( "user_id", user.id )
             .in( "status", [ "active", "paused" ] );
 
@@ -72,7 +74,8 @@ export async function getRunningGoalWatches(): Promise<GoalWatchResult> {
             const timer = asTimerState( row.timer )
                 ?? legacyTimer( Number( row.duration ) || 0, row.status === "active", new Date( row.updated_at ).getTime(), now );
 
-            const node = one( row.nodes );
+            // a 単発タスク has no node: its snapshot holds the name and the time limit
+            const node = one( row.nodes ) ?? ( () => { const sp = asSpontaneous( row.spontaneous ); return sp ? { task_name: sp.task_name, time_limit: sp.time_limit } : null; } )();
             const project = one( row.projects );
             const recordId = Number( row.id );
 

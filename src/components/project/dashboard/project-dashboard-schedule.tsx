@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { dayLabel, formatEstimate } from "@/lib/next-action/labels";
 import type { ScheduleEntry } from "@/lib/schedule/types";
 import { useAtomValue } from "jotai";
-import { CalendarDays, Play, Repeat } from "lucide-react";
+import { CalendarDays, Play, Repeat, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -21,10 +21,12 @@ type Props = {
     upcoming: DashboardScheduleDay[];
     hasActiveTask: boolean;
     hasPendingReport: boolean;
+    /** 単発タスク may start: today's plan is done and nothing is open */
+    canStartSpontaneous?: boolean;
 };
 
 /** Project dashboard: what's scheduled today and on the next planned days. */
-const ProjectDashboardSchedule = ( { projectId, todayKey, today, upcoming, hasActiveTask, hasPendingReport }: Props ) => {
+const ProjectDashboardSchedule = ( { projectId, todayKey, today, upcoming, hasActiveTask, hasPendingReport, canStartSpontaneous = false }: Props ) => {
 
     // the assistant's proposal card may change the schedule while the dashboard is open
     const router = useRouter();
@@ -73,6 +75,15 @@ const ProjectDashboardSchedule = ( { projectId, todayKey, today, upcoming, hasAc
                         )}
                 </div>
             )}
+
+            { canStartSpontaneous && (
+                <div className="flex flex-col gap-1 rounded-lg border border-dashed p-2">
+                    <p className="text-xs text-muted-foreground"> まだ時間があるなら、ツリーにないタスクを今すぐ始められます。 </p>
+                    <Button size="xs" variant="outline" className="self-start" nativeButton={false} render={ <Link href={`/project/${projectId}/spontaneous`}/> }>
+                        <Zap/> 単発タスクを始める
+                    </Button>
+                </div>
+            ) }
 
             { upcoming.map( day => (
                 <div key={day.key} className="flex flex-col gap-0.5">

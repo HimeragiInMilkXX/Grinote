@@ -6,7 +6,7 @@ const DEFAULT_LIMIT = 15;
 
 export const listJourney = tool({
     description:
-        "List the project's journey: every completed task (newest first) with its date, estimated minutes, actual focus minutes (breaks and pauses excluded), " +
+        "List the project's journey: every completed task (newest first) with its date, whether it was a spontaneous one-time task (spontaneous: true = a 単発タスク the user defined on the spot, not in the goal tree; false = a goal-tree task), estimated minutes, actual focus minutes (breaks and pauses excluded), " +
         "how they worked (work: timer used such as pomodoro/deep/starter/flowtime, focus sessions, breaks with minutes, pauses; null before timers existed), XP, the user's short reflections, " +
         "and the AI review of that session (effort score 0-100, conclusion, struggles, suggested next actions), plus totals " +
         "(focus time, focus sessions, break time, completed tasks, current and longest streak). Read-only. " +
@@ -35,6 +35,7 @@ export const listJourney = tool({
                 record_id: e.recordId,
                 date: dayKey( e.completedAt ),
                 task_name: e.taskName,
+                spontaneous: e.spontaneous,
                 estimated_minutes: e.estimatedMinutes > 0 ? minutes( e.estimatedMinutes ) : null,
                 actual_minutes: minutes( e.actualMinutes ),
                 ...entryWorkFields( e ),

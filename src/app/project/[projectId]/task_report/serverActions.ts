@@ -31,6 +31,10 @@ import { createJournalSnapshot, loadJournal, recoverStaleJournal, updateJournal 
 import { EMPTY_REFLECTION, isReportEmpty, toReflectionDraft, validateClarificationAnswers, validateReport, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { awardTaskCompletion } from "@/lib/rewards/award-task";
 import { markNextActionProgress } from "@/lib/next-action/data";
+import { capOutline } from "@/lib/journey/prompt";
+import { asGoalRelevance, canClarifyMore, type GoalRelevance } from "@/lib/spontaneous/relevance";
+import { runSpontaneousRelevance } from "@/lib/spontaneous/run";
+import { asSpontaneous } from "@/lib/spontaneous/schema";
 import { intervalToMinutes, msToMinutes } from "@/lib/rewards/breakdown";
 import { createActionClient } from "@/utils/supabase/actions";
 import { createClient, requireUser } from "@/utils/supabase/server";
@@ -55,7 +59,10 @@ export interface ReportTask {
 export interface ReportState {
     recordId: number;
     projectId: string;
-    nodeId: string;
+    /** null for a 単発タスク */
+    nodeId: string | null;
+    /** a 単発タスク: checked for goal relevance, no AI-less claim */
+    spontaneous: boolean;
     durationMs: number;
     endedAt: string | null;
     /** sessions / breaks / timers used (null for records before 4.5) */
@@ -71,7 +78,7 @@ export interface ReportState {
 
 export type ReportActionResult =
     | { ok: true; journal: JournalView }
-    | { ok: false; message: string; errors?: Partial<Record<ReflectionKey, string>>; journal?: JournalView };
+    | { ok: false; message: string; errors?: Partial<Record<ReflectionKey, string>>; journal?: JournalView; /** 単発タスク the AI found unrelated to the goal: the record is closed as abandoned */ rejected?: { reason: string } };
 
 export type EvidenceActionResult =
     | { ok: true; journal: JournalView; evidence: EvidenceView[] }
@@ -82,7 +89,8 @@ type NodeRow = { task_name: string; description: string | null; time_limit: stri
 type RecordRow = {
     id: number;
     status: string;
-    node_id: string;
+    node_id: string | null;
+    spontaneous: unknown;
     duration: number | string | null;
     ended_at: string | null;
     updated_at: string;
@@ -90,7 +98,7 @@ type RecordRow = {
     nodes: NodeRow | NodeRow[] | null;
 };
 
-const RECORD_SELECT = "id, status, node_id, duration, ended_at, updated_at, timer, nodes ( task_name, description, time_limit, isLoop, repetitions_completed, repetitions_required )";
+const RECORD_SELECT = "id, status, node_id, spontaneous, duration, ended_at, updated_at, timer, nodes ( task_name, description, time_limit, isLoop, repetitions_completed, repetitions_required )";
 
 const MESSAGES = {
     notReviewing: "このタスクはレポート待ちではありません。",
@@ -108,8 +116,12 @@ const MESSAGES = {
     evidenceClarifying: "AIの質問に答えてから証拠を追加してください。",
     evidenceUploadFailed: "ファイルのアップロードに失敗しました。もう一度お試しください。",
     evidenceNotAnalyzed: "分析のあとに追加した証拠があります。再分析するか、その証拠を削除してから確定してください。",
+    spontaneousNeedsAi: "単発タスクはAIによる目標との関連の確認が必要です。もう一度分析してください。",
     unknown: "エラーが発生しました。もう一度お試しください。",
 } as const;
+
+/** redirect() throws a special error that must reach Next.js. */
+const isNextRedirect = ( e: unknown ) => typeof e === "object" && e !== null && "digest" in e && String( ( e as { digest?: unknown } ).digest ).startsWith( "NEXT_REDIRECT" );
 
 const nodeOf = ( record: RecordRow ) => Array.isArray( record.nodes ) ? record.nodes[0] ?? null : record.nodes;
 
@@ -118,7 +130,7 @@ function toTask( record: RecordRow, journal: TaskJournalRow | null ): ReportTask
     const node = nodeOf( record );
 
     return {
-        name: journal?.task_name || node?.task_name || "",
+        name: journal?.task_name || node?.task_name || asSpontaneous( record.spontaneous )?.task_name || "",
         description: journal?.task_description ?? node?.description ?? null,
         // the snapshot taken at 完成 is what the reward uses
         estimatedMinutes: journal?.estimated_minutes != null ? Number( journal.estimated_minutes ) : intervalToMinutes( node?.time_limit ),
@@ -149,7 +161,8 @@ async function ensureJournal( supabase: SupabaseClient, record: RecordRow, proje
     const existing = await recoverStaleJournal( supabase, await loadJournal( supabase, record.id ) );
     if( existing ) return existing;
 
-    const node = nodeOf( record );
+    const sp = record.node_id ? null : asSpontaneous( record.spontaneous );
+    const node = sp ? { task_name: sp.task_name, description: sp.description, time_limit: sp.time_limit } : nodeOf( record );
     await createJournalSnapshot( supabase, { recordId: record.id, projectId, userId, nodeId: record.node_id, node } );
 
     const created = await loadJournal( supabase, record.id );
@@ -194,6 +207,7 @@ export const getReport = async ( recordId: number, projectId: string ): Promise<
         recordId,
         projectId,
         nodeId: record.node_id,
+        spontaneous: record.node_id === null,
         durationMs: Number( record.duration ) || 0,
         endedAt: record.ended_at,
         timer: summarizeStoredTimer( record.timer ),
@@ -224,7 +238,7 @@ export const saveReflectionDraft = async ( recordId: number, projectId: string, 
         if( journal.analysis_status !== "draft" && journal.analysis_status !== "failed" && journal.analysis_status !== "skipped" ) return { ok: true, journal: toJournalView( journal ) };
 
         // writing again after an empty submission whose award failed: back to a normal draft
-        const reopen = journal.analysis_status === "skipped" ? { analysis_status: "draft" as const, ai_score: null } : {};
+        const reopen = journal.analysis_status === "skipped" ? { analysis_status: "draft" as const, ai_score: null, goal_relevance: null } : {};
         const updated = await updateJournal( supabase, journal, { ...reflectionColumns( toReflectionDraft( draft ) ), ...reopen } );
         if( !updated ) return { ok: false, message: MESSAGES.conflict };
 
@@ -238,6 +252,132 @@ export const saveReflectionDraft = async ( recordId: number, projectId: string, 
     }
 
 };
+
+/** The goal-relevance verdict as stored on the journal. */
+const toGoalRelevance = ( v: { relevant: boolean; reason: string }, model: string ): GoalRelevance => ( { relevant: v.relevant, reason: v.reason, model, at: new Date().toISOString(), phase: "report" } );
+
+/**
+ * A 単発タスク the AI found unrelated to the project's goal: the record is closed as 'abandoned'
+ * (kept with `spontaneous.rejected`; no XP, no items, not shown in the journey, and it doesn't
+ * break today's task streak), and the uploaded evidence files are removed.
+ */
+async function rejectSpontaneous( supabase: SupabaseClient, record: RecordRow, journal: TaskJournalRow, args: { projectId: string; userId: string; reason: string; model: string } ): Promise<ReportActionResult> {
+
+    const { projectId, userId, reason, model } = args;
+    const at = new Date().toISOString();
+    const snapshot = asSpontaneous( record.spontaneous );
+
+    const { data, error } = await supabase
+        .from( "records" )
+        .update( { status: "abandoned", spontaneous: { ...( snapshot ?? {} ), rejected: { reason, model, at } } } )
+        .eq( "id", record.id ).eq( "project_id", projectId ).eq( "status", "reviewing" )
+        .select( "id" );
+
+    if( error ) throw new Error( error.message );
+    if( !data?.length ) return { ok: false, message: MESSAGES.notReviewing };
+
+    // best-effort cleanup: the record is already closed, so a failure here is only logged
+    try {
+
+        const paths = asEvidenceItems( journal.evidence ).filter( e => isEvidencePathFor( e.path, userId, projectId, record.id ) ).map( e => e.path );
+        if( paths.length > 0 ) await removeEvidenceFiles( supabase, paths );
+
+        await updateJournal( supabase, journal, { evidence: [], analysis_status: "draft", goal_relevance: { relevant: false, reason, model, at, phase: "report" } satisfies GoalRelevance } );
+
+    } catch( e ) {
+
+        console.error( "[spontaneous] reject cleanup", errorMessage( e ) );
+
+    }
+
+    return { ok: false, message: reason, rejected: { reason } };
+
+}
+
+/**
+ * An empty report of a 単発タスク still gets the goal-relevance check (no review, no score). The journal
+ * is already locked ('analyzing'). Relevant: the report is sent as an empty one (score 0) and confirmed;
+ * unrelated: the task is rejected; the AI may first ask questions (the journal's clarifications).
+ */
+async function checkEmptySpontaneous( supabase: SupabaseClient, record: RecordRow, journal: TaskJournalRow, args: { projectId: string; userId: string; clarifications: ReturnType<typeof asClarifications>; skip: boolean } ): Promise<ReportActionResult> {
+
+    const { projectId, userId, clarifications, skip } = args;
+
+    let run: Awaited<ReturnType<typeof runSpontaneousRelevance>>;
+
+    try {
+
+        const [ projectRes, nodesRes ] = await Promise.all( [
+            supabase.from( "projects" ).select( "name, final_goal, description" ).eq( "id", projectId ).single(),
+            supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ),
+        ] );
+
+        if( projectRes.error ) throw new Error( projectRes.error.message );
+
+        const snapshot = asSpontaneous( record.spontaneous );
+        const estimated = journal.estimated_minutes != null ? Number( journal.estimated_minutes ) : NaN;
+        const timer = asTimerState( record.timer );
+
+        run = await runSpontaneousRelevance( {
+            phase: "report",
+            project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description },
+            outline: capOutline( ( nodesRes.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ),
+            task: { name: journal.task_name || snapshot?.task_name || "", description: journal.task_description ?? snapshot?.description, timeLimitMinutes: Number.isFinite( estimated ) && estimated > 0 ? estimated : null },
+            clarifications: settledClarifications( clarifications ).map( c => ( { round: c.round, question: c.question, answer: c.skipped ? "" : c.answer } ) ),
+            canClarify: !skip && canClarifyMore( journal.clarification_rounds ),
+            session: { actualMinutes: msToMinutes( Number( record.duration ) || 0 ), work: timer ? toWorkPattern( summarizeTimer( timer ) ) : undefined },
+        } );
+
+    } catch( e ) {
+
+        // unlock before giving up (there is no earlier analysis to fall back to)
+        await updateJournal( supabase, journal, { analysis_status: "failed" } ).catch( () => null );
+        throw e;
+
+    }
+
+    if( !run.ok ) {
+
+        const updated = await updateJournal( supabase, journal, { analysis_status: "failed", model: run.model } );
+
+        return { ok: false, message: run.message, journal: toJournalView( updated ?? journal ) };
+
+    }
+
+    if( run.result.kind === "clarify" ) {
+
+        const round = journal.clarification_rounds + 1;
+
+        const updated = await updateJournal( supabase, journal, {
+            clarifications: [ ...clarifications, ...run.result.questions.map( question => ( { round, question, answer: "", skipped: false } ) ) ],
+            clarification_rounds: round,
+            analysis_status: "needs_clarification",
+            model: run.model,
+        } );
+
+        if( !updated ) return { ok: false, message: MESSAGES.conflict };
+
+        return { ok: true, journal: toJournalView( updated ) };
+
+    }
+
+    if( !run.result.relevant ) return rejectSpontaneous( supabase, record, journal, { projectId, userId, reason: run.result.reason, model: run.model } );
+
+    const sent = await updateJournal( supabase, journal, {
+        ...reflectionColumns( EMPTY_REFLECTION ),
+        analysis_status: "skipped",
+        ai_score: 0,
+        verification: "self_report",
+        model: run.model,
+        goal_relevance: toGoalRelevance( run.result, run.model ),
+    } );
+
+    if( !sent ) return { ok: false, message: MESSAGES.conflict };
+
+    // awards the XP and redirects to the reward page
+    return confirmReport( record.id, projectId );
+
+}
 
 /**
  * Runs the AI analysis of the report. `answers` fill the pending clarifying questions;
@@ -261,10 +401,15 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
         const evidenceItems = asEvidenceItems( journal.evidence );
         const reflection = validateReport( input.reflection, { hasEvidence: evidenceItems.length > 0 } );
         if( !reflection.ok ) return { ok: false, message: MESSAGES.invalidReflection, errors: reflection.errors, journal: toJournalView( journal ) };
-        if( isReportEmpty( reflection.value, evidenceItems.length ) ) return { ok: false, message: MESSAGES.emptyReport, journal: toJournalView( journal ) };
+        const spontaneous = record.node_id === null;
+
+        // an empty report has nothing to analyse; a 単発タスク still gets its goal-relevance check
+        // (an already analysed report can't become empty)
+        const emptySpontaneous = spontaneous && isReportEmpty( reflection.value, evidenceItems.length ) && !hasUsableAnalysis( journal );
+        if( isReportEmpty( reflection.value, evidenceItems.length ) && !emptySpontaneous ) return { ok: false, message: MESSAGES.emptyReport, journal: toJournalView( journal ) };
 
         // the cap holds across re-analysis, clarification rounds and 作業に戻る
-        if( journal.analysis_runs >= MAX_ANALYSIS_RUNS ) return { ok: false, message: MESSAGES.runLimit, journal: toJournalView( journal ) };
+        if( !emptySpontaneous && journal.analysis_runs >= MAX_ANALYSIS_RUNS ) return { ok: false, message: MESSAGES.runLimit, journal: toJournalView( journal ) };
 
         const hadAnalysis = hasUsableAnalysis( journal );
         const statusAfterFailure = hadAnalysis ? "analyzed" : "failed";
@@ -295,13 +440,17 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
         if( !saved ) return { ok: false, message: MESSAGES.conflict };
         journal = saved;
 
+        if( emptySpontaneous ) return await checkEmptySpontaneous( supabase, record, journal, { projectId, userId: user.id, clarifications, skip } );
+
         let run: Awaited<ReturnType<typeof runJourneyAnalysis>>;
 
         try {
 
-            const [ projectRes, entries ] = await Promise.all( [
+            const [ projectRes, entries, nodeNames ] = await Promise.all( [
                 supabase.from( "projects" ).select( "name, final_goal, description" ).eq( "id", projectId ).single(),
                 loadJourneyEntries( supabase, projectId, { limit: HISTORY_LIMIT } ),
+                // a 単発タスク is judged against the goal tree too
+                spontaneous ? supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ).then( r => ( r.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ) : Promise.resolve( [] as string[] ),
             ] );
 
             if( projectRes.error ) throw new Error( projectRes.error.message );
@@ -323,6 +472,7 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
                 history: entries.map( toHistorySummary ).filter( ( h ): h is NonNullable<typeof h> => !!h ),
                 canClarify: !skip && journal.clarification_rounds < MAX_CLARIFICATION_ROUNDS,
                 evidence: evidenceItems.map( e => ( { id: e.id, kind: e.kind, name: e.name, sent: false } ) ),
+                ...( spontaneous ? { spontaneous: { outline: capOutline( nodeNames ) } } : {} ),
             }, prepared && evidenceModelId ? { modelId: evidenceModelId, parts: prepared.map( p => p.part ) } : undefined, signal );
 
         } catch( e ) {
@@ -359,7 +509,26 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
 
             const analysis = { ...run.result.analysis, reflection: reflection.value };
 
+            let goalRelevance: GoalRelevance | undefined;
+
+            if( spontaneous ) {
+
+                const verdict = run.result.goalRelevance;
+
+                if( !verdict ) {
+                    // can't happen (a 単発 run always returns a verdict); never reward without one
+                    await updateJournal( supabase, journal, { analysis_status: statusAfterFailure } ).catch( () => null );
+                    return { ok: false, message: MESSAGES.unknown };
+                }
+
+                if( !verdict.relevant ) return await rejectSpontaneous( supabase, record, journal, { projectId, userId: user.id, reason: verdict.reason, model: run.model } );
+
+                goalRelevance = toGoalRelevance( verdict, run.model );
+
+            }
+
             updated = await updateJournal( supabase, journal, {
+                ...( goalRelevance ? { goal_relevance: goalRelevance } : {} ),
                 analysis,
                 ai_score: analysis.score,
                 verification: analysis.verification,
@@ -377,6 +546,9 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
 
     } catch( e ) {
 
+        // confirmReport (an empty 単発 report that was found relevant) ends in redirect(): let it through
+        if( isNextRedirect( e ) ) throw e;
+
         console.error( "[journey] analyzeReport", errorMessage( e ) );
         return { ok: false, message: MESSAGES.unknown };
 
@@ -391,6 +563,7 @@ function describeConfirmError( e: unknown ): string {
     if( text.includes( "journal_required" ) ) return MESSAGES.notReady;
     if( text.includes( "record_not_active" ) || text.includes( "レポート待ちではありません" ) ) return MESSAGES.notReviewing;
     if( text.includes( "node_already_completed" ) ) return "このタスクはすでに完了しています。";
+    if( text.includes( "spontaneous_not_relevant" ) ) return MESSAGES.spontaneousNeedsAi;
     if( text.includes( "xp_conflict" ) ) return "経験値が同時に更新されました。もう一度お試しください。";
 
     return MESSAGES.unknown;
@@ -425,6 +598,12 @@ export const confirmReport = async ( recordId: number, projectId: string ): Prom
             let journal = await recoverStaleJournal( supabase, await loadJournal( supabase, recordId ) );
             if( !journal ) return { ok: false, message: MESSAGES.notReady };
             if( journal.analysis_status === "analyzing" ) return { ok: false, message: MESSAGES.analyzing, journal: toJournalView( journal ) };
+
+            // a 単発タスク is confirmed only with the AI's "relevant to the goal" verdict (no claim without AI)
+            if( record.node_id === null ) {
+                const relevant = asGoalRelevance( journal.goal_relevance )?.relevant === true;
+                if( !relevant || ( journal.analysis_status !== "analyzed" && journal.analysis_status !== "skipped" ) ) return { ok: false, message: MESSAGES.spontaneousNeedsAi, journal: toJournalView( journal ) };
+            }
 
             const evidenceItems = asEvidenceItems( journal.evidence );
 
@@ -466,7 +645,7 @@ export const confirmReport = async ( recordId: number, projectId: string ): Prom
             recordIdOut = award.recordId;
 
             // tick the saved next action (best-effort, never blocks the reward)
-            if( !award.alreadyCompleted ) await markNextActionProgress( supabase, projectId, record.node_id );
+            if( !award.alreadyCompleted && record.node_id ) await markNextActionProgress( supabase, projectId, record.node_id );
 
         }
 
@@ -504,6 +683,13 @@ export const submitEmptyReport = async ( recordId: number, projectId: string, in
             const journal = await ensureJournal( supabase, record, projectId, user.id );
             if( journal.confirmed_at ) return { ok: false, message: MESSAGES.confirmed };
             if( journal.analysis_status === "analyzing" ) return { ok: false, message: MESSAGES.analyzing, journal: toJournalView( journal ) };
+
+            // 単発タスク: the empty report still goes through the goal-relevance check (analyzeReport),
+            // which sends it with score 0 when the task is relevant
+            if( record.node_id === null && journal.analysis_status !== "skipped" ) {
+                if( journal.analysis_status !== "draft" && journal.analysis_status !== "failed" ) return { ok: false, message: MESSAGES.notReady, journal: toJournalView( journal ) };
+                return analyzeReport( recordId, projectId, { reflection: input.reflection } );
+            }
 
             if( journal.analysis_status !== "skipped" ) {
 

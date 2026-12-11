@@ -7,6 +7,7 @@ import { loadNextActionSummary } from "@/lib/next-action/data";
 import { planHighlights } from "@/lib/next-action/resolve";
 import { loadTodayScheduleHighlights } from "@/lib/schedule/data";
 import { createClient } from "@/utils/supabase/server";
+import { loadSpontaneousGate } from "@/lib/spontaneous/data";
 
 type Props = {
 
@@ -26,15 +27,20 @@ const ProjectPageTree = async ( { searchParams, params }: Props ) => {
     const supabase = await createClient();
 
     // the node of a finished task must stay as it is until its report is confirmed
-    const [ activeTask, pendingReport, { nodes, edges }, nextAction, scheduleHighlights ] = await Promise.all( [
+    const [ activeTask, pendingReport, { nodes, edges }, nextAction, scheduleHighlights, spontaneousGate ] = await Promise.all( [
         getActiveTask( projectId ) as Promise<OnAirRecord | null>,
         getPendingReport( projectId ),
         fetchGraph( projectId ),
         loadNextActionSummary( supabase, projectId ),
         loadTodayScheduleHighlights( supabase, projectId ),
+        loadSpontaneousGate( supabase, projectId ),
     ] );
 
-    if( activeTask || pendingReport ) {
+    // a 単発タスク has no node: it doesn't lock the tree
+    const nodeTaskOpen = !!activeTask?.node_id || !!pendingReport?.node_id;
+    const spontaneousOpen: "running" | "report" | null = !nodeTaskOpen && activeTask ? "running" : !nodeTaskOpen && pendingReport ? "report" : null;
+
+    if( nodeTaskOpen ) {
 
         isInitialEditMode = false;
 
@@ -43,7 +49,7 @@ const ProjectPageTree = async ( { searchParams, params }: Props ) => {
 
     return (
         <ReactFlowProvider>
-            <FlowClient hasActiveTask={!!activeTask || !!pendingReport} activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null} saveGraphToNodes={saveGraphToNodes} isInitialEditMode={isInitialEditMode} initialNodes={nodes} initialEdges={edges} project_id={projectId} nextActionHighlights={planHighlights( nextAction.saved )} scheduleHighlights={scheduleHighlights}/>
+            <FlowClient hasActiveTask={nodeTaskOpen} spontaneousOpen={spontaneousOpen} canStartSpontaneous={spontaneousGate.canStart} activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null} saveGraphToNodes={saveGraphToNodes} isInitialEditMode={isInitialEditMode} initialNodes={nodes} initialEdges={edges} project_id={projectId} nextActionHighlights={planHighlights( nextAction.saved )} scheduleHighlights={scheduleHighlights}/>
         </ReactFlowProvider>
     )
 }

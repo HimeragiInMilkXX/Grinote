@@ -10,7 +10,7 @@ import { formatDateTime, formatMinutes } from "./format";
 import JourneyAnalysisView, { scoreTone } from "./journey-analysis-view";
 import TimerSummaryView from "@/components/project/timer/timer-summary";
 import { TaskLootCard } from "@/components/inventory/task-loot-card";
-import { Gift } from "lucide-react";
+import { Gift, Zap } from "lucide-react";
 
 function ScoreBadge( { entry }: { entry: JourneyEntryView } ) {
 
@@ -65,7 +65,10 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                         </div>
                     </div>
 
-                    <p className="font-medium">{ entry.taskName }</p>
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                        { entry.taskName }
+                        { entry.spontaneous && <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-px text-[0.65rem] font-bold text-amber-950"><Zap className="size-3"/>単発</span> }
+                    </p>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span> 予定 { formatMinutes( entry.estimatedMinutes ) } </span>

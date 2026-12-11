@@ -22,6 +22,7 @@ import RemainingSchedule from "@/components/project/task-complete/remaining-sche
 import { loadScheduleView, type ScheduleView } from "@/lib/schedule/data";
 import { entriesForDay, overdueEntries } from "@/lib/schedule/days";
 import { isPending } from "@/lib/schedule/rules";
+import { asSpontaneous } from "@/lib/spontaneous/schema";
 
 const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/project/[projectId]/task_complete"> ) => {
 
@@ -45,6 +46,9 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
 
     const todayRemaining = schedule ? entriesForDay( schedule.entries, schedule.todayKey ).filter( isPending ) : [];
     const busyReason = openRecord?.status === "reviewing" ? "未提出のレポートを先に書いてください。" : openRecord ? "作業中のタスクがあります。" : null;
+
+    // a 単発タスク has no node: its snapshot holds the name
+    const spontaneousName = record.node_id ? null : asSpontaneous( record.spontaneous )?.task_name ?? null;
 
     const breakdown = asRewardBreakdown( record.reward_breakdown );
 
@@ -70,7 +74,7 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                         project={project}
                         initTotalXp={initTotalXp}
                         xpGained={xpGained}/>
-                    <p className="text-center">お疲れさん! <b>{record.nodes?.task_name}</b>を{ timer ? "集中" : "" }{time.hours}:{time.minutes}:{time.seconds}で終わらせました！ </p>
+                    <p className="text-center">お疲れさん! <b>{record.nodes?.task_name ?? spontaneousName}</b>を{ timer ? "集中" : "" }{time.hours}:{time.minutes}:{time.seconds}で終わらせました！ </p>
                     <div className="grid w-full grid-cols-3 gap-2">
 
                         <Link href={`/project/${projectId}/dashboard`}>

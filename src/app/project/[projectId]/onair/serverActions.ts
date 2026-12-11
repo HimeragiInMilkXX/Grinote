@@ -9,11 +9,13 @@ import { errorMessage, intervalToDurationObject } from "@/utils/utils";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { applyTimerEvent, asTimerState, createTimer, legacyTimer, recordStatusFor, TimerRuleError } from "@/lib/timer/machine";
-import { TIMER_MODES, type TimerChoice, type TimerEvent, type TimerState } from "@/lib/timer/types";
+import type { TimerChoice, TimerEvent, TimerState } from "@/lib/timer/types";
+import { configSchema, modeSchema, timerChoiceSchema } from "@/lib/timer/choice-schema";
 import { TIMER_BREAK_OVERRUN_GRACE_MS } from "@/lib/timer/server-config";
 import { ruleTimerSuggestion, storedTimerSuggestion, timerSuggestionBasis, type TimerSuggestion } from "@/lib/timer/suggest";
 import { runTimerSuggestion } from "@/lib/timer/suggest-ai";
 import { intervalToMinutes } from "@/lib/rewards/breakdown";
+import { asSpontaneous } from "@/lib/spontaneous/schema";
 
 type RecordRow = Omit<OnAirRecord, "nodes" | "timer"> & { nodes: ( Omit<Task, "time_limit"> & { time_limit: string | null } ) | null; timer: unknown };
 
@@ -49,8 +51,8 @@ export const getActiveTask = async ( project_id: string ): Promise<OnAirRecord |
 
 }
 
-/** The record whose report is still pending (timer stopped with 完成, no XP yet), if any. */
-export const getPendingReport = async ( project_id: string ): Promise<{ id: number; node_id: string } | null> => {
+/** The record whose report is still pending (timer stopped with 完成, no XP yet), if any (`node_id` null = a 単発タスク). */
+export const getPendingReport = async ( project_id: string ): Promise<{ id: number; node_id: string | null } | null> => {
 
     const supabase = await createClient();
 
@@ -79,11 +81,6 @@ export const getTaskFromNode = async ( node_id: string, project_id: string ): Pr
     return task;
 
 }
-
-const modeSchema = z.enum( TIMER_MODES );
-const configSchema = z.object( { flowSuggestMin: z.number().int().min( 5 ).max( 240 ).optional() } ).strict().optional();
-
-const timerChoiceSchema = z.object( { mode: modeSchema, config: configSchema } );
 
 const timerEventSchema: z.ZodType<TimerEvent> = z.discriminatedUnion( "type", [
     z.object( { type: z.literal( "pause" ), reason: z.string().max( 1000 ).nullish() } ),
@@ -284,7 +281,7 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
         .update( { status: "reviewing", timer: closed, duration: Math.max( 0, Math.round( closed.totals.workMs ) ), ended_at: new Date().toISOString() } )
         .eq( "id", record_id ).eq( "project_id", project_id ).eq( "updated_at", loaded.row.updated_at )
         .in( "status", [ "active", "paused" ] )
-        .select( "id, node_id, nodes ( task_name, description, time_limit )" );
+        .select( "id, node_id, spontaneous, nodes ( task_name, description, time_limit )" );
 
     if( error ) throw error.message;
 
@@ -294,8 +291,12 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
     }
     else {
         // the report's task snapshot (its estimate is what the reward uses); kept after 作業に戻る
-        const row = data[0] as unknown as { node_id: string; nodes: JournalNodeSnapshot | JournalNodeSnapshot[] | null };
-        const node = Array.isArray( row.nodes ) ? row.nodes[0] ?? null : row.nodes;
+        const row = data[0] as unknown as { node_id: string | null; spontaneous: unknown; nodes: JournalNodeSnapshot | JournalNodeSnapshot[] | null };
+        // a 単発タスク has no node: its own snapshot is the task
+        const spontaneous = row.node_id ? null : asSpontaneous( row.spontaneous );
+        const node: JournalNodeSnapshot | null = spontaneous
+            ? { task_name: spontaneous.task_name, description: spontaneous.description, time_limit: spontaneous.time_limit }
+            : Array.isArray( row.nodes ) ? row.nodes[0] ?? null : row.nodes;
         await createJournalSnapshot( supabase, { recordId: record_id, projectId: project_id, userId: user.id, nodeId: row.node_id, node } );
     }
 

@@ -5,6 +5,7 @@
  * 'analyzing' is set while the model runs, so the report can't be confirmed with a stale result meanwhile.
  */
 
+import { asGoalRelevance, type GoalRelevance } from "@/lib/spontaneous/relevance";
 import { asJourneyAnalysis, type JourneyAnalysis, type Verification } from "./analysis";
 import { asEvidenceItems, type EvidenceItem } from "./evidence";
 import type { ClarificationEntry } from "./prompt";
@@ -25,7 +26,8 @@ export interface TaskJournalRow {
     record_id: number;
     project_id: string;
     user_id: string;
-    node_id: string;
+    /** null for a 単発タスク (MVP 8.8) */
+    node_id: string | null;
     task_name: string;
     task_description: string | null;
     estimated_minutes: number | string | null;
@@ -43,6 +45,8 @@ export interface TaskJournalRow {
     clarification_rounds: number;
     analyzed_at: string | null;
     confirmed_at: string | null;
+    /** 単発タスク only: the AI's goal-relevance verdict (`GoalRelevance`, read with `asGoalRelevance`) */
+    goal_relevance?: unknown;
     created_at: string;
     updated_at: string;
 }
@@ -64,6 +68,8 @@ export interface JournalView {
     clarificationRounds: number;
     analyzedAt: string | null;
     confirmedAt: string | null;
+    /** 単発タスク only (null for tree tasks) */
+    goalRelevance: GoalRelevance | null;
 }
 
 export function asClarifications( value: unknown ): ClarificationEntry[] {
@@ -144,6 +150,7 @@ export function toJournalView( row: TaskJournalRow ): JournalView {
         clarificationRounds: row.clarification_rounds,
         analyzedAt: row.analyzed_at,
         confirmedAt: row.confirmed_at,
+        goalRelevance: asGoalRelevance( row.goal_relevance ),
     };
 
 }

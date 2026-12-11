@@ -7,6 +7,7 @@ import { formatMinutes } from "@/components/project/journey/format";
 import EvidenceUpload from "@/components/project/task-report/evidence-upload";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_EVIDENCE, validateEvidenceFile, type EvidenceView } from "@/lib/journey/evidence";
@@ -14,7 +15,8 @@ import { evidenceAddedAfterAnalysis, type JournalView } from "@/lib/journey/jour
 import { CLARIFICATION_ANSWER_MAX_LENGTH, EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, REFLECTION_MAX_LENGTH, REFLECTION_QUESTIONS, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, CircleCheck, Circle, FileUp, Loader2, NotebookPen, RotateCcw, Sparkles, Timer } from "lucide-react";
+import { CircleAlert, CircleCheck, Circle, FileUp, Loader2, NotebookPen, RotateCcw, ShieldAlert, Sparkles, Target, Timer, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 
@@ -99,7 +101,10 @@ function ReportCompleteness( { hasEvidence, reflectionDone }: { hasEvidence: boo
 
 const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
-    const { recordId, projectId, task, limits, evidenceEnabled } = report;
+    const { recordId, projectId, task, limits, evidenceEnabled, spontaneous } = report;
+    const router = useRouter();
+    // 単発タスク the AI found unrelated to the goal (the record is already closed)
+    const [ rejectedReason, setRejectedReason ] = useState<string | null>( null );
 
     const [ journal, setJournal ] = useState<JournalView | null>( report.journal );
     const [ evidence, setEvidence ] = useState<EvidenceView[]>( report.evidence );
@@ -180,6 +185,12 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
         if( res.ok ) {
             setError( null );
             onOk?.();
+            return;
+        }
+
+        if( res.rejected ) {
+            setError( null );
+            setRejectedReason( res.rejected.reason );
             return;
         }
 
@@ -280,7 +291,9 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     const submitEmpty = () => {
 
-        if( !window.confirm( "何も書かずに提出しますか？\nAIの分析は行わず、AIスコアは0になります（AI評価ボーナスなし・×1.00）。" ) ) return;
+        if( !window.confirm( spontaneous
+            ? "何も書かずに提出しますか？\nAIは目標との関連だけを確認し、AIスコアは0になります（AI評価ボーナスなし・×1.00）。目標と関係ないと判断されると、経験値は受け取れません。"
+            : "何も書かずに提出しますか？\nAIの分析は行わず、AIスコアは0になります（AI評価ボーナスなし・×1.00）。" ) ) return;
 
         startTransition( async () => {
             try {
@@ -346,8 +359,9 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-lg"><NotebookPen className="size-5"/> タスク完了レポート </CardTitle>
-                    <CardDescription>
-                        「{ task.name }」お疲れさまでした！ 経験値を受け取る前に、今回の作業を振り返りましょう。
+                    <CardDescription className="flex flex-wrap items-center gap-2">
+                        { spontaneous && <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-px text-[0.65rem] font-bold text-amber-950"><Zap className="size-3"/>単発</span> }
+                        <span>「{ task.name }」お疲れさまでした！ 経験値を受け取る前に、今回の作業を振り返りましょう。</span>
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -476,7 +490,9 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                                     <CircleAlert/>
                                     <AlertTitle> AIの分析ができませんでした </AlertTitle>
                                     <AlertDescription>
-                                        もう一度分析するか、AIなしで経験値を受け取れます（AI評価ボーナスなし・×1.00）。
+                                        { spontaneous
+                                            ? "もう一度試してください。単発タスクは、AIが目標との関連を確認できないと経験値を受け取れません。"
+                                            : "もう一度分析するか、AIなしで経験値を受け取れます（AI評価ボーナスなし・×1.00）。" }
                                     </AlertDescription>
                                 </Alert>
                             ) }
@@ -487,7 +503,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                                         キャンセル
                                     </Button>
                                 ) }
-                                { status === "failed" && (
+                                { status === "failed" && !spontaneous && (
                                     <Button type="button" variant="secondary" disabled={busy} onClick={confirm}>
                                         AIなしで受け取る
                                     </Button>
@@ -593,6 +609,13 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                             </section>
                         ) }
 
+                        { spontaneous && journal.goalRelevance?.relevant && (
+                            <p className="flex items-start gap-2 rounded-lg border border-emerald-600/40 bg-emerald-600/5 p-3 text-sm">
+                                <Target className="mt-0.5 size-4 shrink-0 text-emerald-600"/>
+                                <span><b>目標との関連：OK</b>　{ journal.goalRelevance.reason }</span>
+                            </p>
+                        ) }
+
                         <JourneyAnalysisView analysis={journal.analysis}/>
 
                         { unanalysed.length > 0 && (
@@ -616,6 +639,23 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                     </CardContent>
                 </Card>
             ) }
+
+
+            {/* a 単発タスク the AI found unrelated to the goal: closed without a reward */}
+            <Dialog open={rejectedReason !== null} onOpenChange={ open => { if( !open ) router.push( `/project/${projectId}/dashboard` ); } }>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2"><ShieldAlert className="size-5 text-amber-600"/> この単発タスクは記録されませんでした</DialogTitle>
+                        <DialogDescription>
+                            AIが、このタスクはプロジェクトの目標につながらないと判断しました。経験値とアイテムはなく、今日のタスク連続記録にも影響しません。
+                        </DialogDescription>
+                    </DialogHeader>
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">{ rejectedReason }</p>
+                    <DialogFooter>
+                        <Button onClick={() => router.push( `/project/${projectId}/dashboard` )}>ダッシュボードへ</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
         </div>
     );

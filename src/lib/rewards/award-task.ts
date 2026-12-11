@@ -10,6 +10,7 @@ import { journalToAiReview } from "./ai-review";
 import { buildRewardBreakdown, intervalToMinutes, msToMinutes } from "./breakdown";
 import { REWARD_DAY_TIMEZONE } from "./config";
 import { calculateTaskReward } from "./engine";
+import { withoutRejectedSpontaneous } from "@/lib/spontaneous/rules";
 import { computeTaskStreak, dateKeyInZone, startOfDayKey } from "./streaks";
 
 const MAX_ATTEMPTS = 3;
@@ -72,15 +73,16 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
 
     const { data: todayRows, error: todayError } = await supabase
         .from( "records" )
-        .select( "status, completed_at, updated_at" )
+        .select( "status, completed_at, updated_at, spontaneous" )
         .eq( "project_id", projectId )
         .neq( "id", recordId )
         .or( `completed_at.gte.${todayStart},and(status.eq.abandoned,updated_at.gte.${todayStart})` );
 
     if( todayError ) throw new Error( todayError.message );
 
+    // a 単発タスク the AI rejected at its report isn't the user's fault: it doesn't break the streak
     const taskStreak = computeTaskStreak(
-        ( todayRows ?? [] )
+        withoutRejectedSpontaneous( todayRows ?? [] )
             .filter( r => r.status === "completed" || r.status === "abandoned" )
             .map( r => ( { status: r.status as "completed" | "abandoned", at: r.completed_at ?? r.updated_at } ) )
     );

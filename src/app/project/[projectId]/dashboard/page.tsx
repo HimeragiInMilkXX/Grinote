@@ -16,6 +16,7 @@ import { createClient, requireUser } from '@/utils/supabase/server';
 import ProjectDashboardStreaks from '@/components/project/dashboard/project-dashboard-streaks';
 import { loadInventorySummary } from '@/lib/inventory/data';
 import { getActiveTask, getPendingReport } from '../onair/serverActions';
+import { canStartSpontaneous } from '@/lib/spontaneous/gate';
 
 /** How many later days with unfinished entries the dashboard card lists. */
 const UPCOMING_DAYS = 2;
@@ -47,6 +48,10 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
         loadInventorySummary( supabase, projectId, user.id ),
     ] );
 
+    // 単発タスク: only when today's plan is done and no task or report is open
+    const todayPending = schedule ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( isPending ).length : null;
+    const spontaneousOk = todayPending !== null && canStartSpontaneous( { todayPending, hasOpenRecord: !!activeTask || !!pendingReport } );
+
     return (
         <PageShell size="xl">
             {/* xl: character | next action + schedule | streaks + week + journey. lg: the third column goes under the character */}
@@ -72,7 +77,8 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                         today={ entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( isPending ) }
                         upcoming={ upcomingDays( schedule ) }
                         hasActiveTask={!!activeTask}
-                        hasPendingReport={!!pendingReport}/>
+                        hasPendingReport={!!pendingReport}
+                        canStartSpontaneous={spontaneousOk}/>
                 ) }
             </div>
             <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 xl:col-start-auto">

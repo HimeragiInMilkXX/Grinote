@@ -71,7 +71,16 @@ export const modelEvidenceAnalysisSchema = modelAnalysisSchema.extend( {
     evidence_summary: z.string().describe( "Japanese. 1-2 sentences: what the evidence shows overall and whether it supports the report." ),
 } );
 
-export type ModelAnalysis = z.infer<typeof modelEvidenceAnalysisSchema>;
+/** A 単発タスク report also gets the goal-relevance verdict (MVP 8.8); normal tasks keep the schemas above. */
+const goalRelevanceFields = {
+    goal_relevant: z.boolean().describe( "true when the work plausibly serves the project's final goal (an indirect link is enough); false only when it clearly does not." ),
+    goal_relevance_reason: z.string().describe( "Japanese. One or two sentences explaining goal_relevant." ),
+};
+
+export const modelSpontaneousAnalysisSchema = modelAnalysisSchema.extend( goalRelevanceFields );
+export const modelSpontaneousEvidenceAnalysisSchema = modelEvidenceAnalysisSchema.extend( goalRelevanceFields );
+
+export type ModelAnalysis = z.infer<typeof modelEvidenceAnalysisSchema> & { goal_relevant?: boolean; goal_relevance_reason?: string };
 
 /** One uploaded file as given to the analysis; `sent` = the model really received it. */
 export interface EvidenceInput { id: string; kind: EvidenceKind; name: string; sent: boolean }
@@ -118,9 +127,12 @@ export interface JourneyAnalysis {
     evidenceSummary?: string;
 }
 
+/** The goal-relevance verdict of a 単発タスク report analysis. */
+export interface GoalRelevanceVerdict { relevant: boolean; reason: string }
+
 export type NormalizedAnalysis =
     | { kind: "clarify"; questions: string[] }
-    | { kind: "analysis"; analysis: JourneyAnalysis }
+    | { kind: "analysis"; analysis: JourneyAnalysis; goalRelevance?: GoalRelevanceVerdict }
     | { kind: "invalid"; reason: string };
 
 const clean = ( v: unknown, limit = TEXT_LIMIT ) => typeof v === "string" ? v.trim().slice( 0, limit ) : "";
@@ -145,7 +157,17 @@ function toKind( value: unknown ): NextActionKind {
  * Turn raw model output into either clarifying questions or a stored analysis.
  * `canClarify` is false when no clarification rounds are left or the user skipped.
  */
-export function normalizeAnalysis( raw: unknown, opts: { canClarify: boolean; evidence?: readonly EvidenceInput[]; model: string; now?: Date } ): NormalizedAnalysis {
+export function normalizeAnalysis( raw: unknown, opts: {
+    canClarify: boolean;
+    evidence?: readonly EvidenceInput[];
+    model: string;
+    now?: Date;
+    /**
+     * A 単発タスク: goal_relevant is required. `askFirst`: an "irrelevant" verdict while the model
+     * could still have asked is sent back once (the caller's retry) before it is accepted.
+     */
+    goalRelevance?: { askFirst: boolean };
+} ): NormalizedAnalysis {
 
     if( !raw || typeof raw !== "object" ) return { kind: "invalid", reason: "not an object" };
 
@@ -169,6 +191,18 @@ export function normalizeAnalysis( raw: unknown, opts: { canClarify: boolean; ev
             .filter( ( a ): a is { kind: NextActionKind; detail: string } => !!a && !!a.detail )
             .slice( 0, MAX_NEXT_ACTIONS )
         : [];
+
+    let goalRelevance: GoalRelevanceVerdict | undefined;
+
+    if( opts.goalRelevance ) {
+
+        if( typeof r.goal_relevant !== "boolean" ) return { kind: "invalid", reason: "missing goal_relevant (true or false)" };
+
+        goalRelevance = { relevant: r.goal_relevant, reason: clean( r.goal_relevance_reason, 400 ) || ( r.goal_relevant ? "プロジェクトの目標につながる作業です。" : "プロジェクトの目標との関連が見つかりませんでした。" ) };
+
+        if( !goalRelevance.relevant && opts.goalRelevance.askFirst && opts.canClarify ) return { kind: "invalid", reason: "if you cannot tell whether the work serves the goal, set decision to \"clarify\" and ask a short question; set goal_relevant false only when it clearly does not" };
+
+    }
 
     const rubric = {
         relevance: { score: clampRubric( r.relevance, RUBRIC.relevance.max ), max: RUBRIC.relevance.max, reason: clean( r.relevance_reason, 400 ) },
@@ -199,6 +233,7 @@ export function normalizeAnalysis( raw: unknown, opts: { canClarify: boolean; ev
             analyzedAt: ( opts.now ?? new Date() ).toISOString(),
             ...( evidence.length > 0 ? { evidence, evidenceSummary: anyAnalyzed ? clean( r.evidence_summary, 600 ) : "" } : {} ),
         },
+        ...( goalRelevance ? { goalRelevance } : {} ),
     };
 
 }
