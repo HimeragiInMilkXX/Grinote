@@ -1,61 +1,63 @@
--- Checks the projects_guard_settings trigger and reset_project_progress.
--- Always ends with an exception, so every change is rolled back. The error text holds the results.
--- Set pid to any project id (it must have a root node).
+-- Project settings checks for the roster-backed app. Fixture data is rolled back.
+begin;
 do $$
 declare
-  pid uuid := '8fd37102-0bbc-4aaf-bbd7-27f26ecf300a';
-  uid uuid; root uuid; out text := '';
-  n_before int; n_after int; r record;
+  owner_id uuid;
+  catalog_id bigint;
+  fixture_id uuid;
+  task_id uuid := gen_random_uuid();
 begin
-  select user_id into uid from public.projects where id = pid;
-  select id into root from public.nodes where project_id = pid and "isRoot";
+  select id into strict owner_id from auth.users order by id limit 1;
+  select id into strict catalog_id from public.characters order by id limit 1;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  fixture_id := public.create_phase_project(jsonb_build_object(
+    'name', 'Settings SQL fixture', 'final_goal', 'Fixture goal',
+    'achieve_date_goal', current_date + 31, 'work_days', '[1,2,3,4,5]'::jsonb,
+    'daily_time_goal', '00:30:00', 'color', 'teal',
+    'character_id', catalog_id, 'character_given_name', 'Fixture'
+  ), gen_random_uuid());
 
-  -- 1 final_goal locked
-  begin update public.projects set final_goal = 'x' where id = pid; out := out || '1:ALLOWED(bad) ';
-  exception when others then out := out || '1:' || sqlerrm || ' '; end;
+  begin
+    update public.projects set final_goal = 'Changed' where id = fixture_id;
+    raise exception 'locked project goal unexpectedly changed';
+  exception when raise_exception then
+    if sqlerrm <> 'project_locked_field' then raise; end if;
+  end;
+  begin
+    perform public.update_phase_project_settings(fixture_id, '{"work_days":[0,8]}');
+    raise exception 'invalid work days unexpectedly saved';
+  exception when check_violation then null;
+  end;
 
-  -- 2 character_id locked
-  begin update public.projects set character_id = character_id + 1 where id = pid; out := out || '2:ALLOWED(bad) ';
-  exception when others then out := out || '2:' || sqlerrm || ' '; end;
+  perform public.update_phase_project_settings(fixture_id, '{"description":"Edited","character_given_name":"Renamed"}');
+  if not exists (select 1 from public.projects p where p.id = fixture_id and p.description = 'Edited')
+     or not exists (
+       select 1 from public.project_characters c
+       where c.project_id = fixture_id and c.is_active and c.given_name = 'Renamed' and c.name_changed_at is not null
+     ) then
+    raise exception 'project settings and roster rename did not persist';
+  end if;
+  begin
+    perform public.update_phase_project_settings(fixture_id, '{"character_given_name":"Again"}');
+    raise exception 'the one-time rename was available twice';
+  exception when raise_exception then
+    if sqlerrm <> 'project_character_name_locked' then raise; end if;
+  end;
 
-  -- 3 first rename allowed and stamped
-  update public.projects set character_given_name = 'TestRename' where id = pid;
-  out := out || '3:stamped=' || ((select character_name_changed_at from public.projects where id = pid) is not null) || ' ';
-
-  -- 4 second rename blocked
-  begin update public.projects set character_given_name = 'Again' where id = pid; out := out || '4:ALLOWED(bad) ';
-  exception when others then out := out || '4:' || sqlerrm || ' '; end;
-
-  -- 5 the stamp can't be cleared directly
-  update public.projects set character_name_changed_at = null where id = pid;
-  out := out || '5:still_stamped=' || ((select character_name_changed_at from public.projects where id = pid) is not null) || ' ';
-
-  -- 6 xp updates pass
-  update public.projects set character_xp = character_xp + 1 where id = pid; out := out || '6:xp_ok ';
-
-  -- 7 invalid work_days rejected by the CHECK constraint
-  begin update public.projects set work_days = '{0,8}' where id = pid; out := out || '7:ALLOWED(bad) ';
-  exception when others then out := out || '7:' || sqlerrm || ' '; end;
-
-  -- 8 an active task blocks settings and reset, not xp
-  insert into public.records (node_id, project_id, user_id, status) values (root, pid, uid, 'active');
-  begin update public.projects set name = name || '!' where id = pid; out := out || '8:ALLOWED(bad) ';
-  exception when others then out := out || '8:' || sqlerrm || ' '; end;
-  update public.projects set character_xp = character_xp + 1 where id = pid; out := out || '8b:xp_ok ';
-  begin perform public.reset_project_progress(pid); out := out || '9:ALLOWED(bad) ';
-  exception when others then out := out || '9:' || sqlerrm || ' '; end;
-  delete from public.records where project_id = pid and status = 'active';
-
-  -- 10 reset leaves only the root
-  select count(*) into n_before from public.nodes where project_id = pid;
-  perform public.reset_project_progress(pid);
-  select count(*) into n_after from public.nodes where project_id = pid;
-  select character_xp, character_level, streak into r from public.projects where id = pid;
-  out := out || '10:nodes ' || n_before || '->' || n_after
-     || ' root_kept=' || exists(select 1 from public.nodes where id = root)
-     || ' records=' || (select count(*) from public.records where project_id = pid)
-     || ' resources=' || (select count(*) from public.project_resources where project_id = pid)
-     || ' xp/lv/streak=' || r.character_xp || '/' || r.character_level || '/' || r.streak;
-
-  raise exception 'RESULTS(rolled back): %', out;
-end $$;
+  insert into public.nodes(id, project_id, task_name, "isAction")
+    values (task_id, fixture_id, 'Settings fixture task', true);
+  insert into public.records(node_id, project_id, user_id) values(task_id, fixture_id, owner_id);
+  begin
+    perform public.update_phase_project_settings(fixture_id, '{"description":"While working"}');
+    raise exception 'settings unexpectedly changed during an open task';
+  exception when raise_exception then
+    if sqlerrm <> 'project_active_task' then raise; end if;
+  end;
+  if to_regprocedure('public.reset_project_progress(uuid)') is not null then
+    raise exception 'the legacy reset is still exposed';
+  end if;
+end;
+$$;
+select 'project settings checks passed' as verification;
+rollback;

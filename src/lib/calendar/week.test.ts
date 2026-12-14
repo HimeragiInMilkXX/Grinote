@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dateKeyInZone } from "@/lib/rewards/streaks";
-import { buildCalendarWeeks, calendarRange, weekStartKey, workedDaysByProject, type CalendarProject } from "./week";
+import { buildCalendarWeeks, calendarRange, scheduledDaysByProject, weekStartKey, workedDaysByProject, type CalendarProject } from "./week";
+import { resolveCalendarScope } from "./scope";
 
 const project = ( over: Partial<CalendarProject> = {} ): CalendarProject => ( {
     id: "p1",
@@ -101,6 +102,35 @@ describe( "buildCalendarWeeks", () => {
         expect( day( weeks, "2026-12-25" ).entries ).toHaveLength( 1 );
     });
 
+});
+
+describe("calendar phase filters", () => {
+    it("marks only recorded work and explicit schedules in a phase view", () => {
+        const weeks = buildCalendarWeeks({
+            projects: [project({ achieve_date_goal: "2026-11-29" })],
+            workedDays: new Map([["p1", new Set(["2026-11-24"])]]),
+            scheduledDays: scheduledDaysByProject([
+                { projectId: "p1", dayKey: "2026-11-26", state: "done" },
+                { projectId: "p1", dayKey: "2026-11-28", state: "open" },
+                { projectId: "p1", dayKey: "2026-11-29", state: "stale" },
+                { projectId: "p2", dayKey: "2026-11-25", state: "done" },
+            ]),
+            phaseId: "past-phase", todayKey: TODAY, weeksAround: 0,
+        });
+        expect(current(weeks).days.filter(d => d.entries.length).map(d => d.key))
+            .toEqual(["2026-11-24", "2026-11-26", "2026-11-28"]);
+        expect(day(weeks, "2026-11-24").entries[0]).toMatchObject({ phaseId: "past-phase", kind: "extra", worked: true });
+        expect(day(weeks, "2026-11-26").entries[0]).toMatchObject({ phaseId: "past-phase", kind: "scheduled", worked: false });
+    });
+
+    it("accepts historical phases and falls back for invalid or ambiguous filters", () => {
+        const projects = [{ id: "p1" }, { id: "p2" }];
+        const phases = [{ id: "phase-1", title: "First", position: 1, status: "skipped" as const, review_ready_at: null }];
+        expect(resolveCalendarScope(projects, phases, "p1", "phase-1")).toEqual({ projectId: "p1", phase: phases[0] });
+        expect(resolveCalendarScope(projects, phases, "p1", "other-project-phase")).toEqual({ projectId: "p1", phase: null });
+        expect(resolveCalendarScope(projects, phases, "p1", ["phase-1", "phase-1"])).toEqual({ projectId: "p1", phase: null });
+        expect(resolveCalendarScope(projects, phases, "foreign", "phase-1")).toEqual({ projectId: null, phase: null });
+    });
 });
 
 describe( "workedDaysByProject", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { House, Network, RadioTower, Cat, FolderBookmark, Settings, BookOpenText, CalendarDays } from "lucide-react";
+import { House, Network, RadioTower, Cat, FolderBookmark, Settings, BookOpenText, CalendarDays, Route } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,10 +13,11 @@ import { confirmLeave, useHasUnsavedChanges } from "@/hooks/use-has-unsaved-chan
 type Props = {
 
     projectId: string;
+    roadmapNotice?: boolean;
 
 }
 
-const ProjectNavigation = ( { projectId }: Props ) => {
+const ProjectNavigation = ( { projectId, roadmapNotice }: Props ) => {
 
     const pathname = usePathname();
 
@@ -25,6 +26,11 @@ const ProjectNavigation = ( { projectId }: Props ) => {
             href: `/project/${projectId}/dashboard`,
             icon: House,
             label: "ダッシュボード",
+        },
+        {
+            href: `/project/${projectId}/roadmap`,
+            icon: Route,
+            label: "ロードマップ",
         },
         {
             href: `/project/${projectId}/tree`,
@@ -98,7 +104,7 @@ const ProjectNavigation = ( { projectId }: Props ) => {
                     navItems.map( item => {
 
                         const Icon = item.icon;
-                        const isActive = pathname === item.href;
+                        const isActive = pathname === item.href || (item.icon === Route && pathname.startsWith(item.href + "/"));
                         const isOnAirPage = item.href === `/project/${projectId}/onair`
                         const isCharacterPage = item.href === `/project/${projectId}/character`
 
@@ -112,11 +118,13 @@ const ProjectNavigation = ( { projectId }: Props ) => {
 
                                         <div>
 
-                                            <Link href={item.href} className="relative block"
+                                            <Link href={item.href} className="relative block" aria-current={isActive ? "page" : undefined}
 
                                                 onNavigate={e => confirmLeave( hasUnsavedChanges, e )}
 
                                             ><Icon size={30} aria-label={item.label}/><NavLinkPending/></Link>
+
+                                            {item.icon === Route && roadmapNotice && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-red-600" aria-label="ロードマップにお知らせがあります"/>}
 
                                             { isOnAirPage && ( hasActiveTask && (
 

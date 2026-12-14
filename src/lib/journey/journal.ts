@@ -26,6 +26,7 @@ export type JournalStatus = "draft" | "analyzing" | "needs_clarification" | "ana
 export interface TaskJournalRow {
     record_id: number;
     project_id: string;
+    phase_id: string;
     user_id: string;
     /** null for a 単発タスク (MVP 8.8) */
     node_id: string | null;

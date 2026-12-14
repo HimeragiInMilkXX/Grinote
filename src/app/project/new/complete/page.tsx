@@ -1,3 +1,4 @@
+import { PROJECT_WITH_ROSTER, projectWithRoster } from "@/lib/character/roster-data";
 import NewProjectCompletePanel from "@/components/project/new/new-project-complete-panel"
 import { redirectIfNotAuthenticated } from "@/utils/redirectIfNotAuthenticated"
 import { createClient } from "@/utils/supabase/server";
@@ -16,13 +17,13 @@ const NewProjectCompletePage = async ( { searchParams }: PageProps ) => {
 
     const supabase = await createClient();
 
-    const { data: project, error: projectError } = await supabase.from('projects').select('*, characters ( * )').eq("id", projectId).eq("user_id", user.id).maybeSingle();
+    const { data: project, error: projectError } = await supabase.from('projects').select(PROJECT_WITH_ROSTER).eq("id", projectId).eq("user_id", user.id).maybeSingle();
 
     if( projectError || !project || project.user_id !== user.id ) redirect("/dashboard")
 
     return (
 
-        <NewProjectCompletePanel project={project}/>
+        <NewProjectCompletePanel project={projectWithRoster( project )}/>
 
     )
 

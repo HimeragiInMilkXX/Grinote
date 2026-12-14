@@ -3,6 +3,7 @@ import "server-only";
 /** Read model of the inventory for pages and client refreshes (never throws for a missing row). */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ProjectCharacter } from "@/lib/character/roster";
 import type { StreakStatus } from "@/lib/rewards/streaks";
 import { INVENTORY_CONFIG } from "./config";
 import { ENHANCEMENTS } from "./catalog";
@@ -27,6 +28,7 @@ export interface InventoryView {
     version: number;
     prefs: CharacterPreferences;
     characterXp: number;
+    roster: ProjectCharacter[];
     streak: StreakStatus;
     dailyStreak: number;
     mailbox: MailboxItem[];
@@ -81,7 +83,8 @@ export async function loadInventoryView( supabase: SupabaseClient, projectId: st
     const restoreAmounts = Object.fromEntries( ENHANCEMENTS.filter( e => e.effect.kind === "streak_restore" ).map( e => [ e.key, restoreAmount( e, streak ) ] ) );
 
     return {
-        projectId, state, version, prefs: project.prefs, characterXp: project.character_xp,
+        projectId, state, version, prefs: project.prefs, characterXp: Number( project.character.growth_xp ),
+        roster: project.roster,
         streak, dailyStreak, mailbox, history, restoreAmounts,
         now: now.toISOString(), todayKey: todayKeyOf( now ), testPanel: isTestPanelEnabled(),
     };

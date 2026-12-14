@@ -141,7 +141,7 @@ describe( "relevance prompt", () => {
 describe( "precheck token", () => {
 
     const secret = "test-secret";
-    const subject = { projectId: "p1", userId: "u1", draftHash: draftHash( { task_name: "a", description: null, time_limit: null } ) };
+    const subject = { projectId: "p1", phaseId: "phase-1", userId: "u1", draftHash: draftHash( { task_name: "a", description: null, time_limit: null } ) };
 
     it( "verifies and returns the pre-check", () => {
         const token = signPrecheckToken( subject, precheck, secret, 1000 );
@@ -154,10 +154,11 @@ describe( "precheck token", () => {
         expect( verifyPrecheckToken( token, subject, secret, PRECHECK_TOKEN_TTL_MS + 1 ) ).toEqual( { ok: false, reason: "expired" } );
     } );
 
-    it( "is bound to project, user and the exact draft", () => {
+    it( "is bound to project, active phase, user and the exact draft", () => {
         const token = signPrecheckToken( subject, precheck, secret, 0 );
         expect( verifyPrecheckToken( token, { ...subject, projectId: "p2" }, secret, 1 ) ).toEqual( { ok: false, reason: "mismatch" } );
         expect( verifyPrecheckToken( token, { ...subject, userId: "u2" }, secret, 1 ) ).toEqual( { ok: false, reason: "mismatch" } );
+        expect( verifyPrecheckToken( token, { ...subject, phaseId: "phase-2" }, secret, 1 ) ).toEqual( { ok: false, reason: "mismatch" } );
         const other = draftHash( { task_name: "a", description: "changed", time_limit: null } );
         expect( verifyPrecheckToken( token, { ...subject, draftHash: other }, secret, 1 ) ).toEqual( { ok: false, reason: "mismatch" } );
     } );

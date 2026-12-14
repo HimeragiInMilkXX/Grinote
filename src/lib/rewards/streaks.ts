@@ -71,6 +71,35 @@ export function startOfDayKey( key: string, timeZone: string ): Date {
 
 }
 
+export type PauseInterval = { start: string; end: string | null };
+
+export function pauseIntervalsFromEvents(events: readonly { status: string; created_at: string }[], timeZone: string): PauseInterval[] {
+    const intervals: PauseInterval[] = [];
+    let start: string | null = null;
+    for (const event of events) {
+        const day = dateKeyInZone(new Date(event.created_at), timeZone);
+        if (event.status === "paused") start ??= day;
+        else if (start !== null) {
+            if (start < day) intervals.push({ start, end: day });
+            start = null;
+        }
+    }
+    if (start !== null) intervals.push({ start, end: null });
+    return intervals;
+}
+
+const isPausedDay = (key: string, pauses: readonly PauseInterval[]) =>
+    pauses.some(pause => pause.start <= key && (pause.end === null || key < pause.end));
+
+export function streakLookbackKey(todayKey: string, days: number, pauses: readonly PauseInterval[]): string {
+    let cursor = todayKey;
+    for (let count = 0; count < days;) {
+        cursor = addDaysToKey(cursor, -1);
+        if (!isPausedDay(cursor, pauses)) count++;
+    }
+    return cursor;
+}
+
 export interface ProjectStreakInput {
     /** Day keys that already have at least one completed task (today may or may not be included). */
     completionDayKeys: Iterable<string>;
@@ -81,6 +110,7 @@ export interface ProjectStreakInput {
     /** Don't walk back past this day (the project's creation day). */
     earliestDayKey?: string;
     maxLookbackDays?: number;
+    pauseIntervals?: readonly PauseInterval[];
 }
 
 /**
@@ -88,7 +118,7 @@ export interface ProjectStreakInput {
  * Walking back from yesterday: a day with a completion adds 1; a work day without one ends the
  * streak; a non-work day without one is skipped (it neither adds nor breaks).
  */
-export function computeProjectStreak( { completionDayKeys, todayKey, workDays, earliestDayKey, maxLookbackDays = 400 }: ProjectStreakInput ): number {
+export function computeProjectStreak( { completionDayKeys, todayKey, workDays, earliestDayKey, maxLookbackDays = 400, pauseIntervals = [] }: ProjectStreakInput ): number {
 
     const done = new Set( completionDayKeys );
     const isWorkDay = ( key: string ) => workDays.length === 0 || workDays.includes( isoWeekdayOfKey( key ) );
@@ -96,12 +126,12 @@ export function computeProjectStreak( { completionDayKeys, todayKey, workDays, e
     let streak = 1;
     let cursor = addDaysToKey( todayKey, -1 );
 
-    for( let i = 0; i < maxLookbackDays; i++, cursor = addDaysToKey( cursor, -1 ) ) {
+    for( const end = streakLookbackKey(todayKey, maxLookbackDays, pauseIntervals); cursor >= end; cursor = addDaysToKey(cursor, -1) ) {
 
         if( earliestDayKey && cursor < earliestDayKey ) break;
 
         if( done.has( cursor ) ) streak++;
-        else if( isWorkDay( cursor ) ) break;
+        else if( !isPausedDay(cursor, pauseIntervals) && isWorkDay(cursor) ) break;
 
     }
 
@@ -143,6 +173,7 @@ export interface StreakHistoryInput {
     /** ISO weekdays the user plans to work. Empty = every day is a work day. */
     workDays: readonly number[];
     maxLookbackDays?: number;
+    pauseIntervals?: readonly PauseInterval[];
 }
 
 const isWorkDayKey = ( workDays: readonly number[], key: string ) => workDays.length === 0 || workDays.includes( isoWeekdayOfKey( key ) );
@@ -152,17 +183,17 @@ const isWorkDayKey = ( workDays: readonly number[], key: string ) => workDays.le
  * computeProjectStreak. Today counts if it has a completion; a work day still in progress
  * (today without a completion yet) does not break the streak.
  */
-export function computeCurrentStreak( { completionDayKeys, todayKey, workDays, maxLookbackDays = 400 }: StreakHistoryInput ): number {
+export function computeCurrentStreak( { completionDayKeys, todayKey, workDays, maxLookbackDays = 400, pauseIntervals = [] }: StreakHistoryInput ): number {
 
     const done = new Set( completionDayKeys );
 
     let streak = done.has( todayKey ) ? 1 : 0;
     let cursor = addDaysToKey( todayKey, -1 );
 
-    for( let i = 0; i < maxLookbackDays; i++, cursor = addDaysToKey( cursor, -1 ) ) {
+    for( const end = streakLookbackKey(todayKey, maxLookbackDays, pauseIntervals); cursor >= end; cursor = addDaysToKey(cursor, -1) ) {
 
         if( done.has( cursor ) ) streak++;
-        else if( isWorkDayKey( workDays, cursor ) ) break;
+        else if( !isPausedDay(cursor, pauseIntervals) && isWorkDayKey(workDays, cursor) ) break;
 
     }
 
@@ -174,7 +205,7 @@ export function computeCurrentStreak( { completionDayKeys, todayKey, workDays, m
  * The longest streak ever reached, walking forward from the first completion to today with the
  * same rule (a completion adds 1, a missed work day resets, a free day without work is skipped).
  */
-export function computeLongestStreak( { completionDayKeys, todayKey, workDays }: StreakHistoryInput ): number {
+export function computeLongestStreak( { completionDayKeys, todayKey, workDays, pauseIntervals = [] }: StreakHistoryInput ): number {
 
     const done = new Set( completionDayKeys );
     if( done.size === 0 ) return 0;
@@ -190,7 +221,7 @@ export function computeLongestStreak( { completionDayKeys, todayKey, workDays }:
             run++;
             if( run > best ) best = run;
         }
-        else if( cursor !== todayKey && isWorkDayKey( workDays, cursor ) ) run = 0;
+        else if( cursor !== todayKey && !isPausedDay(cursor, pauseIntervals) && isWorkDayKey( workDays, cursor ) ) run = 0;
 
     }
 
@@ -233,18 +264,18 @@ export interface StreakStatus {
 interface Chain { length: number; breakKey: string | null; anchorKey: string | null }
 
 /** Walks one chain back from `from` (inclusive). `today` without a completion doesn't break it. */
-function walkChain( done: Set<string>, from: string, todayKey: string, workDays: readonly number[], earliest: string | undefined, maxDays: number ): Chain {
+function walkChain( done: Set<string>, from: string, todayKey: string, workDays: readonly number[], earliest: string | undefined, maxDays: number, pauses: readonly PauseInterval[] ): Chain {
 
     let length = 0;
     let breakKey: string | null = null;
     let cursor = from;
 
-    for( let i = 0; i < maxDays; i++, cursor = addDaysToKey( cursor, -1 ) ) {
+    for( const end = streakLookbackKey(from, maxDays - 1, pauses); cursor >= end; cursor = addDaysToKey(cursor, -1) ) {
 
         if( earliest && cursor < earliest ) return { length, breakKey: null, anchorKey: null };
 
         if( done.has( cursor ) ) length++;
-        else if( cursor !== todayKey && isWorkDayKey( workDays, cursor ) ) { breakKey = cursor; break; }
+        else if( cursor !== todayKey && !isPausedDay(cursor, pauses) && isWorkDayKey( workDays, cursor ) ) { breakKey = cursor; break; }
 
     }
 
@@ -275,16 +306,16 @@ function bonusFor( restores: readonly StreakRestoreRef[], anchorKey: string | nu
  * The current streak, the streak lost at the last break, and restores (Fragment of Time /
  * Hourglass of Eternity). Same work-day rule as computeProjectStreak. Pure, unit-tested.
  */
-export function analyzeStreak( { completionDayKeys, todayKey, workDays, earliestDayKey, maxLookbackDays = 400, restores = [] }: StreakChainInput ): StreakStatus {
+export function analyzeStreak( { completionDayKeys, todayKey, workDays, earliestDayKey, maxLookbackDays = 400, restores = [], pauseIntervals = [] }: StreakChainInput ): StreakStatus {
 
     const done = new Set( completionDayKeys );
 
-    const current = walkChain( done, todayKey, todayKey, workDays, earliestDayKey, maxLookbackDays );
+    const current = walkChain( done, todayKey, todayKey, workDays, earliestDayKey, maxLookbackDays, pauseIntervals );
     const bonus = bonusFor( restores, current.anchorKey, current.breakKey );
 
     let lost = 0;
     if( current.anchorKey ) {
-        const previous = walkChain( done, current.anchorKey, todayKey, workDays, earliestDayKey, maxLookbackDays );
+        const previous = walkChain( done, current.anchorKey, todayKey, workDays, earliestDayKey, maxLookbackDays, pauseIntervals );
         lost = previous.length + bonusFor( restores, previous.anchorKey, previous.breakKey );
     }
 

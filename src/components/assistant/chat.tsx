@@ -29,7 +29,13 @@ import { ProposalQuestionCard } from "./proposal-question-card"
 import { useAtom, useSetAtom } from "jotai"
 import { graphEditRequestAtom } from "@/atoms/graph_edit_request_atom"
 import { graphEditReviewedProposalAtom } from "@/atoms/graph_edit_reviewed_proposal_atom"
-import { redirect } from "next/navigation"
+import { redirect, usePathname } from "next/navigation"
+import { useEffect } from "react"
+import { useStore } from "jotai"
+import { pendingAssistantPromptAtom } from "@/atoms/pending_assistant_prompt_atom"
+import { assistantDrawerOpenAtom } from "./assistant-drawer"
+import { RoadmapProposal } from "./roadmap-proposal"
+import { PhaseTransitionProposal } from "./phase-transition-proposal"
 import { withoutOpsFor } from "@/lib/tree/tree-changes"
 import { useAtomValue } from "jotai"
 import { assistantPageContextAtom } from "@/atoms/assistant_page_context_atom"
@@ -45,6 +51,24 @@ export function Chat({ project_id }: { project_id: string }) {
   const { messages, sendMessage, regenerate, status, stop, error, addToolOutput, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, replyIssue, isStalled, dismissStall } = useChatContext();
 
   const body = { model: resolvedModel, project_id, context }
+  const pathname = usePathname()
+  const store = useStore()
+  const queued = useAtomValue(pendingAssistantPromptAtom)
+  const setDrawerOpen = useSetAtom(assistantDrawerOpenAtom)
+
+  useEffect(() => {
+    if (!queued || isBusy || store.get(pendingAssistantPromptAtom) !== queued) return
+    if (queued.projectId !== project_id || !pathname.startsWith(`/project/${project_id}/`)) {
+      store.set(pendingAssistantPromptAtom, null)
+      return
+    }
+    store.set(pendingAssistantPromptAtom, null)
+    void sendMessage({ text: queued.text }, { body: { model: resolvedModel, project_id, context: queued.context } })
+  }, [queued, isBusy, pathname, project_id, resolvedModel, sendMessage, store])
+
+  const phaseProposal = lastMessage?.role === "assistant" && lastMessage.parts.findLast(part => part.type === "tool-propose_phases" && part.state === "output-available")
+
+  const transition = lastMessage?.role === "assistant" && lastMessage.parts.findLast(part => part.type === "tool-propose_phase_transition" && part.state === "output-available")
 
   // The last turn went wrong (or is stuck): show a card with a way forward.
   const fallbackKind = isBusy ? (isStalled ? "stalled" : null) : replyIssue
@@ -182,6 +206,27 @@ export function Chat({ project_id }: { project_id: string }) {
                 />
               )}
 
+              {(!isBusy && phaseProposal && phaseProposal.type === "tool-propose_phases" && phaseProposal.state === "output-available" && phaseProposal.output.projectId === project_id && !reviewedIds.includes(phaseProposal.toolCallId)) && (
+                <RoadmapProposal key={phaseProposal.toolCallId} draft={phaseProposal.output}
+                  onFinish={accepted => {
+                    dismissProposal(phaseProposal.toolCallId)
+                    if (accepted) setDrawerOpen(false)
+                  }}
+                  onRevise={text => {
+                    dismissProposal(phaseProposal.toolCallId)
+                    const draft = phaseProposal.output
+                    const count = draft.phases.length
+                    void sendMessage({ text: `ロードマップ案を修正してください。propose_phases の ${draft.mode} を使います。${count ? `フェーズ数は${count}件です。` : ""}修正内容：${text}` }, { body: { ...body, context: { ...context, phase_count: count || undefined } } })
+                  }}/>
+              )}
+
+              {(!isBusy && transition && transition.type === "tool-propose_phase_transition" && transition.state === "output-available" && transition.output.projectId === project_id && context.page === "phase_review" && context.viewed_phase_id === transition.output.phaseId && !reviewedIds.includes(transition.toolCallId)) && (
+                <PhaseTransitionProposal key={transition.toolCallId} {...transition.output} onFinish={accepted => {
+                  dismissProposal(transition.toolCallId)
+                  if (accepted) setDrawerOpen(false)
+                }}/>
+              )}
+
               {/* Review on Proposal */}
               {(!isBusy && pendingProposal && !reviewedIds.includes(pendingProposal.toolCallId)) && (
                 <ProposalQuestionCard
@@ -195,13 +240,14 @@ export function Chat({ project_id }: { project_id: string }) {
                       .filter((id) => !allowedProtectedIds.includes(id))
                     setGraphEditRequest({
                       project_id,
+                      phaseId: output.phaseId,
                       goal: output.goal,
                       ops: withoutOpsFor(output.ops, deniedIds),
                       allowedProtectedIds,
                       warnings: output.warnings,
                     })
                     dismissProposal(pendingProposal.toolCallId)
-                    redirect(`/project/${project_id}/tree?isInitialEditMode=true`)
+                    redirect(`/project/${project_id}/tree?phase=${output.phaseId}&isInitialEditMode=true`)
                   }}
                   onReject={() => dismissProposal(pendingProposal.toolCallId)}
                   onRequestChanges={request => {

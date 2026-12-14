@@ -12,13 +12,15 @@ const SIGNED_URL_TTL_S = 60 * 60;
 /** Short-lived URLs for display (an unreadable file gets `url: null`). */
 export async function withSignedUrls( supabase: SupabaseClient, items: readonly EvidenceItem[] ): Promise<EvidenceView[]> {
 
-    if( items.length === 0 ) return [];
-
-    const { data, error } = await supabase.storage.from( EVIDENCE_BUCKET ).createSignedUrls( items.map( i => i.path ), SIGNED_URL_TTL_S );
-
-    if( error ) console.warn( "[evidence] signed urls", error.message );
-
-    const byPath = new Map( ( data ?? [] ).filter( d => !d.error && d.signedUrl ).map( d => [ d.path, d.signedUrl ] ) );
+    const byPath = new Map<string, string>();
+    const paths = [...new Set(items.map(item => item.path))];
+    for (let offset = 0; offset < paths.length; offset += 100) {
+        const { data, error } = await supabase.storage.from(EVIDENCE_BUCKET).createSignedUrls(paths.slice(offset, offset + 100), SIGNED_URL_TTL_S);
+        if (error) console.warn("[evidence] signed urls", error.message);
+        for (const file of data ?? []) {
+            if (!file.error && file.path && file.signedUrl) byPath.set(file.path, file.signedUrl);
+        }
+    }
 
     return items.map( i => ( { ...i, url: byPath.get( i.path ) ?? null } ) );
 
@@ -54,6 +56,17 @@ async function listFolder( supabase: SupabaseClient, folder: string ) {
 
     return out;
 
+}
+
+/** A queued reset folder belongs to a deleted record and can be retried safely. */
+export async function purgeResetEvidenceFolder(supabase: SupabaseClient, folder: string): Promise<void> {
+    const files = await listFolder(supabase, folder);
+    if (files.some(file => file.isFolder)) throw new Error("Unexpected nested evidence folder");
+    for (let offset = 0; offset < files.length; offset += 100) {
+        const paths = files.slice(offset, offset + 100).map(file => `${folder}/${file.name}`);
+        const { error } = await supabase.storage.from(EVIDENCE_BUCKET).remove(paths);
+        if (error) throw new Error(error.message);
+    }
 }
 
 /** Every evidence file of the given records (also files never registered in a journal). */

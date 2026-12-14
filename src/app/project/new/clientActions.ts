@@ -37,7 +37,7 @@ export async function handleDetailsDef( data: z.infer<typeof newProjectDetailsFo
 
 }
 
-export async function handleCreateProject() {
+export async function handleCreateProject(requestId: string) {
 
     const supabase = await createClient();
 
@@ -62,7 +62,7 @@ export async function handleCreateProject() {
 
     const daily_time_goal = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
-    const returnData = await createNewProject( data, work_days, daily_time_goal );
+    const returnData = await createNewProject( data, work_days, daily_time_goal, requestId );
 
     clearNewProjectAtomValue();
 

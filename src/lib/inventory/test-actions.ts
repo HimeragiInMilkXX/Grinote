@@ -8,7 +8,8 @@
 
 import { createActionClient } from "@/utils/supabase/actions";
 import { createClient, requireUser } from "@/utils/supabase/server";
-import { buildLevelCurve, getGrowthStage, getLevelState } from "@/lib/character/level";
+import { highestRosterGrowthStage } from "@/lib/character/roster";
+import { PROJECT_WITH_ROSTER, projectWithRoster } from "@/lib/character/roster-data";
 import { calculateTaskReward, type RewardFactors } from "@/lib/rewards/engine";
 import { ENHANCEMENT_BY_KEY, FOOD_CATEGORY_KEYS, stockKindOf, RECIPE_BY_KEY, DISCOVERY_BY_KEY, type FoodCategory } from "./catalog";
 import { INVENTORY_CONFIG } from "./config";
@@ -16,7 +17,7 @@ import { consumeTaskEffects } from "./effects";
 import { describeInventoryError, InventoryError } from "./errors";
 import { buildTaskLoot, seededRng, type MailboxDraft, type TaskLoot } from "./loot";
 import { loadInventoryView, type InventoryView } from "./data";
-import { commitInventoryChange, loadInventory, type InventoryChange } from "./server";
+import { commitInventoryChange, loadInventory, type InventoryChange, type InventoryProject } from "./server";
 import { defaultInventoryState, type InventoryState } from "./state";
 import { isTestPanelEnabled } from "./test-panel";
 
@@ -61,16 +62,16 @@ export async function listTestProjects(): Promise<TestProject[]> {
     const user = await requireUser( supabase );
     const { data, error } = await supabase
         .from( "projects" )
-        .select( "id, name, character_xp, character_level, characters ( name )" )
+        .select( PROJECT_WITH_ROSTER )
         .eq( "user_id", user.id )
         .order( "created_at", { ascending: false } );
     if( error ) throw new Error( error.message );
 
-    return ( data ?? [] ).map( p => ( {
+    return ( data ?? [] ).map( projectWithRoster ).map( p => ( {
         id: p.id, name: p.name,
-        character: ( p.characters as unknown as { name: string } | null )?.name ?? null,
-        level: Number( p.character_level ) || 1,
-        xp: Number( p.character_xp ) || 0,
+        character: p.activeCharacter.characters.name,
+        level: Number( p.activeCharacter.level ) || 1,
+        xp: Number( p.activeCharacter.growth_xp ) || 0,
     } ) );
 
 }
@@ -212,10 +213,9 @@ export async function simulateTestTask( projectId: string, input: TestTaskInput,
         const supabase = await createActionClient();
         let out: TestTaskResult | null = null;
 
-        const compute = ( state: InventoryState, project: { character_xp: number; growth_step: Parameters<typeof buildLevelCurve>[0]; prefs: Parameters<typeof buildTaskLoot>[0][ "prefs" ] } ) => {
+        const compute = ( state: InventoryState, project: InventoryProject ) => {
 
-            const level = getLevelState( project.character_xp, buildLevelCurve( project.growth_step ) ).level;
-            const stage = getGrowthStage( level, project.growth_step );
+            const stage = highestRosterGrowthStage( project.roster );
             const effects = consumeTaskEffects( state );
             const result = calculateTaskReward( {
                 estimatedTime: Math.max( 0, input.estimatedMinutes ),

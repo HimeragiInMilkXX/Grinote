@@ -198,3 +198,13 @@ export function describeProjectSettingsError( message: string | null | undefined
     return errorText( text, "設定の保存に失敗しました。" );
 
 }
+
+export function settingsSourceFromProject( project: Project ): ProjectSettingsSource {
+
+    return {
+        ...project,
+        character_given_name: project.activeCharacter.given_name,
+        character_name_changed_at: project.activeCharacter.name_changed_at,
+    };
+
+}

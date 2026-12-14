@@ -29,6 +29,8 @@ export interface TaskRewardBreakdown {
     factors: RewardResult[ "factors" ];
     rawXp: number;
     awardedXp: number;
+    characterId?: string;
+    overflowXp?: number;
     /** XP from loot conversions (duplicate recipes), added on top of awardedXp (records.loot). */
     bonusXp?: number;
     /** Character XP / level right before and after this reward. */
@@ -47,6 +49,8 @@ export function buildRewardBreakdown( args: {
     now?: Date;
     config?: RewardConfig;
     bonusXp?: number;
+    characterId?: string;
+    overflowXp?: number;
 } ): TaskRewardBreakdown {
 
     return {
@@ -57,6 +61,8 @@ export function buildRewardBreakdown( args: {
         rawXp: args.result.rawXp,
         awardedXp: args.result.awardedXp,
         bonusXp: args.bonusXp ?? 0,
+        characterId: args.characterId,
+        overflowXp: args.overflowXp,
         before: args.before,
         after: args.after,
         levelXpScale: LEVEL_XP_REQUIREMENT_SCALE,

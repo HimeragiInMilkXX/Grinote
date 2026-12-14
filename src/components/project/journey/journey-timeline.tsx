@@ -9,9 +9,10 @@ type Props = {
     projectId: string;
     entries: JourneyEntryView[];
     pendingReportId: number | null;
+    phaseTitles: Record<string, string>;
 };
 
-const JourneyTimeline = ( { projectId, entries, pendingReportId }: Props ) => {
+const JourneyTimeline = ( { projectId, entries, pendingReportId, phaseTitles }: Props ) => {
 
     return (
         <div className="flex flex-col gap-4">
@@ -35,7 +36,8 @@ const JourneyTimeline = ( { projectId, entries, pendingReportId }: Props ) => {
                 </div>
             ) : (
                 <ol className="relative flex flex-col gap-4 before:absolute before:left-[12px] before:top-2 before:bottom-2 before:w-px before:bg-border">
-                    { entries.map( entry => <JourneyTimelineEntry key={entry.recordId} entry={entry} projectId={projectId}/> ) }
+                    { entries.map( entry => <JourneyTimelineEntry key={entry.recordId} entry={entry} projectId={projectId}
+                        phaseTitle={entry.phaseId ? phaseTitles[entry.phaseId] : undefined}/> ) }
                 </ol>
             ) }
 

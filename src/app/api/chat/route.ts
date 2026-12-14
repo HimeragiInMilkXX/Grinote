@@ -25,6 +25,8 @@ import {
   type ChatUIMessage,
 } from "@/tools"
 import { generateSystemPrompt, parsePageContext } from "@/lib/ai/system-prompt"
+import { createClient } from "@/utils/supabase/server"
+import { loadProjectPhase } from "@/lib/phases/data"
 
 export const maxDuration = 60
 
@@ -53,7 +55,17 @@ export async function POST(req: Request) {
     return Response.json({ error: "project_id が必要です。" }, { status: 400 })
   }
 
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return Response.json({ error: "ログインしてください。" }, { status: 401 })
+  const { data: project } = await supabase.from("projects").select("id, status").eq("id", projectId).eq("user_id", user.id).maybeSingle()
+  if (!project) return Response.json({ error: "プロジェクトが見つかりません。" }, { status: 404 })
+
   const pageContext = parsePageContext(body.context)
+  const viewedPhase = pageContext.viewed_phase_id ? await loadProjectPhase(supabase, projectId, pageContext.viewed_phase_id) : null
+  if (pageContext.viewed_phase_id && !viewedPhase) {
+    return Response.json({ error: "フェーズが見つかりません。" }, { status: 404 })
+  }
 
   if (!isModelAllowed(modelId)) {
     return Response.json(
@@ -62,7 +74,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const tools = getTools(modelId)
+  const tools = getTools(modelId, projectId, project.status !== "active" || Boolean(viewedPhase && viewedPhase.status !== "active"), pageContext.phase_count)
 
   // Validate the shape of every message and tool part before trusting it.
   let messages: ChatUIMessage[]

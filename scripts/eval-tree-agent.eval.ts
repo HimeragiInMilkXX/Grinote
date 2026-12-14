@@ -8,7 +8,7 @@
  * replaced by a fixture graph. Model quality is reported, not asserted, so the
  * run never fails because a model answered badly.
  */
-import { describe, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { writeFileSync } from "node:fs";
 import type { Task, TaskNodeType } from "@/types/flow";
 import type { Edge } from "@xyflow/react";
@@ -43,7 +43,10 @@ const fixtureNodes: [ string, Task, string | null ][] = [
     [ ID.videoChild, task( "おすすめ動画を探す" ), ID.video ],
 ];
 
+const phaseId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
 const fixture = () => ({
+    phaseId,
     nodes: fixtureNodes.map( ( [ id, t ] ): TaskNodeType => ({ id, position: { x: 0, y: 0 }, data: { label: t.task_name, task: t }, type: "taskNode" }) ),
     edges: fixtureNodes.filter( ( [ , , p ] ) => p ).map( ( [ id, , p ] ): Edge => ({ id: `${p}-${id}`, source: p!, target: id }) ),
 });
@@ -177,6 +180,20 @@ const models = process.env.EVAL_MODELS ? process.env.EVAL_MODELS.split( "," ) : 
 const report: Record<string, unknown>[] = [];
 
 describe.sequential( "tree-edit agent eval", () => {
+
+    it( "fixture supports active-phase Tree proposals", async () => {
+        const { proposeGoalTree } = await import( "@/tools/propose_goal_tree" );
+        const proposal = await proposeGoalTree.execute!({
+            project_id: "eval-project",
+            goal: "Rename the chord task",
+            add: [],
+            move: [],
+            delete: [],
+            update: [{ id: ID.chords, changes: { task_name: "コードの練習" } }],
+        }, { toolCallId: "fixture", messages: [], context: {} });
+
+        expect( proposal ).toMatchObject({ status: "draft", phaseId, requiresConfirmation: true });
+    });
 
     for( const modelId of models ) {
 

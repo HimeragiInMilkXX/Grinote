@@ -8,7 +8,10 @@ import { withoutRejectedSpontaneous } from "@/lib/spontaneous/rules";
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildLevelCurve, planXpGain, type GrowthStep } from "@/lib/character/level";
+import { randomUUID } from "node:crypto";
+import { activeCharacterOf, characterAward, type ProjectCharacter } from "@/lib/character/roster";
+import { loadCharacterRoster } from "@/lib/character/roster-data";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { normalizeWorkDays } from "@/lib/projects/work-days";
 import { PROJECT_STREAK_LOOKBACK_DAYS, REWARD_DAY_TIMEZONE } from "@/lib/rewards/config";
 import {
@@ -31,10 +34,10 @@ export interface InventoryEventDraft {
 export interface InventoryProject {
     id: string;
     user_id: string;
-    character_xp: number;
+    character: ProjectCharacter;
+    roster: ProjectCharacter[];
     created_at: string;
     work_days: number[];
-    growth_step: GrowthStep | undefined;
     prefs: CharacterPreferences;
 }
 
@@ -49,44 +52,39 @@ export async function loadInventory( supabase: SupabaseClient, projectId: string
 
     const { data: project, error } = await supabase
         .from( "projects" )
-        .select( "id, user_id, character_xp, created_at, work_days, characters ( growth_step, preferred_foods, disliked_foods )" )
+        .select( "id, user_id, created_at, work_days" )
         .eq( "id", projectId ).eq( "user_id", userId )
         .single();
 
     if( error ) throw new Error( error.message );
 
-    let { data: row, error: invError } = await supabase
-        .from( "project_inventory" )
-        .select( "state, version" )
-        .eq( "project_id", projectId )
-        .maybeSingle();
+    const [ { data: row, error: invError }, roster ] = await Promise.all( [
+        supabase.from( "project_inventory" ).select( "state, version" ).eq( "project_id", projectId ).maybeSingle(),
+        loadCharacterRoster( supabase, projectId, userId ),
+    ] );
 
     if( invError ) throw new Error( invError.message );
 
-    // projects created before the inventory trigger existed (or a lost insert): create it now
-    if( !row ) {
-        const { error: insertError } = await supabase.from( "project_inventory" ).insert( { project_id: projectId, user_id: userId } );
-        if( insertError && !insertError.message.includes( "duplicate" ) ) throw new Error( insertError.message );
-        row = { state: {}, version: 0 };
-    }
-
-    const character = project.characters as unknown as { growth_step: GrowthStep; preferred_foods: string[]; disliked_foods: string[] } | null;
+    const character = activeCharacterOf( roster );
 
     return {
         project: {
             id: project.id,
             user_id: project.user_id,
-            character_xp: Number( project.character_xp ) || 0,
+            character,
+            roster,
             created_at: project.created_at,
             work_days: normalizeWorkDays( project.work_days ),
-            growth_step: character?.growth_step,
-            prefs: preferencesFromCharacter( character ),
+            prefs: preferencesFromCharacter( character.characters ),
         },
-        state: applyHourlyDecay( parseInventoryState( row.state ), now ),
-        version: Number( row.version ) || 0,
+        state: applyHourlyDecay( parseInventoryState( row?.state ), now ),
+        version: Number( row?.version ) || 0,
     };
 
 }
+
+import { loadProjectPauses } from "@/lib/phases/status-data";
+import { streakLookbackKey } from "@/lib/rewards/streaks";
 
 export const todayKeyOf = ( now: Date ) => dateKeyInZone( now, REWARD_DAY_TIMEZONE );
 
@@ -98,7 +96,11 @@ export async function loadStreakStatus( supabase: SupabaseClient, project: Pick<
 
     const todayKey = opts.todayKey ?? todayKeyOf( opts.now ?? new Date() );
     const createdKey = dateKeyInZone( new Date( project.created_at ), REWARD_DAY_TIMEZONE );
-    const lookbackKey = addDaysToKey( todayKey, -PROJECT_STREAK_LOOKBACK_DAYS );
+    const pastEnd = addDaysToKey(todayKey, 1);
+    const eventCutoff = startOfDayKey(pastEnd, REWARD_DAY_TIMEZONE);
+    const now = opts.now ?? new Date();
+    const pauses = await loadProjectPauses(supabase, project.id, now < eventCutoff ? now : eventCutoff);
+    const lookbackKey = streakLookbackKey(todayKey, PROJECT_STREAK_LOOKBACK_DAYS, pauses);
     const earliestDayKey = createdKey > lookbackKey ? createdKey : lookbackKey;
 
     let query = supabase
@@ -121,6 +123,7 @@ export async function loadStreakStatus( supabase: SupabaseClient, project: Pick<
         earliestDayKey,
         maxLookbackDays: PROJECT_STREAK_LOOKBACK_DAYS,
         restores: state.streakRestores,
+        pauseIntervals: pauses,
     } );
 
     return applyStreakDebug( status, state );
@@ -195,6 +198,9 @@ export async function commitInventoryChange<T>(
     change: ( ctx: LoadedInventory & { now: Date } ) => Promise<InventoryChange & { value: T }> | ( InventoryChange & { value: T } ),
 ): Promise<CommitResult<T>> {
 
+    const requestId = randomUUID();
+    const admin = createAdminClient();
+
     for( let attempt = 1; ; attempt++ ) {
 
         const now = new Date();
@@ -202,9 +208,10 @@ export async function commitInventoryChange<T>(
         const result = await change( { ...loaded, now } );
 
         const xp = Math.max( 0, Math.round( result.xp ?? 0 ) );
-        const plan = xp > 0 ? planXpGain( loaded.project.character_xp, xp, buildLevelCurve( loaded.project.growth_step ) ) : null;
+        const character = loaded.project.character;
+        const plan = xp > 0 ? characterAward( character, xp ) : null;
 
-        const { data, error } = await supabase.rpc( "commit_inventory", {
+        const { data, error } = await admin.rpc( "commit_inventory", {
             p_project_id: args.projectId,
             p_expected_version: loaded.version,
             p_state: result.state,
@@ -213,8 +220,10 @@ export async function commitInventoryChange<T>(
             p_claim_id: result.claim?.id ?? null,
             p_claim: result.claim?.claim ?? null,
             p_xp: xp,
-            p_expected_xp: loaded.project.character_xp,
-            p_new_level: plan?.after.level ?? 1,
+            p_actor_id: args.userId,
+            p_character_id: character.id,
+            p_expected_character_version: character.version,
+            p_request_id: requestId,
             p_new_streak: result.streak ?? null,
         } );
 
@@ -230,7 +239,7 @@ export async function commitInventoryChange<T>(
             value: result.value,
             state: result.state,
             version: Number( ( data as { version?: number } | null )?.version ) || loaded.version + 1,
-            xp: plan ? { before: plan.before.totalXp, after: plan.after.totalXp, levelAfter: plan.after.level } : null,
+            xp: plan,
         };
 
     }

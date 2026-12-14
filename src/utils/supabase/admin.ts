@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Server-only client with the secret key (`SUPABASE_SECRET_KEY`, never `NEXT_PUBLIC_`).
- * Bypasses RLS: use it only for the account lookups in `src/lib/account/lookup.ts` and admin auth calls.
+ * Bypasses RLS: use it only for verified account operations and server-owned reward RPCs.
  */
 export function createAdminClient(): SupabaseClient {
 

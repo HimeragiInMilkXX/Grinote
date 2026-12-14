@@ -9,6 +9,9 @@ import { randomUUID } from "node:crypto";
 import { applyIdMap, remapNodeIds, sanitizeGraphIds, type IdMap } from "@/lib/tree/ids";
 import { removeRecordsEvidence } from "@/lib/journey/evidence-db";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { refreshPhaseReview } from "@/lib/phases/readiness";
+import { revalidatePath } from "next/cache";
+import { loadProjectPhase, requireActivePhase } from "@/lib/phases/data";
 
 const convertToTableFormat = ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string ) => {
 
@@ -61,9 +64,12 @@ async function recordsWithEvidence( supabase: SupabaseClient, project_id: string
 
 }
 
-export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string ): Promise<{ idMap: IdMap }> => {
+export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string, phaseId: string ): Promise<{ idMap: IdMap }> => {
 
     const supabase = await createActionClient();
+
+    const phase = await requireActivePhase( supabase, project_id );
+    if( phase.id !== phaseId ) throw new Error( "表示中のフェーズが切り替わりました。ページを再読み込みしてください。" );
 
     // the canvas is read-only while a task runs or its report is pending (a stale tab must not
     // delete or change the node of that record). A 単発タスク has no node, so the tree stays editable
@@ -77,7 +83,7 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
     if( openRecordsError ) throw openRecordsError;
     if( ( openRecords ?? 0 ) > 0 ) throw new Error( "行動中・レポート提出前は目標ツリーを保存できません" );
 
-    const { data: previousRowsArray, error: previousNodesIdError } = await supabase.from('nodes').select('*').eq( 'project_id', project_id );
+    const { data: previousRowsArray, error: previousNodesIdError } = await supabase.from('nodes').select('*').eq( 'project_id', project_id ).eq( "phase_id", phase.id );
 
     if( previousNodesIdError ) throw previousNodesIdError;
 
@@ -145,7 +151,7 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
         // the cached timer suggestion is written only by getTimerSuggestion (a stale canvas must not overwrite it)
         delete row.suggested_timer;
 
-        return { ...row, ...systemColumns, id, project_id, parent_node_id: null, time_limit }
+        return { ...row, ...systemColumns, id, project_id, phase_id: phase.id, parent_node_id: null, time_limit }
 
     }
 
@@ -188,7 +194,7 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
         // the node's records (and journals) cascade, their evidence files don't
         const evidenceRecords = await recordsWithEvidence( supabase, project_id, nodesIdPendingDelete );
 
-        const { error: deleteError } = await supabase.from( "nodes" ).delete().in('id', nodesIdPendingDelete).eq( "project_id", project_id );
+        const { error: deleteError } = await supabase.from( "nodes" ).delete().in('id', nodesIdPendingDelete).eq( "project_id", project_id ).eq( "phase_id", phase.id );
 
         if( deleteError ) throw deleteError;
 
@@ -211,6 +217,7 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
                 .update({ parent_node_id: edge.source })
                 .eq("id", edge.target)
                 .eq("project_id", project_id)
+                .eq("phase_id", phase.id)
         );
 
         const results = await Promise.all(updatePromises);
@@ -220,6 +227,10 @@ export const saveGraphToNodes = async ( rawData: ReactFlowJsonObject<TaskNodeTyp
 
     }
 
+    if (phase.review_ready_at) {
+        await refreshPhaseReview(supabase, project_id, phase.id).catch(error => console.warn("[phase] readiness sync", error));
+        revalidatePath(`/project/${project_id}`, "layout");
+    }
     return { idMap };
 
 }
@@ -304,16 +315,18 @@ const convertToRfFormat = ( tableTaskRows: ({ time_limit: string } & TableTaskRo
 
 }
 
-export const fetchGraph = async ( project_id: string ) => {
+export const fetchGraph = async ( project_id: string, viewedPhaseId?: string ) => {
 
     const supabase = await createClient();
 
     await requireUser( supabase );
 
-    const { data: nodes, error: nodesError } = await supabase.from('nodes').select('*').eq( "project_id", project_id );
+    const phase = await loadProjectPhase( supabase, project_id, viewedPhaseId );
+    if( !phase ) return { nodes: [], edges: [], phaseId: null };
+    const { data: nodes, error: nodesError } = await supabase.from('nodes').select('*').eq( "project_id", project_id ).eq( "phase_id", phase.id );
 
     if( nodesError ) throw nodesError;
 
-    return convertToRfFormat( nodes );
+    return { ...convertToRfFormat( nodes.map( row => row.isRoot ? { ...row, task_name: phase.title, description: phase.objective } : row ) ), phaseId: phase.id };
 
 }

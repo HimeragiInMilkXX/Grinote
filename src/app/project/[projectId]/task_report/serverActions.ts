@@ -29,7 +29,9 @@ import {
 } from "@/lib/journey/journal";
 import { createJournalSnapshot, loadJournal, recoverStaleJournal, updateJournal } from "@/lib/journey/journal-db";
 import { EMPTY_REFLECTION, isReportEmpty, toReflectionDraft, validateClarificationAnswers, validateReport, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
+import { loadProjectPhase } from "@/lib/phases/data";
 import { awardTaskCompletion } from "@/lib/rewards/award-task";
+import { refreshPhaseReview } from "@/lib/phases/readiness";
 import { markNextActionProgress } from "@/lib/next-action/data";
 import { capOutline } from "@/lib/journey/prompt";
 import { COUNTER_QUESTION, COUNTER_TOPIC, counterPurposeOf, needsCounterQuestion } from "@/lib/mini-tools/counter-question";
@@ -91,6 +93,7 @@ type NodeRow = { task_name: string; description: string | null; time_limit: stri
 
 type RecordRow = {
     id: number;
+    phase_id: string;
     status: string;
     node_id: string | null;
     spontaneous: unknown;
@@ -101,7 +104,7 @@ type RecordRow = {
     nodes: NodeRow | NodeRow[] | null;
 };
 
-const RECORD_SELECT = "id, status, node_id, spontaneous, duration, ended_at, updated_at, timer, nodes ( task_name, description, time_limit, isLoop, repetitions_completed, repetitions_required )";
+const RECORD_SELECT = "id, phase_id, status, node_id, spontaneous, duration, ended_at, updated_at, timer, nodes ( task_name, description, time_limit, isLoop, repetitions_completed, repetitions_required )";
 
 const MESSAGES = {
     notReviewing: "このタスクはレポート待ちではありません。",
@@ -166,7 +169,7 @@ async function ensureJournal( supabase: SupabaseClient, record: RecordRow, proje
 
     const sp = record.node_id ? null : asSpontaneous( record.spontaneous );
     const node = sp ? { task_name: sp.task_name, description: sp.description, time_limit: sp.time_limit } : nodeOf( record );
-    await createJournalSnapshot( supabase, { recordId: record.id, projectId, userId, nodeId: record.node_id, node } );
+    await createJournalSnapshot( supabase, { recordId: record.id, projectId, userId, phaseId: record.phase_id, nodeId: record.node_id, node } );
 
     const created = await loadJournal( supabase, record.id );
     if( !created ) throw new Error( "レポートの下書きを作成できませんでした。" );
@@ -310,9 +313,10 @@ async function checkEmptySpontaneous( supabase: SupabaseClient, record: RecordRo
 
     try {
 
-        const [ projectRes, nodesRes ] = await Promise.all( [
+        const [ projectRes, nodesRes, phase ] = await Promise.all( [
             supabase.from( "projects" ).select( "name, final_goal, description" ).eq( "id", projectId ).single(),
-            supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ),
+            supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ).eq( "phase_id", record.phase_id ),
+            loadProjectPhase( supabase, projectId, record.phase_id ),
         ] );
 
         if( projectRes.error ) throw new Error( projectRes.error.message );
@@ -323,7 +327,7 @@ async function checkEmptySpontaneous( supabase: SupabaseClient, record: RecordRo
 
         run = await runSpontaneousRelevance( {
             phase: "report",
-            project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description },
+            project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description, phaseObjective: phase?.objective },
             outline: capOutline( ( nodesRes.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ),
             task: { name: journal.task_name || snapshot?.task_name || "", description: journal.task_description ?? snapshot?.description, timeLimitMinutes: Number.isFinite( estimated ) && estimated > 0 ? estimated : null },
             clarifications: settledClarifications( clarifications ).map( c => ( { round: c.round, question: c.question, answer: c.skipped ? "" : c.answer } ) ),
@@ -470,11 +474,12 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
 
         try {
 
-            const [ projectRes, entries, nodeNames ] = await Promise.all( [
+            const [ projectRes, entries, nodeNames, phase ] = await Promise.all( [
                 supabase.from( "projects" ).select( "name, final_goal, description" ).eq( "id", projectId ).single(),
-                loadJourneyEntries( supabase, projectId, { limit: HISTORY_LIMIT } ),
+        loadJourneyEntries( supabase, projectId, { phaseId: record.phase_id, limit: HISTORY_LIMIT } ),
                 // a 単発タスク is judged against the goal tree too
-                spontaneous ? supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ).then( r => ( r.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ) : Promise.resolve( [] as string[] ),
+                spontaneous ? supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ).eq( "phase_id", record.phase_id ).then( r => ( r.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ) : Promise.resolve( [] as string[] ),
+                loadProjectPhase( supabase, projectId, record.phase_id ),
             ] );
 
             if( projectRes.error ) throw new Error( projectRes.error.message );
@@ -487,7 +492,7 @@ export const analyzeReport = async ( recordId: number, projectId: string, input:
             const prepared = evidenceModelId ? await prepareEvidenceParts( supabase, evidenceItems, signal ) : null;
 
             run = await runJourneyAnalysis( {
-                project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description },
+                project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description, phaseObjective: phase?.objective },
                 task: { name: task.name, description: task.description, estimatedMinutes: task.estimatedMinutes, isLoop: task.isLoop, repetitionsCompleted: task.repetitionsCompleted, repetitionsRequired: task.repetitionsRequired },
                 actualMinutes: msToMinutes( Number( record.duration ) || 0 ),
                 work: ( () => { const t = asTimerState( record.timer ); return t ? toWorkPattern( summarizeTimer( t ) ) : undefined; } )(),
@@ -668,6 +673,7 @@ export const confirmReport = async ( recordId: number, projectId: string ): Prom
 
             const award = await awardTaskCompletion( supabase, { recordId, projectId, userId: user.id } );
             recordIdOut = award.recordId;
+            await refreshPhaseReview(supabase, projectId, record.phase_id).catch(error => console.warn("[phase] readiness sync", errorMessage(error)));
 
             // tick the saved next action (best-effort, never blocks the reward)
             if( !award.alreadyCompleted && record.node_id ) await markNextActionProgress( supabase, projectId, record.node_id );

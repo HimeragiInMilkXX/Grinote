@@ -1,3 +1,4 @@
+import { loadProjectPhase } from "@/lib/phases/data";
 import { getProject } from "@/lib/projects";
 import { createClient } from "@/utils/supabase/server";
 import type { Material } from "@/types/materials";
@@ -9,10 +10,12 @@ export async function loadProjectMaterials( project_id: string ) {
 
     const supabase = await createClient();
 
+    const phase = await loadProjectPhase( supabase, project_id );
     const [ materialsRes, linksRes, nodesRes ] = await Promise.all( [
         supabase.from( "materials" ).select( "*" ).eq( "project_id", project_id ).order( "updated_at", { ascending: false } ),
         supabase.from( "material_nodes" ).select( "material_id, node_id" ).eq( "project_id", project_id ),
-        supabase.from( "nodes" ).select( "id, task_name, isRoot" ).eq( "project_id", project_id ),
+        phase ? supabase.from( "nodes" ).select( "id, task_name, isRoot" ).eq( "project_id", project_id ).eq( "phase_id", phase.id )
+            : Promise.resolve( { data: [], error: null } ),
     ] );
 
     if( materialsRes.error ) throw new Error( materialsRes.error.message );
@@ -20,7 +23,8 @@ export async function loadProjectMaterials( project_id: string ) {
     if( nodesRes.error ) throw new Error( nodesRes.error.message );
 
     const materials = ( materialsRes.data ?? [] ) as Material[];
-    const links = ( linksRes.data ?? [] ).map( l => ( { material_id: Number( l.material_id ), node_id: String( l.node_id ) } ) );
+    const nodeIds = new Set( ( nodesRes.data ?? [] ).map( node => node.id ) );
+    const links = ( linksRes.data ?? [] ).filter( link => nodeIds.has( link.node_id ) ).map( l => ( { material_id: Number( l.material_id ), node_id: String( l.node_id ) } ) );
     const nodeNames = Object.fromEntries( ( nodesRes.data ?? [] ).map( n => [ String( n.id ), String( n.task_name ) ] ) );
 
     const rootIds = new Set( ( nodesRes.data ?? [] ).filter( n => n.isRoot ).map( n => String( n.id ) ) );

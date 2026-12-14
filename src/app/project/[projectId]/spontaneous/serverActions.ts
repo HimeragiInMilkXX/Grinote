@@ -18,6 +18,7 @@ import { timerChoiceSchema } from "@/lib/timer/choice-schema";
 import { ruleTimerSuggestion, type TimerSuggestion } from "@/lib/timer/suggest";
 import { runTimerSuggestion } from "@/lib/timer/suggest-ai";
 import { errorMessage, intervalToDurationObject } from "@/utils/utils";
+import { requireActivePhase } from "@/lib/phases/data";
 import { loadSpontaneousGate } from "@/lib/spontaneous/data";
 import { canClarifyMore, MAX_PRECHECK_ROUNDS } from "@/lib/spontaneous/relevance";
 import { runSpontaneousRelevance } from "@/lib/spontaneous/run";
@@ -87,9 +88,10 @@ export const checkSpontaneousTask = async ( projectId: string, draftInput: Spont
         const gate = await loadSpontaneousGate( supabase, projectId );
         if( !gate.canStart ) return { ok: false, message: MESSAGES.blocked };
 
+        const phase = await requireActivePhase( supabase, projectId );
         const [ projectRes, nodesRes ] = await Promise.all( [
             supabase.from( "projects" ).select( "name, final_goal, description" ).eq( "id", projectId ).eq( "user_id", user.id ).maybeSingle(),
-            supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ),
+            supabase.from( "nodes" ).select( "task_name" ).eq( "project_id", projectId ).eq( "phase_id", phase.id ),
         ] );
 
         if( projectRes.error || !projectRes.data ) return { ok: false, message: MESSAGES.notFound };
@@ -100,7 +102,7 @@ export const checkSpontaneousTask = async ( projectId: string, draftInput: Spont
 
         const run = await runSpontaneousRelevance( {
             phase: "precheck",
-            project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description },
+            project: { name: projectRes.data.name, finalGoal: projectRes.data.final_goal, description: projectRes.data.description, phaseObjective: phase.objective },
             outline: capOutline( ( nodesRes.data ?? [] ).map( n => String( n.task_name ?? "" ) ) ),
             task: { name: draft.task_name, description: draft.description, timeLimitMinutes: draft.time_limit ? intervalToMinutes( draft.time_limit ) : null },
             clarifications,
@@ -121,7 +123,7 @@ export const checkSpontaneousTask = async ( projectId: string, draftInput: Spont
             at: new Date().toISOString(),
         };
 
-        const token = signPrecheckToken( { projectId, userId: user.id, draftHash: draftHash( draft ) }, precheck, precheckSecret() );
+        const token = signPrecheckToken( { projectId, userId: user.id, phaseId: phase.id, draftHash: draftHash( draft ) }, precheck, precheckSecret() );
 
         return { ok: true, status: "relevant", reason: precheck.reason, token };
 
@@ -187,10 +189,11 @@ export const startSpontaneousTask = async ( projectId: string, draftInput: Spont
 
         const user = await requireUser( supabase );
 
+        const phase = await requireActivePhase( supabase, projectId );
         const draft: SpontaneousDraft = parsedDraft.data;
         const normalized = normalizeDraft( draft );
 
-        const check = verifyPrecheckToken( token, { projectId, userId: user.id, draftHash: draftHash( normalized ) }, precheckSecret() );
+        const check = verifyPrecheckToken( token, { projectId, userId: user.id, phaseId: phase.id, draftHash: draftHash( normalized ) }, precheckSecret() );
         if( !check.ok ) return { ok: false, message: MESSAGES.token };
 
         // the same rules as the page: nothing pending today, nothing open
@@ -203,6 +206,7 @@ export const startSpontaneousTask = async ( projectId: string, draftInput: Spont
             user_id: user.id,
             node_id: null,
             project_id: projectId,
+            phase_id: phase.id,
             timer,
             spontaneous: toSnapshot( draft, check.precheck ),
         } ] );

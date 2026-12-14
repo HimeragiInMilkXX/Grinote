@@ -11,7 +11,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSepar
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { buildSettingsPatch, canRenameCharacter, CHARACTER_NAME_MAX, DAILY_GOAL_MAX_HOURS, projectToSettingsInput, type ProjectSettingsInput } from "@/lib/projects/settings";
+import { buildSettingsPatch, canRenameCharacter, CHARACTER_NAME_MAX, DAILY_GOAL_MAX_HOURS, projectToSettingsInput, settingsSourceFromProject, type ProjectSettingsInput } from "@/lib/projects/settings";
 import { WEEKDAYS } from "@/lib/projects/work-days";
 import { characterThumbnail } from "@/lib/character/level";
 import { format } from "date-fns";
@@ -44,8 +44,9 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
     const router = useRouter();
 
-    const saved = useMemo( () => projectToSettingsInput( project ), [ project ] );
-    const canRename = canRenameCharacter( project );
+    const current = useMemo( () => settingsSourceFromProject( project ), [ project ] );
+    const saved = useMemo( () => projectToSettingsInput( current ), [ current ] );
+    const canRename = canRenameCharacter( current );
 
     const [ editing, setEditing ] = useState( false );
     const [ saving, setSaving ] = useState( false );
@@ -56,7 +57,7 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
     // Same rules as the server action (buildSettingsPatch), checked against the saved row.
     const resolver: Resolver<ProjectSettingsInput> = async ( values ) => {
 
-        const result = buildSettingsPatch( project, values );
+        const result = buildSettingsPatch( current, values );
 
         if( result.ok ) return { values, errors: {} };
 
@@ -148,7 +149,7 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
 
     });
 
-    const characterName = project.characters?.name;
+    const characterName = project.activeCharacter.characters?.name;
 
     return (
 
@@ -172,20 +173,15 @@ const ProjectSettingsPanel = ( { project, hasActiveTask }: Props ) => {
                 {/* Locked details */}
                 <FieldGroup>
 
-                    <Field>
-                        <FieldLabel htmlFor="settings-final-goal" className="justify-between"> 最終目標 <LockedNote/> </FieldLabel>
-                        <Textarea id="settings-final-goal" value={project.final_goal} disabled readOnly className="max-h-[14vh]"/>
-                    </Field>
-
                     <div className="flex gap-4 items-center">
 
                         { characterName && (
-                            <Image src={characterThumbnail( project.characters )} width={72} height={72} className="aspect-square object-cover rounded-lg bg-muted" alt={characterName}/>
+                            <Image src={characterThumbnail( project.activeCharacter.characters )} width={72} height={72} className="aspect-square object-cover rounded-lg bg-muted" alt={characterName}/>
                         )}
 
                         <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm flex-1">
                             <span className="text-muted-foreground">キャラクター</span><span>{ characterName ?? "-" }</span>
-                            <span className="text-muted-foreground">レベル / XP</span><span>Lv.{ project.character_level } / { project.character_xp } XP</span>
+                            <span className="text-muted-foreground">レベル / XP</span><span>Lv.{ project.activeCharacter.level } / { project.activeCharacter.growth_xp } XP</span>
                             <span className="text-muted-foreground">連続日数</span><span>{ project.streak } 日</span>
                             <span className="text-muted-foreground">作成日</span><span>{ format( new Date( project.created_at ), "yyyy/MM/dd" ) }</span>
                         </div>

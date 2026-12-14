@@ -5,7 +5,7 @@ import { isLoadingAtom } from "@/components/miscellaneous/loading-overlay";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAtom } from "jotai";
 import { Controller, useForm } from "react-hook-form"
@@ -13,7 +13,7 @@ import z from "zod/v4"
 
 export const newProjectGoalFormSchema = z.object({
 
-    goal: z.string("Grinoteで身につけたい能力やスキルを入力してください").nonempty("Grinoteで身につけたい能力やスキルを入力してください")
+    goal: z.string().trim().min(1, "叶えたい夢を入力してください").max(4000, "夢は4000文字以内で入力してください")
 
 })
 
@@ -36,7 +36,8 @@ const NewProjectGoalForm = () => {
         <Card className="w-full sm:max-w-md">
 
             <CardHeader>
-                <CardTitle> 達成したい目標教えてください </CardTitle>
+                <CardTitle>どんな夢を叶えたいですか？</CardTitle>
+                <p className="text-sm text-muted-foreground">今すぐ叶えられるかは気にせず、挑戦したいことを自由に書いてみましょう。次に、取り組みやすい一歩に分けていきます。</p>
             </CardHeader>
 
             <CardContent>
@@ -49,7 +50,7 @@ const NewProjectGoalForm = () => {
                             control={form.control}
                             render={ ( { field, fieldState } ) => (
                                 <Field data-invalid={fieldState.invalid}>
-                                    <Input { ...field } id="new-project-goal-form-goal" aria-invalid={fieldState.invalid} placeholder="ヴィオラをマスターする..." autoComplete="off" />
+                                    <Textarea {...field} id="new-project-goal-form-goal" aria-label="叶えたい夢" aria-invalid={fieldState.invalid} maxLength={4000} placeholder="例：自分で作ったアニメーションを映画祭で上映したい" />
                                     { fieldState.invalid && (
                                         <FieldError errors={[fieldState.error]} />
                                     )}

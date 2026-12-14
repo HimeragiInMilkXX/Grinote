@@ -2,7 +2,7 @@
  * Signed pre-check pass for a 単発タスク. The pre-start AI check (`checkSpontaneousTask`) hands out
  * this token when the task is relevant; `startSpontaneousTask` refuses to run without a valid one,
  * so the start action can't be called directly with a task nobody checked. The token binds
- * project, user and the exact draft, expires after 30 minutes, and carries the pre-check result
+ * project, active phase, user and the exact draft, expires after 30 minutes, and carries the pre-check result
  * (reason, answered questions, model) that is stored on the record.
  *
  * HMAC-SHA256 with a key derived from the server-only SUPABASE_SECRET_KEY. Server code only.
@@ -15,6 +15,7 @@ export const PRECHECK_TOKEN_TTL_MS = 30 * 60_000;
 
 export interface PrecheckTokenSubject {
     projectId: string;
+    phaseId: string;
     userId: string;
     /** `draftHash` of the normalized draft */
     draftHash: string;
@@ -85,7 +86,7 @@ export function verifyPrecheckToken( token: unknown, subject: PrecheckTokenSubje
     if( !payload || typeof payload.exp !== "number" || !payload.precheck ) return { ok: false, reason: "format" };
     if( now > payload.exp ) return { ok: false, reason: "expired" };
 
-    if( payload.projectId !== subject.projectId || payload.userId !== subject.userId || payload.draftHash !== subject.draftHash ) return { ok: false, reason: "mismatch" };
+    if( payload.projectId !== subject.projectId || payload.phaseId !== subject.phaseId || payload.userId !== subject.userId || payload.draftHash !== subject.draftHash ) return { ok: false, reason: "mismatch" };
 
     return { ok: true, precheck: payload.precheck };
 

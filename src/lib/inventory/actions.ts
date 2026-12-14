@@ -50,13 +50,16 @@ export interface FeedOutcome {
     reaction: FeedReaction;
 }
 
-export async function feedItem( projectId: string, req: FeedRequest ): Promise<InventoryActionResult<{ feed: FeedOutcome }>> {
+export async function feedItem( projectId: string, req: FeedRequest, expectedCharacterId: string ): Promise<InventoryActionResult<{ feed: FeedOutcome }>> {
 
     try {
         const supabase = await createActionClient();
         const user = await requireUser( supabase );
 
         const result = await commitInventoryChange( supabase, { projectId, userId: user.id }, ( { state, project } ) => {
+            if( project.character.id !== expectedCharacterId ) {
+                throw new InventoryError( "conflict", "アクティブなキャラクターが変わりました。キャラクターを確認して、もう一度お試しください。" );
+            }
             const fed = applyFeed( state, { kind: req.kind, key: String( req.key ), quantity: Math.floor( Number( req.quantity ) ) }, project.prefs );
             return {
                 state: fed.state,

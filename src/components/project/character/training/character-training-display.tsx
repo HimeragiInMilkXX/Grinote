@@ -10,7 +10,7 @@ import CharacterGrowthStep from '../character-growth-step';
 import { Button } from '@/components/ui/button';
 import { useTutorialStep } from '@/hooks/useTutorialStep';
 import { inventoryVersionAtom } from '@/atoms/inventory_atoms';
-import { buildLevelCurve, getLevelState } from '@/lib/character/level';
+import { activeCharacterOf } from '@/lib/character/roster';
 import { consumeEnhancement, feedItem, getInventoryView } from '@/lib/inventory/actions';
 import type { InventoryView } from '@/lib/inventory/data';
 import { activeEffects, discoveryNameFor, enhancementBlock } from '@/lib/inventory/effects';
@@ -27,8 +27,14 @@ import { EnhancementDialog } from '@/components/inventory/enhancement-dialog';
 import { DiscoveriesDialog, RecipeBookDialog } from '@/components/inventory/book-dialogs';
 import { HistorySheet } from '@/components/inventory/history-sheet';
 import { MailboxDialog } from '@/components/inventory/mailbox-dialog';
+import CharacterRosterPanel from '../character-roster-panel';
 
-const CharacterTrainingDisplay = ( { project, initialView }: { project: Project; initialView: InventoryView }) => {
+const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask }: {
+    project: Project;
+    initialView: InventoryView;
+    catalog: CharacterSummary[];
+    hasOpenTask: boolean;
+}) => {
 
     // For onboarding
     const completeTutorialStep = useTutorialStep( project.id );
@@ -39,8 +45,9 @@ const CharacterTrainingDisplay = ( { project, initialView }: { project: Project;
 
     const [ view, setView ] = useState( initialView );
     const [ busy, setBusy ] = useState( false );
+    const activeCharacter = activeCharacterOf(view.roster);
 
-    const [ level, setLevel ] = useState( () => getLevelState( project.character_xp, buildLevelCurve( project.characters?.growth_step ) ).level );
+    const [ level, setLevel ] = useState( activeCharacter.level );
     const [ animating, setAnimating ] = useState( false );
     const [ skipToken, setSkipToken ] = useState( 0 );
 
@@ -68,12 +75,40 @@ const CharacterTrainingDisplay = ( { project, initialView }: { project: Project;
     const { state, prefs } = view;
     const now = new Date( view.now );
 
+    function applyRosterView(next: InventoryView) {
+        const nextActive = activeCharacterOf(next.roster);
+        setView(next);
+        if (nextActive.id !== activeCharacter.id) {
+            setLevel(nextActive.level);
+            setAnimating(false);
+            setFeedTarget(null);
+            setCustomRequest(null);
+            setPanel(null);
+        } else if (Number(nextActive.growth_xp) !== Number(activeCharacter.growth_xp)) {
+            characterXPBarRef.current?.setTotalXp(Number(nextActive.growth_xp));
+        }
+        bumpVersion(value => value + 1);
+    }
+
     async function feed( req: FeedRequest ) {
 
+        if (busy) return;
         setBusy( true );
-        const res = await feedItem( project.id, req );
-        setBusy( false );
+        let res: Awaited<ReturnType<typeof feedItem>>;
+        try {
+            res = await feedItem( project.id, req, activeCharacter.id );
+        } catch {
+            toast.error("食べさせた結果を確認できませんでした。");
+            return;
+        } finally {
+            setBusy(false);
+        }
 
+        if (res.view && activeCharacterOf(res.view.roster).id !== activeCharacter.id) {
+            applyRosterView(res.view);
+            if (!res.ok) toast.error(res.message);
+            return;
+        }
         if( res.view ) setView( res.view );
         bumpVersion( v => v + 1 );
 
@@ -82,9 +117,16 @@ const CharacterTrainingDisplay = ( { project, initialView }: { project: Project;
         setFeedTarget( null );
         setCustomRequest( null );
 
-        const plan = characterXPBarRef.current?.playXpGain( res.feed.xpGained );
-        // XP changed elsewhere (another tab, a confirmed task): show the server's total instead
-        if( plan && res.feed.xp && plan.before.totalXp !== res.feed.xp.before ) characterXPBarRef.current?.setTotalXp( res.feed.xp.after );
+        if( res.feed.xp ) {
+            const { before, after } = res.feed.xp;
+            if( after > before ) {
+                const plan = characterXPBarRef.current?.playXpGain( after - before );
+                // Another tab may already have awarded XP. Reconcile with the committed roster total.
+                if( plan && plan.before.totalXp !== before ) characterXPBarRef.current?.setTotalXp( after );
+            } else {
+                characterXPBarRef.current?.setTotalXp( after );
+            }
+        }
 
         riveCharacterRef.current?.react( res.feed.reaction );
         toast.success( `+${res.feed.xpGained} XP`, { description: res.feed.units.length > 1 ? `${res.feed.units.length}個 食べました` : undefined } );
@@ -113,19 +155,22 @@ const CharacterTrainingDisplay = ( { project, initialView }: { project: Project;
     const effects = activeEffects( state );
 
     return (
+      <>
+        <CharacterRosterPanel view={view} catalog={catalog} hasOpenTask={hasOpenTask} busy={busy}
+            setBusy={setBusy} onChanged={applyRosterView}/>
         <div className='flex flex-col gap-6 lg:flex-row lg:items-start'>
 
             {/* character */}
             <section className='flex flex-col gap-3 lg:w-[25vw] lg:shrink-0'>
-                <RiveCharacter character={project.characters} level={level} animating={animating} skipToken={skipToken}
+                <RiveCharacter key={activeCharacter.id} character={activeCharacter.characters} level={level} animating={animating} skipToken={skipToken}
                     ref={riveCharacterRef} className="h-full cursor-pointer" onMouseDown={onMouseDown}/>
 
-                <h2 className='font-bold text-2xl text-center'> { project.character_given_name } - { project.characters?.name } </h2>
+                <h2 className='font-bold text-2xl text-center'> { activeCharacter.given_name } - { activeCharacter.characters.name } </h2>
 
-                <CharacterXPBar ref={characterXPBarRef} growth_step={project.characters!.growth_step} initTotalXp={project.character_xp}
+                <CharacterXPBar key={activeCharacter.id} ref={characterXPBarRef} growth_step={activeCharacter.characters.growth_step} initTotalXp={Number(activeCharacter.growth_xp)}
                     onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}
                     onLevelUp={() => riveCharacterRef.current?.fireSuccess()}/>
-                <CharacterGrowthStep growth_step={project.characters!.growth_step}/>
+                <CharacterGrowthStep growth_step={activeCharacter.characters.growth_step}/>
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                     <div className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2">
@@ -240,6 +285,7 @@ const CharacterTrainingDisplay = ( { project, initialView }: { project: Project;
             <MailboxDialog projectId={project.id} open={panel === "mailbox"} onOpenChange={o => setPanel( o ? "mailbox" : null )}
                 items={view.mailbox} state={state} prefs={prefs} onClaimed={setView}/>
         </div>
+      </>
     )
 
 }

@@ -1,3 +1,5 @@
+import { loadProjectPhase } from '@/lib/phases/data';
+import { createClient } from '@/utils/supabase/server';
 import { getProject } from '@/lib/projects';
 import { tool } from 'ai';
 import { z } from 'zod';
@@ -18,7 +20,10 @@ export const getProjectInformation = tool({
   }),
   execute: async ({ project_id }) => {
 
-    const project: Project = await getProject( project_id );
+    const [ project, phase ] = await Promise.all( [
+        getProject( project_id ),
+        createClient().then( client => loadProjectPhase( client, project_id ) ),
+    ] );
 
     // work_days holds ISO weekday numbers (1 = Monday ... 7 = Sunday).
     const workDays = Array.isArray( project?.work_days ) ? workDayNames( project.work_days ) : null;
@@ -27,8 +32,10 @@ export const getProjectInformation = tool({
     // ownership, and character metadata are unnecessary for goal planning).
     const projectContext = {
         name: contextValue(project?.name),
+        status: project.status,
         description: contextValue(project?.description),
-        final_goal: contextValue(project?.final_goal),
+        ambition: contextValue(project.final_goal),
+        active_phase: phase ? { id: phase.id, title: phase.title, objective: phase.objective } : null,
         target_date: contextValue(project?.achieve_date_goal),
         created_at: contextValue(project?.created_at),
         daily_time_goal: contextValue(project?.daily_time_goal),

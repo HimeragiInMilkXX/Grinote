@@ -8,10 +8,12 @@ import { markRewardShown } from "@/app/project/[projectId]/task_complete/serverA
 import { OnAirRecord } from "@/types/records";
 import { useTutorialStep } from "@/hooks/useTutorialStep";
 
+import type { ProjectCharacter } from "@/lib/character/roster";
+
 type TaskCompleteCharacterProps = {
 
     record: OnAirRecord;
-    project: Project;
+    character: ProjectCharacter;
     /** Total XP the bar starts at. */
     initTotalXp: number;
     /** XP to animate on top of it (0 = show the final state, e.g. on a revisit). */
@@ -23,16 +25,16 @@ type TaskCompleteCharacterProps = {
  * Plays the reward animation. The XP was already saved at completion, so nothing here writes XP;
  * it only marks the animation as shown.
  */
-const TaskCompleteCharacter = ( { record, project, initTotalXp, xpGained }: TaskCompleteCharacterProps ) => {
+const TaskCompleteCharacter = ( { record, character, initTotalXp, xpGained }: TaskCompleteCharacterProps ) => {
 
     // For onboarding
-    const completeTutorialStep = useTutorialStep( project.id );
+    const completeTutorialStep = useTutorialStep( record.project_id );
 
     const riveCharacterRef = useRef<RiveCharacterHandle>(null);
 
     const characterXPBarRef = useRef<CharacterXPBarHandle>(null);
 
-    const [ level, setLevel ] = useState( () => getLevelState( initTotalXp, buildLevelCurve( project.characters?.growth_step ) ).level );
+    const [ level, setLevel ] = useState( () => getLevelState( initTotalXp, buildLevelCurve( character.characters?.growth_step ) ).level );
     const [ animating, setAnimating ] = useState( false );
     const [ skipToken, setSkipToken ] = useState( 0 );
 
@@ -66,7 +68,7 @@ const TaskCompleteCharacter = ( { record, project, initTotalXp, xpGained }: Task
 
         const fallback = setTimeout( playReward, 2000 );
 
-        if( !record.reward_redeemed ) markRewardShown( record.id, project.id ).catch( () => {} );
+        if( !record.reward_redeemed ) markRewardShown( record.id, record.project_id ).catch( () => {} );
 
         return () => clearTimeout( fallback );
 
@@ -75,9 +77,9 @@ const TaskCompleteCharacter = ( { record, project, initTotalXp, xpGained }: Task
     return (
         <div className="flex flex-col items-center gap-2">
             {/* capped: at full column width the character alone was taller than the screen */}
-            <RiveCharacter character={project.characters} level={level} animating={animating} skipToken={skipToken}
+            <RiveCharacter character={character.characters} level={level} animating={animating} skipToken={skipToken}
                 ref={riveCharacterRef} className="size-[min(34dvh,18rem)]" onRiveReady={onRiveReady}/>
-            <CharacterXPBar ref={characterXPBarRef} initTotalXp={initTotalXp} growth_step={project.characters!.growth_step}
+            <CharacterXPBar ref={characterXPBarRef} initTotalXp={initTotalXp} growth_step={character.characters.growth_step}
                 onLevelUp={() => riveCharacterRef.current?.fireSuccess()}
                 onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}/>
         </div>

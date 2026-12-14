@@ -7,6 +7,7 @@ import { RefObject, useEffect, useImperativeHandle, useRef, useState } from "rea
 import { atom, useSetAtom } from "jotai";
 import { FastForward } from "lucide-react";
 import { useCharacterLevel } from "@/hooks/useCharacterLevel";
+import { CHARACTER_LEVEL_CAP } from "@/lib/character/roster";
 import { getLevelState, type GrowthStep, type XpGainPlan, type XpGainSegment } from "@/lib/character/level";
 
 type CharacterXPBarProps = {
@@ -129,11 +130,13 @@ const CharacterXPBar = ( { ref, initTotalXp, growth_step, onLevelUp, onDisplayLe
     // EXPOSED FUNCTIONS
     useImperativeHandle( ref, () => ( { playXpGain, setTotalXp: snapTo, skip } ) )
 
+    const capped = displayLv >= CHARACTER_LEVEL_CAP;
+
     return (
         <div className="flex items-center gap-2 w-full">
-            <Progress value={progress} className="w-full [&>div>div]:transition-none!">
-                <ProgressLabel>Lv.{displayLv}</ProgressLabel>
-                <span className="ml-auto text-sm text-muted-foreground tabular-nums">{ Math.floor( displayXp.into ) } / { displayXp.need } XP</span>
+            <Progress value={capped ? 100 : progress} className="w-full [&>div>div]:transition-none!">
+                <ProgressLabel>Lv.{Math.min( displayLv, CHARACTER_LEVEL_CAP )}</ProgressLabel>
+                <span className="ml-auto text-sm text-muted-foreground tabular-nums">{ capped ? "レベル上限" : `${Math.floor( displayXp.into )} / ${displayXp.need} XP` }</span>
             </Progress>
             { animating && (
                 <Button size="sm" variant="outline" className="shrink-0 cursor-pointer" onClick={skip}>

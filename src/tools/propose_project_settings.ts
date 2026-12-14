@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { settingsSourceFromProject } from "@/lib/projects/settings";
 import { getProject } from "@/lib/projects";
 import { checkSettingsProposal, type SettingsProposal, type SettingsProposalChange } from "@/lib/projects/settings-proposal";
 import { createClient } from "@/utils/supabase/server";
@@ -37,7 +38,7 @@ export const proposeProjectSettings = tool({
             .eq( "project_id", project_id ).in( "status", [ "active", "paused", "reviewing" ] );
         if( ( count ?? 0 ) > 0 ) throw new Error( "タスクの実行中、またはレポートが未提出のため、今は設定を変更できません。先にタスクを完了（または中止）するようユーザーに伝え、再試行はしないでください。" );
 
-        const checked = checkSettingsProposal( project, proposal );
+        const checked = checkSettingsProposal( settingsSourceFromProject( project ), proposal );
         if( !checked.ok ) throw new Error( `設定の提案が正しくありません:\n- ${checked.problems.join( "\n- " )}` );
 
         return { status: "draft", project_id, reason, proposal: checked.proposal, changes: checked.changes };

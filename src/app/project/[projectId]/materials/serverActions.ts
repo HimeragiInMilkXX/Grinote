@@ -5,6 +5,7 @@ import { MaterialEditFormOutput } from "@/components/material/edit/material-edit
 import { Material, MaterialArrangableColumns, MaterialFilterableColumns, MaterialPagination, MaterialSummary } from "@/types/materials";
 import { MATERIAL_PIN_LIMIT } from "@/lib/materials/config";
 import type { PickerNode } from "@/lib/materials/node-order";
+import { loadProjectPhase } from "@/lib/phases/data";
 import { createClient, requireUser } from "@/utils/supabase/server";
 
 export const getMaterial = async ( project_id: string, material_id: number ): Promise<Material> => {
@@ -347,7 +348,9 @@ export const listProjectNodes = async ( project_id: string ): Promise<PickerNode
 
     await requireUser( supabase );
 
-    const { data, error } = await supabase.from("nodes").select(`id, task_name, parent_node_id, isRoot, isCompleted`).eq("project_id", project_id);
+    const phase = await loadProjectPhase( supabase, project_id );
+    if( !phase ) return [];
+    const { data, error } = await supabase.from("nodes").select(`id, task_name, parent_node_id, isRoot, isCompleted`).eq("project_id", project_id).eq( "phase_id", phase.id );
 
     if( error ) throw error.message;
 
@@ -410,7 +413,7 @@ export const nodeExists = async ( project_id: string, node_id: string ) => {
 const linkableNodeIds = async ( project_id: string ) =>
     new Set( ( await listProjectNodes( project_id ) ).filter( n => !n.isRoot ).map( n => n.id ) );
 
-const ROOT_LINK_ERROR = "ルート（最終目標）ノードにはマテリアルをリンクできません";
+const ROOT_LINK_ERROR = "ルート（フェーズ目標）ノードにはマテリアルをリンクできません";
 
 /** Replace all node links of a material. */
 export const setMaterialNodeLinks = async ( project_id: string, material_id: number, node_ids: string[] ) => {
@@ -425,10 +428,11 @@ export const setMaterialNodeLinks = async ( project_id: string, material_id: num
 
     const linkable = await linkableNodeIds( project_id );
 
-    if( node_ids.some( id => !linkable.has( id ) ) ) throw new Error( ROOT_LINK_ERROR );
+    const linked = new Set( ( current ?? [] ).map( r => r.node_id as string ) );
+    if( node_ids.some( id => !linkable.has( id ) && !linked.has( id ) ) ) throw new Error( ROOT_LINK_ERROR );
 
-    const wanted = new Set( node_ids );
-    const existing = new Set( ( current ?? [] ).map( r => r.node_id as string ) );
+    const wanted = new Set( node_ids.filter( id => linkable.has( id ) ) );
+    const existing = new Set( [ ...linked ].filter( id => linkable.has( id ) ) );
 
     await addLinks( supabase, project_id, [ ...wanted ].filter( id => !existing.has( id ) ).map( node_id => ( { material_id, node_id } ) ) );
     await removeLinks( supabase, project_id, [ ...existing ].filter( id => !wanted.has( id ) ).map( node_id => ( { material_id, node_id } ) ) );

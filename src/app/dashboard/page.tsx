@@ -1,3 +1,4 @@
+import { PROJECT_WITH_ROSTER, projectWithRoster } from "@/lib/character/roster-data";
 import DashboardProjectList from "@/components/project/dashboard-project-list";
 import { buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/server";
@@ -15,7 +16,7 @@ const Dashboard = async () => {
     const user = await redirectIfNotAuthenticated( "/login" );
     
     // the project opened last comes first (projects.last_opened_at, stamped by the project layout)
-    const { data: projects, error: projectError } = await supabase.from('projects').select('*, characters ( * )').eq("user_id", user?.id)
+    const { data: projects, error: projectError } = await supabase.from('projects').select(PROJECT_WITH_ROSTER).eq("user_id", user?.id)
         .order( "last_opened_at", { ascending: false, nullsFirst: false } )
         .order( "created_at", { ascending: false } )
 
@@ -38,7 +39,7 @@ const Dashboard = async () => {
                 </div>
             </section>
 
-            <DashboardProjectList projects={projects} />
+            <DashboardProjectList projects={projects.map( projectWithRoster )} />
             { TUTORIAL_ENABLED && <ApproachTutorialDialog isIntroductionDone={isIntroductionDone}/> }
 
         </div>

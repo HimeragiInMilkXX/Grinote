@@ -29,6 +29,9 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
 
     const { projectId } = await params;
 
+    const project = await getProject(projectId);
+    if (project.status !== "active") redirect(`/project/${projectId}/dashboard`);
+
     // a finished task waits for its report before anything else can start
     const [ pendingReport, activeTask ]: [ Awaited<ReturnType<typeof getPendingReport>>, OnAirRecord | null ] = await Promise.all( [ getPendingReport( projectId ), getActiveTask( projectId ) ] );
     if( pendingReport ) redirect( `/project/${projectId}/task_report?recordId=${pendingReport.id}` );
@@ -70,8 +73,7 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
     const parentId = activeTask.nodes?.parent_node_id ?? null;
 
     // the extras are best-effort: the timer must show even when one of them fails
-    const [ project, linkedMaterials, todayOtherFocusMs, schedule, parent ]: [ Project, MaterialSummary[], number, Awaited<ReturnType<typeof loadScheduleView>>, { task_name: string; isRoot: boolean } | null ] = await Promise.all( [
-        getProject( projectId ),
+    const [ linkedMaterials, todayOtherFocusMs, schedule, parent ]: [ MaterialSummary[], number, Awaited<ReturnType<typeof loadScheduleView>>, { task_name: string; isRoot: boolean } | null ] = await Promise.all( [
         nodeId_ ? getNodeLinks( projectId, nodeId_ ).catch( (): MaterialSummary[] => [] ) : Promise.resolve( [] as MaterialSummary[] ),
         loadTodayFocusMs( supabase, projectId, todayKey, { excludeRecordId: activeTask.id } ).catch( () => 0 ),
         loadScheduleView( supabase, projectId ).catch( () => null ),

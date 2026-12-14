@@ -1,4 +1,5 @@
 import type { CalendarEntry } from "@/lib/calendar/week";
+import { phaseHref } from "@/lib/phases/roadmap";
 import { projectColorStyle } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
 import { Check, Flag } from "lucide-react";
@@ -37,7 +38,7 @@ const CalendarEntryBlock = ( { entry, isPast, pendingCount = 0 }: Props ) => {
     return (
 
         <Link
-            href={`/project/${entry.projectId}/tree`}
+            href={phaseHref(entry.projectId, "tree", entry.phaseId)}
             draggable={false}
             title={label}
             aria-label={`${label}（ゴールツリーを開く）`}

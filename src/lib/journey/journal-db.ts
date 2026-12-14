@@ -20,11 +20,12 @@ export async function loadJournal( supabase: SupabaseClient, recordId: number ):
  * Creates the journal of a record that just went to 'reviewing', with the task snapshot taken now
  * (its estimate is what the reward uses). Does nothing if it exists already (after 作業に戻る).
  */
-export async function createJournalSnapshot( supabase: SupabaseClient, args: { recordId: number; projectId: string; userId: string; nodeId: string | null; node: JournalNodeSnapshot | null } ): Promise<void> {
+export async function createJournalSnapshot( supabase: SupabaseClient, args: { recordId: number; projectId: string; userId: string; phaseId: string; nodeId: string | null; node: JournalNodeSnapshot | null } ): Promise<void> {
 
     const { error } = await supabase.from( "task_journals" ).upsert( {
         record_id: args.recordId,
         project_id: args.projectId,
+        phase_id: args.phaseId,
         user_id: args.userId,
         node_id: args.nodeId,
         task_name: args.node?.task_name ?? "",
@@ -43,6 +44,7 @@ export async function updateJournal( supabase: SupabaseClient, row: TaskJournalR
         .from( "task_journals" )
         .update( patch )
         .eq( "record_id", row.record_id )
+        .eq( "phase_id", row.phase_id )
         .eq( "updated_at", row.updated_at )
         .select( "*" );
 

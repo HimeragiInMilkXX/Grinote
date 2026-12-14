@@ -2,7 +2,10 @@
 
 import { NEXT_ACTION_ENABLED } from "@/lib/next-action/config";
 import { CALENDAR_TIMEZONE, CALENDAR_WEEKS_AROUND } from "@/lib/calendar/config";
-import { buildCalendarWeeks, calendarRange, workedDaysByProject, type CalendarProject, type CalendarWeek } from "@/lib/calendar/week";
+import { buildCalendarWeeks, calendarRange, scheduledDaysByProject, workedDaysByProject, type CalendarProject, type CalendarWeek } from "@/lib/calendar/week";
+import { resolveCalendarScope } from "@/lib/calendar/scope";
+import { loadPhaseOptions } from "@/lib/phases/data";
+import type { PhaseOption } from "@/lib/phases/roadmap";
 import { isProjectColor, PROJECT_COLORS, type ProjectColor } from "@/lib/projects/colors";
 import { addDaysToKey, dateKeyInZone, startOfDayKey } from "@/lib/rewards/streaks";
 import { createClient, requireUser } from "@/utils/supabase/server";
@@ -20,6 +23,10 @@ export type CalendarData = {
     todayKey: string;
     weeksAround: number;
     legend: CalendarLegendItem[];
+    projects: { id: string; name: string }[];
+    phases: PhaseOption[];
+    projectId: string | null;
+    phase: PhaseOption | null;
     /** for the focused-day panel (src/lib/calendar/day-panel.ts) */
     panelProjects: DayPanelProjectInput[];
     plans: CalendarPlan[];
@@ -40,17 +47,19 @@ type SavedPlanRow = {
 };
 
 /** The current (latest saved) next action of each project, with current task names. Never throws. */
-async function loadCalendarPlans( supabase: SupabaseClient, userId: string ): Promise<CalendarPlan[]> {
+async function loadCalendarPlans( supabase: SupabaseClient, userId: string, projectId: string | null, phaseId?: string ): Promise<CalendarPlan[]> {
 
     if( !NEXT_ACTION_ENABLED ) return [];
 
     try {
 
-        const { data, error } = await supabase
+        let query = supabase
             .from( "next_actions" )
             .select( "project_id, kind, scheduled_for, saved_at, progress_node_id, practice_node_id, progress_task_name, practice_task_name, progress_done_at, practice_done_at" )
             .eq( "user_id", userId ).eq( "status", "saved" )
             .order( "saved_at", { ascending: false } );
+        if( projectId ) query = query.eq( "project_id", projectId );
+        const { data, error } = await query;
 
         if( error ) throw new Error( error.message );
 
@@ -61,14 +70,19 @@ async function loadCalendarPlans( supabase: SupabaseClient, userId: string ): Pr
         const names = new Map<string, string>();
 
         if( nodeIds.length ) {
-            const { data: nodes, error: nodeError } = await supabase.from( "nodes" ).select( "id, task_name" ).in( "id", nodeIds );
+            let query = supabase.from( "nodes" ).select( "id, task_name" ).in( "id", nodeIds );
+            if( phaseId ) query = query.eq( "phase_id", phaseId );
+            const { data: nodes, error: nodeError } = await query;
             if( nodeError ) throw new Error( nodeError.message );
             for( const n of nodes ?? [] ) names.set( n.id, n.task_name );
         }
 
         const nameOf = ( id: string | null, snapshot: string | null ) => ( id && names.get( id ) ) || snapshot || "（削除されたタスク）";
 
-        return [ ...latest.values() ].map( r => ( {
+        return [ ...latest.values() ].filter( r => !phaseId || (
+            !!r.progress_node_id && names.has( r.progress_node_id )
+            && ( r.kind !== "practice_progress" || ( !!r.practice_node_id && names.has( r.practice_node_id ) ) )
+        ) ).map( r => ( {
             projectId: r.project_id,
             kind: r.kind,
             scheduledFor: r.scheduled_for,
@@ -92,23 +106,28 @@ async function loadCalendarPlans( supabase: SupabaseClient, userId: string ): Pr
  * plus the done ones from `firstKey` on. Names and tree order come from each project's tree.
  * Never throws (the calendar still works without the schedule, e.g. before the migration).
  */
-async function loadCalendarSchedule( supabase: SupabaseClient, userId: string, projectIds: string[], firstKey: string, todayKey: string ): Promise<CalendarScheduleEntry[]> {
+async function loadCalendarSchedule( supabase: SupabaseClient, userId: string, projectIds: string[], firstKey: string, todayKey: string, phaseId?: string ): Promise<CalendarScheduleEntry[]> {
 
     if( projectIds.length === 0 ) return [];
 
     try {
 
-        const [ itemsRes, nodesRes ] = await Promise.all( [
-            supabase.from( "schedule_items" ).select( SCHEDULE_ITEM_SELECT )
+        let itemsQuery = supabase.from( "schedule_items" )
+                .select( phaseId ? `${SCHEDULE_ITEM_SELECT}, nodes!inner(phase_id)` : SCHEDULE_ITEM_SELECT )
                 .eq( "user_id", userId )
-                .or( `done_at.is.null,scheduled_for.gte.${firstKey}` ),
-            supabase.from( "nodes" ).select( `project_id, ${PLAN_NODE_SELECT}` ).in( "project_id", projectIds ),
-        ] );
+                .in( "project_id", projectIds )
+                .or( `done_at.is.null,scheduled_for.gte.${firstKey}` );
+        let nodesQuery = supabase.from( "nodes" ).select( `project_id, ${PLAN_NODE_SELECT}` ).in( "project_id", projectIds );
+        if( phaseId ) {
+            itemsQuery = itemsQuery.eq( "nodes.phase_id", phaseId );
+            nodesQuery = nodesQuery.eq( "phase_id", phaseId );
+        }
+        const [ itemsRes, nodesRes ] = await Promise.all( [ itemsQuery, nodesQuery ] );
 
         if( itemsRes.error ) throw new Error( itemsRes.error.message );
         if( nodesRes.error ) throw new Error( nodesRes.error.message );
 
-        const items = ( itemsRes.data ?? [] ) as ScheduleItemRow[];
+        const items = ( itemsRes.data ?? [] ) as unknown as ScheduleItemRow[];
         const nodesOf = new Map<string, PlanNodeRow[]>();
         for( const row of ( nodesRes.data ?? [] ) as unknown as ( PlanNodeRow & { project_id: string } )[] ) {
             const list = nodesOf.get( row.project_id ) ?? [];
@@ -141,7 +160,7 @@ async function loadCalendarSchedule( supabase: SupabaseClient, userId: string, p
 }
 
 /** All of the user's projects laid out on the weeks around today (CALENDAR_WEEKS_AROUND on each side). */
-export async function getCalendarData(): Promise<CalendarData> {
+export async function getCalendarData( requestedProject?: string | string[], requestedPhase?: string | string[] ): Promise<CalendarData> {
 
     const supabase = await createClient();
     const user = await requireUser( supabase );
@@ -158,22 +177,29 @@ export async function getCalendarData(): Promise<CalendarData> {
         .order( "created_at" );
 
     if( projectError ) throw new Error( projectError.message );
+    const ownedProjects = projectRows ?? [];
+    const { projectId } = resolveCalendarScope( ownedProjects, [], requestedProject, undefined );
+    const phases = projectId ? await loadPhaseOptions( supabase, projectId ) : [];
+    const { phase } = resolveCalendarScope( ownedProjects, phases, projectId, requestedPhase );
 
     const rangeStart = startOfDayKey( firstKey, CALENDAR_TIMEZONE ).toISOString();
     const rangeEnd = startOfDayKey( addDaysToKey( lastKey, 1 ), CALENDAR_TIMEZONE ).toISOString();
 
     // records that started or ended inside the visible range (abandoned attempts don't count as work)
-    const { data: recordRows, error: recordError } = await supabase
+    let records = supabase
         .from( "records" )
-        .select( "project_id, started_at, ended_at" )
+        .select( "project_id, phase_id, started_at, ended_at" )
         .eq( "user_id", user.id )
         .neq( "status", "abandoned" )
         .lt( "started_at", rangeEnd )
         .or( `started_at.gte.${rangeStart},ended_at.gte.${rangeStart}` );
+    if( projectId ) records = records.eq( "project_id", projectId );
+    if( phase ) records = records.eq( "phase_id", phase.id );
+    const { data: recordRows, error: recordError } = await records;
 
     if( recordError ) throw new Error( recordError.message );
 
-    const projects: CalendarProject[] = ( projectRows ?? [] ).map( p => ( {
+    const projects: CalendarProject[] = ownedProjects.filter( p => !projectId || p.id === projectId ).map( p => ( {
         id: p.id,
         name: p.name,
         color: p.color,
@@ -183,19 +209,27 @@ export async function getCalendarData(): Promise<CalendarData> {
     } ) );
 
     const [ plans, scheduleEntries ] = await Promise.all( [
-        loadCalendarPlans( supabase, user.id ),
-        loadCalendarSchedule( supabase, user.id, projects.map( p => p.id ), firstKey, todayKey ),
+        loadCalendarPlans( supabase, user.id, projectId, phase?.id ),
+        loadCalendarSchedule( supabase, user.id, projects.map( p => p.id ), firstKey, todayKey, phase?.id ),
     ] );
 
     const workedDays = workedDaysByProject( recordRows ?? [], date => dateKeyInZone( date, CALENDAR_TIMEZONE ) );
 
     return {
-        weeks: buildCalendarWeeks( { projects, workedDays, todayKey, weeksAround } ),
+        weeks: buildCalendarWeeks( {
+            projects, workedDays, todayKey, weeksAround,
+            phaseId: phase?.id,
+            scheduledDays: scheduledDaysByProject( scheduleEntries ),
+        } ),
         todayKey,
         weeksAround,
         panelProjects: projects.map( p => ( { id: p.id, name: p.name, color: p.color, work_days: p.work_days, achieve_date_goal: p.achieve_date_goal } ) ),
         plans,
         scheduleEntries,
+        projects: ownedProjects.map( p => ( { id: p.id, name: p.name } ) ),
+        phases,
+        projectId,
+        phase,
         legend: projects.map( p => ( { id: p.id, name: p.name, color: isProjectColor( p.color ) ? p.color : PROJECT_COLORS[0].key } ) ),
     };
 

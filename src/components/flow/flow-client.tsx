@@ -54,6 +54,7 @@ type ClientPoint = { clientX: number, clientY: number }
 interface FlowClientProps {
 
     hasActiveTask: boolean;
+    readOnly?: boolean;
     /** a 単発タスク (no node) runs / waits for its report: the tree stays editable, but no node can start */
     spontaneousOpen?: "running" | "report" | null;
     /** 単発タスク may start now (today's plan is done, nothing is open) */
@@ -61,7 +62,8 @@ interface FlowClientProps {
     initialNodes: TaskNodeType[];
     initialEdges: Edge[];
     project_id: string;
-    saveGraphToNodes: ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string ) => Promise<{ idMap: IdMap }>;
+    phaseId: string;
+    saveGraphToNodes: ( rawData: ReactFlowJsonObject<TaskNodeType, Edge>, project_id: string, phaseId: string ) => Promise<{ idMap: IdMap }>;
     isInitialEditMode?: boolean
     /** nodes of the saved next action (highlighted) */
     /** node of the running task (or the pending report) */
@@ -151,7 +153,7 @@ const FlowNotice = ( { children }: { children: React.ReactNode } ) => (
     </Panel>
 )
 
-function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneous = false, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
+function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, canStartSpontaneous = false, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, phaseId, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
 
     // For onboarding
     const advanceTutorial = useTutorialStep( project_id );
@@ -194,14 +196,14 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
     const scheduleVersion = useAtomValue( scheduleVersionAtom );
     const firstScheduleVersion = useRef( scheduleVersion );
     useEffect( () => {
-        if( scheduleVersion !== firstScheduleVersion.current ) reloadScheduleHighlights();
+        if( !readOnly && scheduleVersion !== firstScheduleVersion.current ) reloadScheduleHighlights();
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ scheduleVersion ] );
 
-    const canEdit = !hasActiveTask && isEditMode;
+    const canEdit = !readOnly && !hasActiveTask && isEditMode;
 
     // Helper functions for the graph
-    const { screenToFlowPosition } = useReactFlow();
+    const { screenToFlowPosition, fitView } = useReactFlow();
 
 
     // Ref of the ReactFlow Div Element
@@ -500,6 +502,7 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
     // React to changes, for example to exclude some changes from undo/redo history
     const onNodesChange = ( changes: NodeChange<TaskNodeType>[] ) => {
 
+        if( changes.length === 0 || (readOnly && changes.some(change => change.type !== "dimensions" && change.type !== "select")) ) return;
         const first = changes[0];
         let ignore = first.type === "dimensions" || first.type === "position";
 
@@ -621,7 +624,7 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
 
             const hadChanges = requiresSaveAction;
 
-            const { idMap } = await saveGraphToNodes( rfInstance.toObject(), project_id );
+            const { idMap } = await saveGraphToNodes( rfInstance.toObject(), project_id, phaseId );
 
             // The server gave some nodes new ids (an id was invalid or already used elsewhere): follow them
             if( Object.keys( idMap ).length > 0 ) {
@@ -794,7 +797,7 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
     const [ graphEditRequest, setGraphEditRequest ] = useAtom(graphEditRequestAtom);
 
     // Re-apply the accepted proposal to the CURRENT canvas, which may be newer than the draft
-    const editRequestForProject = graphEditRequest?.project_id === project_id ? graphEditRequest : null;
+    const editRequestForProject = !readOnly && graphEditRequest?.project_id === project_id && graphEditRequest.phaseId === phaseId ? graphEditRequest : null;
 
     const getEditResult = () => editRequestForProject
         ? applyTreeChanges(
@@ -816,6 +819,7 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
 
         // One undoable step: apply the changes and lay out the merged tree
         setElements( () => getLayoutedElements( result.graph.nodes, result.graph.edges ), "destroyFuture", false );
+        void fitView({ padding: 0.16, duration: 180 });
         setGraphEditRequest( null );
 
         // Accepted proposals are only persisted once the tree is saved
@@ -843,7 +847,8 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
                 edges={elements.edges}
 
                 onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
+                onEdgesChange={readOnly ? undefined : onEdgesChange}
+                deleteKeyCode={readOnly ? null : undefined}
 
                 onNodeClick={onNodeClick}
 
@@ -861,8 +866,8 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
                 onConnectStart={onConnectStart}
                 onConnectEnd={onConnectEnd}
 
-                nodesConnectable={isEditMode}
-                nodesDraggable={isEditMode}
+                nodesConnectable={canEdit}
+                nodesDraggable={canEdit}
 
                 tabIndex={0}
                 fitView
@@ -887,10 +892,10 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
                         <DraggablePanel>
                             { onPointerDown => isEditMode
                                 ? <NodeDataDisplayEditor project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} requiresSaveAction={() => setRequiresSaveAction(true)}/>
-                                : <NodeDataConfirmPanel project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} spontaneousOpen={spontaneousOpen}/> }
+                                : <NodeDataConfirmPanel project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} spontaneousOpen={spontaneousOpen} readOnly={readOnly}/> }
                         </DraggablePanel>
 
-                        : <div className="flex flex-col items-end gap-2">
+                        : !readOnly && <div className="flex flex-col items-end gap-2">
                             <p className='text-2xl'> { isEditMode ? "右クリックから始めましょう！" : "今日はどれにしますか？" } </p>
                             { !isEditMode && canStartSpontaneous && (
                                 <Button variant="outline" nativeButton={false} render={ <Link href={`/project/${project_id}/spontaneous`}/> }>
@@ -947,7 +952,7 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
                     onChanged={state => setNextActionHighlights( planHighlights( state.saved ) )}/> }
 
                 {/* Reminder of if there is less than two node */}
-                { (elements.nodes.length <= 1 && !isEditMode) && (
+                { (!readOnly && elements.nodes.length <= 1 && !isEditMode) && (
                     <FlowNotice>
                         <p className='text-xl'> まだタスクなさそうですね！ </p>
                         <Button onClick={() => setIsEditMode(true)}> まずは作ろう </Button>
@@ -956,11 +961,11 @@ function FlowClient( { hasActiveTask, spontaneousOpen = null, canStartSpontaneou
 
                 {/* Active enhancement effects (display only) */}
                 <Panel position="bottom-left" className="max-w-[60%]">
-                    <ActiveEffectsBadges projectId={project_id}/>
+                    {!readOnly && <ActiveEffectsBadges projectId={project_id}/>}
                 </Panel>
 
                 {/* Switching mode */}
-                { !hasActiveTask && (
+                { !readOnly && !hasActiveTask && (
                     <Panel position="top-left" className="select-none">
                         <div className="flex items-center space-x-3">
                             <Switch className="cursor-pointer" size="xl" id="airplane-mode" checked={isEditMode} onCheckedChange={setIsEditMode}/>

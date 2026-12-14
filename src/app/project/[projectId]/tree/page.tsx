@@ -1,57 +1,65 @@
 import { ReactFlowProvider } from "@xyflow/react";
-import { OnAirRecord } from "@/types/records";
-import { getActiveTask, getPendingReport } from "../onair/serverActions";
 import FlowClient from "@/components/flow/flow-client";
-import { fetchGraph, saveGraphToNodes } from "./serverActions";
+import PageShell from "@/components/layout/page-shell";
+import { PhaseContext } from "@/components/project/roadmap/phase-context";
+import { PhaseSetupLink, phaseViewNotice } from "@/components/project/roadmap/phase-view";
+import { loadViewedPhase } from "@/lib/phases/data";
 import { loadNextActionSummary } from "@/lib/next-action/data";
 import { planHighlights } from "@/lib/next-action/resolve";
 import { loadTodayScheduleHighlights } from "@/lib/schedule/data";
-import { createClient } from "@/utils/supabase/server";
 import { loadSpontaneousGate } from "@/lib/spontaneous/data";
+import { getProject } from "@/lib/projects";
+import { createClient } from "@/utils/supabase/server";
+import { getActiveTask, getPendingReport } from "../onair/serverActions";
+import { fetchGraph, saveGraphToNodes } from "./serverActions";
 
-type Props = {
+export default async function ProjectPageTree({ searchParams, params }: PageProps<"/project/[projectId]/tree">) {
+    const [{ projectId }, query, supabase] = await Promise.all([params, searchParams, createClient()]);
+    const [phase, project] = await Promise.all([loadViewedPhase(supabase, projectId, query.phase), getProject(projectId)]);
+    if (!phase) return <PageShell size="md"><PhaseSetupLink projectId={projectId}/></PageShell>;
 
-    searchParams: Promise<{ [ key: string ]: string | undefined }>;
-    params: Promise<{ projectId: string }>
-
-}
-
-const ProjectPageTree = async ( { searchParams, params }: Props ) => {
-
-    const query = await searchParams;
-
-    let isInitialEditMode = query.isInitialEditMode == null ? true : ( query.isInitialEditMode === "true" );
-
-    const { projectId } = await params;
-
-    const supabase = await createClient();
-
-    // the node of a finished task must stay as it is until its report is confirmed
-    const [ activeTask, pendingReport, { nodes, edges }, nextAction, scheduleHighlights, spontaneousGate ] = await Promise.all( [
-        getActiveTask( projectId ) as Promise<OnAirRecord | null>,
-        getPendingReport( projectId ),
-        fetchGraph( projectId ),
-        loadNextActionSummary( supabase, projectId ),
-        loadTodayScheduleHighlights( supabase, projectId ),
-        loadSpontaneousGate( supabase, projectId ),
-    ] );
-
-    // a 単発タスク has no node: it doesn't lock the tree
-    const nodeTaskOpen = !!activeTask?.node_id || !!pendingReport?.node_id;
-    const spontaneousOpen: "running" | "report" | null = !nodeTaskOpen && activeTask ? "running" : !nodeTaskOpen && pendingReport ? "report" : null;
-
-    if( nodeTaskOpen ) {
-
-        isInitialEditMode = false;
-
+    const title = `ツリー — ${phase.title}`;
+    const notice = phaseViewNotice(phase.status);
+    const historical = phase.status === "completed";
+    if (phase.status === "upcoming" || phase.status === "skipped") {
+        return (
+            <PageShell size="md" className="pt-16">
+                <PhaseContext page="tree" phaseId={phase.id}/>
+                <h1 className="text-xl font-semibold">{title}</h1>
+                <p className="text-sm text-muted-foreground">{notice}</p>
+                <p className="whitespace-pre-wrap">{phase.objective}</p>
+            </PageShell>
+        );
     }
 
+    const readOnly = historical || project.status !== "active";
+    const [{ nodes, edges }, activeTask, pendingReport, nextAction, scheduleHighlights, spontaneousGate] = await Promise.all([
+        fetchGraph(projectId, phase.id),
+        readOnly ? null : getActiveTask(projectId),
+        readOnly ? null : getPendingReport(projectId),
+        readOnly ? null : loadNextActionSummary(supabase, projectId),
+        readOnly ? undefined : loadTodayScheduleHighlights(supabase, projectId),
+        readOnly ? null : loadSpontaneousGate(supabase, projectId),
+    ]);
+    const nodeTaskOpen = !!activeTask?.node_id || !!pendingReport?.node_id;
+    const spontaneousOpen = !nodeTaskOpen && activeTask ? "running" : !nodeTaskOpen && pendingReport ? "report" : null;
 
     return (
-        <ReactFlowProvider>
-            <FlowClient hasActiveTask={nodeTaskOpen} spontaneousOpen={spontaneousOpen} canStartSpontaneous={spontaneousGate.canStart} activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null} saveGraphToNodes={saveGraphToNodes} isInitialEditMode={isInitialEditMode} initialNodes={nodes} initialEdges={edges} project_id={projectId} nextActionHighlights={planHighlights( nextAction.saved )} scheduleHighlights={scheduleHighlights}/>
-        </ReactFlowProvider>
-    )
+        <>
+            <PhaseContext page="tree" phaseId={phase.id}/>
+            <div className="pointer-events-none absolute top-14 left-1/2 z-10 flex max-w-[55vw] -translate-x-1/2 flex-col items-center gap-1 text-center">
+                <h1 className="truncate rounded-full bg-background/90 px-3 py-1 text-sm font-semibold max-w-full">{title}</h1>
+                {readOnly && <p className="rounded-md border bg-background px-3 py-1 text-xs">{notice ?? "閲覧のみ"}</p>}
+            </div>
+            <ReactFlowProvider key={phase.id}>
+                <FlowClient phaseId={phase.id} readOnly={readOnly} hasActiveTask={nodeTaskOpen}
+                    spontaneousOpen={spontaneousOpen} canStartSpontaneous={spontaneousGate?.canStart}
+                    activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null}
+                    saveGraphToNodes={saveGraphToNodes}
+                    isInitialEditMode={!readOnly && !nodeTaskOpen && (query.isInitialEditMode == null || query.isInitialEditMode === "true")}
+                    initialNodes={nodes} initialEdges={edges} project_id={projectId}
+                    nextActionHighlights={nextAction ? planHighlights(nextAction.saved) : undefined} scheduleHighlights={scheduleHighlights}/>
+            </ReactFlowProvider>
+        </>
+    );
 }
-
-export default ProjectPageTree

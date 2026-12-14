@@ -5,6 +5,7 @@ import "server-only";
  * Server actions are in actions.ts.
  */
 
+import { loadProjectPhase } from "@/lib/phases/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLAN_NODE_SELECT, type PlanNodeRow } from "@/lib/next-action/candidates";
 import { nextWorkDayKey, todayFocusMs } from "@/lib/next-action/schedule";
@@ -58,9 +59,9 @@ export async function loadScheduleProject( supabase: SupabaseClient, projectId: 
 
 }
 
-async function loadPlanNodes( supabase: SupabaseClient, projectId: string ): Promise<PlanNodeRow[]> {
+async function loadPlanNodes( supabase: SupabaseClient, projectId: string, phaseId: string ): Promise<PlanNodeRow[]> {
 
-    const { data, error } = await supabase.from( "nodes" ).select( PLAN_NODE_SELECT ).eq( "project_id", projectId );
+    const { data, error } = await supabase.from( "nodes" ).select( PLAN_NODE_SELECT ).eq( "project_id", projectId ).eq( "phase_id", phaseId );
 
     if( error ) throw new Error( error.message );
 
@@ -68,11 +69,12 @@ async function loadPlanNodes( supabase: SupabaseClient, projectId: string ): Pro
 
 }
 
-export async function loadScheduleItems( supabase: SupabaseClient, projectId: string ): Promise<ScheduleItemRow[]> {
+export async function loadScheduleItems( supabase: SupabaseClient, projectId: string, phaseId: string ): Promise<ScheduleItemRow[]> {
 
     const { data, error } = await supabase
         .from( "schedule_items" )
-        .select( SCHEDULE_ITEM_SELECT )
+        .select( `${SCHEDULE_ITEM_SELECT}, nodes!inner( phase_id )` )
+        .eq( "nodes.phase_id", phaseId )
         .eq( "project_id", projectId )
         .order( "scheduled_for" ).order( "created_at" );
 
@@ -105,10 +107,12 @@ export function buildScheduleView( project: ScheduleProject, rows: readonly Plan
 /** The whole schedule of a project (throws on DB errors, null when the project isn't the user's). */
 export async function loadScheduleView( supabase: SupabaseClient, projectId: string, now: Date = new Date() ): Promise<ScheduleView | null> {
 
+    const phase = await loadProjectPhase( supabase, projectId );
+    if( !phase ) return null;
     const [ project, rows, items ] = await Promise.all( [
         loadScheduleProject( supabase, projectId ),
-        loadPlanNodes( supabase, projectId ),
-        loadScheduleItems( supabase, projectId ),
+        loadPlanNodes( supabase, projectId, phase.id ),
+        loadScheduleItems( supabase, projectId, phase.id ),
     ] );
 
     if( !project ) return null;
@@ -176,10 +180,12 @@ export async function loadScheduleGate( supabase: SupabaseClient, projectId: str
 
     try {
 
+        const phase = await loadProjectPhase( supabase, projectId );
+        if( !phase ) return OPEN_GATE( todayKey );
         const [ project, nodeRows, items, focusMs ] = await Promise.all( [
             loadScheduleProject( supabase, projectId ),
-            rows ? Promise.resolve( rows ) : loadPlanNodes( supabase, projectId ),
-            loadScheduleItems( supabase, projectId ),
+            rows ? Promise.resolve( rows ) : loadPlanNodes( supabase, projectId, phase.id ),
+            loadScheduleItems( supabase, projectId, phase.id ),
             loadTodayFocusMs( supabase, projectId, todayKey ),
         ] );
 

@@ -2,6 +2,7 @@ import {
   type FinishReason,
   type InferUITools,
   type UIDataTypes,
+  type ToolSet,
   type UIMessage,
 } from "ai"
 
@@ -22,6 +23,8 @@ import { proposeSchedule } from "./propose_schedule"
 import { inspectMaterialFileTool } from "./inspect_material_file"
 import { requestMaterialUpload } from "./request_material_upload"
 import { proposeProjectSettings } from "./propose_project_settings"
+import { getRoadmap, readPhase, proposePhases } from "./roadmap"
+import { getPhaseReviewContext, proposePhaseTransition } from "./phase-review"
 
 const baseTools = {
   github_repo: githubRepo,
@@ -41,10 +44,34 @@ const baseTools = {
   inspect_material_file: inspectMaterialFileTool,
   request_material_upload: requestMaterialUpload,
   propose_project_settings: proposeProjectSettings,
+  get_roadmap: getRoadmap,
+  read_phase: readPhase,
+  propose_phases: proposePhases,
+  get_phase_review_context: getPhaseReviewContext,
+  propose_phase_transition: proposePhaseTransition,
 }
 
-export function getTools(modelId: string) {
-  return baseTools
+export function getTools(modelId: string, projectId?: string, phaseReadOnly = false, phaseCount?: number) {
+  if (!projectId) return baseTools
+
+  const scoped = Object.entries(baseTools as ToolSet).map(([key, definition]) => {
+    const execute = definition.execute
+    if (!execute) return [key, definition]
+
+    return [key, {
+      ...definition,
+      execute: (input: unknown, options: Parameters<typeof execute>[1]) => {
+        if (phaseReadOnly && (key === "propose_goal_tree" || key === "propose_schedule" || key === "propose_phase_transition" || key === "propose_phases")) {
+          throw new Error("表示中のフェーズは閲覧のみです。")
+        }
+        const scopedInput = input && typeof input === "object" && "project_id" in input
+          ? { ...input, project_id: projectId, ...(key === "propose_phases" && phaseCount ? { count: phaseCount } : {}) }
+          : input
+        return execute(scopedInput, options)
+      },
+    }]
+  })
+  return Object.fromEntries(scoped) as typeof baseTools
 }
 
 export type ChatUIMessage = UIMessage<

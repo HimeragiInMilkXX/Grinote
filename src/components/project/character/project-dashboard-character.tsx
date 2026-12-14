@@ -19,7 +19,7 @@ const ProjectDashboardCharacter = ( { activeTask, project }: { activeTask: OnAir
     return (
         // fixed responsive size: it no longer follows the height of the card columns
         <div className="flex justify-center self-center">
-            <RiveCharacter character={project.characters} level={Number( project.character_level ) || 1} ref={riveCharacterRef} className="size-[min(42dvh,22rem)]" onRiveReady={onRiveReady}/>
+            <RiveCharacter character={project.activeCharacter.characters} level={Number( project.activeCharacter.level ) || 1} ref={riveCharacterRef} className="size-[min(42dvh,22rem)]" onRiveReady={onRiveReady}/>
         </div>
     )
 }

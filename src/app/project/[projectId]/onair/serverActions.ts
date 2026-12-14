@@ -15,6 +15,7 @@ import { TIMER_BREAK_OVERRUN_GRACE_MS } from "@/lib/timer/server-config";
 import { ruleTimerSuggestion, storedTimerSuggestion, timerSuggestionBasis, type TimerSuggestion } from "@/lib/timer/suggest";
 import { runTimerSuggestion } from "@/lib/timer/suggest-ai";
 import { intervalToMinutes } from "@/lib/rewards/breakdown";
+import { requireActivePhase } from "@/lib/phases/data";
 import { asSpontaneous } from "@/lib/spontaneous/schema";
 
 type RecordRow = Omit<OnAirRecord, "nodes" | "timer"> & { nodes: ( Omit<Task, "time_limit"> & { time_limit: string | null } ) | null; timer: unknown };
@@ -64,14 +65,15 @@ export const getPendingReport = async ( project_id: string ): Promise<{ id: numb
 
 }
 
-export const getTaskFromNode = async ( node_id: string, project_id: string ): Promise<Task> => {
+export const getTaskFromNode = async ( node_id: string, project_id: string ): Promise<Task & { phase_id: string }> => {
 
     const supabase = await createClient();
 
-    const { data: taskFromNode, error } = await supabase.from("nodes").select("*").eq("project_id", project_id).eq("id", node_id).single();
+    const phase = await requireActivePhase( supabase, project_id );
+    const { data: taskFromNode, error } = await supabase.from("nodes").select("*").eq("project_id", project_id).eq("phase_id", phase.id).eq("id", node_id).single();
 
     if( error ) throw error.message;
-    const task: Task = {
+    const task: Task & { phase_id: string } = {
 
         ...taskFromNode,
         time_limit: intervalToDurationObject(taskFromNode.time_limit),
@@ -125,7 +127,7 @@ export const startTask = async ( node_id: string, project_id: string, choice: Ti
         const { data: childrenNodes, error: childrenNodesError } = await supabase
             .from("nodes")
             .select("isCompleted")
-            .eq("project_id", project_id).eq("parent_node_id", node_id);
+            .eq("project_id", project_id).eq("phase_id", requestedTask.phase_id).eq("parent_node_id", node_id);
 
         if( childrenNodesError ) throw new Error( childrenNodesError.message );
 
@@ -138,6 +140,7 @@ export const startTask = async ( node_id: string, project_id: string, choice: Ti
             user_id: user.id,
             node_id: node_id,
             project_id: project_id,
+            phase_id: requestedTask.phase_id,
             timer,
 
         }]);
@@ -281,7 +284,7 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
         .update( { status: "reviewing", timer: closed, duration: Math.max( 0, Math.round( closed.totals.workMs ) ), ended_at: new Date().toISOString() } )
         .eq( "id", record_id ).eq( "project_id", project_id ).eq( "updated_at", loaded.row.updated_at )
         .in( "status", [ "active", "paused" ] )
-        .select( "id, node_id, spontaneous, nodes ( task_name, description, time_limit )" );
+        .select( "id, phase_id, node_id, spontaneous, nodes ( task_name, description, time_limit )" );
 
     if( error ) throw error.message;
 
@@ -291,13 +294,13 @@ export const finishTask = async ( record_id: number, project_id: string ) => {
     }
     else {
         // the report's task snapshot (its estimate is what the reward uses); kept after 作業に戻る
-        const row = data[0] as unknown as { node_id: string | null; spontaneous: unknown; nodes: JournalNodeSnapshot | JournalNodeSnapshot[] | null };
+        const row = data[0] as unknown as { phase_id: string; node_id: string | null; spontaneous: unknown; nodes: JournalNodeSnapshot | JournalNodeSnapshot[] | null };
         // a 単発タスク has no node: its own snapshot is the task
         const spontaneous = row.node_id ? null : asSpontaneous( row.spontaneous );
         const node: JournalNodeSnapshot | null = spontaneous
             ? { task_name: spontaneous.task_name, description: spontaneous.description, time_limit: spontaneous.time_limit }
             : Array.isArray( row.nodes ) ? row.nodes[0] ?? null : row.nodes;
-        await createJournalSnapshot( supabase, { recordId: record_id, projectId: project_id, userId: user.id, nodeId: row.node_id, node } );
+        await createJournalSnapshot( supabase, { recordId: record_id, projectId: project_id, userId: user.id, phaseId: row.phase_id, nodeId: row.node_id, node } );
     }
 
     redirect( `/project/${project_id}/task_report?recordId=${record_id}` )
@@ -316,10 +319,11 @@ export const getTimerSuggestion = async ( project_id: string, node_id: string ):
         const supabase = await createActionClient();
         await requireUser( supabase );
 
+        const phase = await requireActivePhase( supabase, project_id );
         const { data: node, error } = await supabase
             .from( "nodes" )
             .select( "id, task_name, description, time_limit, isLoop, isAction, suggested_timer, projects ( daily_time_goal )" )
-            .eq( "project_id", project_id ).eq( "id", node_id ).single();
+            .eq( "project_id", project_id ).eq( "phase_id", phase.id ).eq( "id", node_id ).single();
 
         if( error || !node || !node.isAction ) return null;
 
@@ -342,7 +346,7 @@ export const getTimerSuggestion = async ( project_id: string, node_id: string ):
         const { error: saveError } = await supabase
             .from( "nodes" )
             .update( { suggested_timer: { mode: suggestion.mode, flowSuggestMin: suggestion.flowSuggestMin ?? null, reason: suggestion.reason, model: suggestion.model ?? null, basis } } )
-            .eq( "project_id", project_id ).eq( "id", node_id );
+            .eq( "project_id", project_id ).eq( "phase_id", phase.id ).eq( "id", node_id );
 
         if( saveError ) console.warn( "[timer] suggestion not saved", saveError.message );
 

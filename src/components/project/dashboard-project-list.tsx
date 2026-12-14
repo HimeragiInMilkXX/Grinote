@@ -29,18 +29,18 @@ const DashboardProjectList = ( { projects }: Props ) => {
 
     }, [projects])
 
+    const current = projects?.filter(project => project.status === "active" || project.status === "paused") ?? [];
+    const history = projects?.filter(project => project.status === "completed" || project.status === "archived") ?? [];
     return (
         <div className="w-full max-h-[70dvh] overflow-y-auto flex flex-col gap-1.5 pr-1">
 
-            {
-
-                projects?.map( project => (
-
-                    <ProjectCard project={project} key={project.id} />
-
-                ))
-
-            }
+            {current.map(project => <ProjectCard project={project} key={project.id}/>)}
+            {history.length > 0 && (
+                <details className="rounded-xl border p-3">
+                    <summary className="cursor-pointer text-sm font-medium">完了・アーカイブ（{history.length}件）</summary>
+                    <div className="mt-3 grid gap-2">{history.map(project => <ProjectCard project={project} key={project.id}/>)}</div>
+                </details>
+            )}
 
         </div>
     )

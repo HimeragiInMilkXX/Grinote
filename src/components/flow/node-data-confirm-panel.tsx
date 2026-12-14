@@ -19,6 +19,7 @@ import NodeMaterialsPicker from "./node-materials-picker";
 interface Props {
 
     selectedNode: TaskNodeType;
+    readOnly?: boolean;
     onPointerDown: (event: React.PointerEvent) => void;
     project_id: string;
     /** a 単発タスク is running / waiting for its report: no node can start meanwhile */
@@ -26,7 +27,7 @@ interface Props {
 
 }
 
-const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, spontaneousOpen = null }: Props ) => {
+const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, readOnly = false, spontaneousOpen = null }: Props ) => {
 
     const [ data, setData ] = useState<Task>(selectedNode.data.task)
 
@@ -109,7 +110,7 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, sponta
                     ) }
 
             </CardContent>
-            <CardFooter className="flex gap-1.5 items-center">
+            {!readOnly && <CardFooter className="flex gap-1.5 items-center">
                 { (data.isAction && !data.isCompleted) ?
 
                     ( spontaneousOpen
@@ -118,7 +119,7 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, sponta
                     <Button className="w-full" disabled> このノートは行動ではないです </Button>
 
                 }
-            </CardFooter>
+            </CardFooter>}
         </Card>
     )
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { loadProjectPhase } from "@/lib/phases/data";
 import { createClient } from "@/utils/supabase/server";
 import { createActionClient } from "@/utils/supabase/actions";
 import { errorText } from "@/lib/errors/display";
@@ -33,11 +34,14 @@ export async function getMiniToolsState( projectId: string ): Promise<MiniToolsS
         const { data: { user } } = await supabase.auth.getUser();
         if( !user ) return null;
 
+        const phase = await loadProjectPhase( supabase, projectId );
+        if( !phase ) return null;
         const { data: record, error } = await supabase
             .from( "records" )
             .select( "id" )
             .eq( "user_id", user.id )
             .eq( "project_id", projectId )
+            .eq( "phase_id", phase.id )
             .in( "status", [ "active", "paused" ] )
             .order( "id", { ascending: false } )
             .limit( 1 )

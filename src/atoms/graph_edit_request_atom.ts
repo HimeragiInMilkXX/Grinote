@@ -5,6 +5,7 @@ import { atom } from "jotai";
 export type GraphEditRequest = {
 
     project_id: string;
+    phaseId: string;
     goal: string;
     ops: TreeChangeOps;
     /** Repeating tasks with progress that the user allowed the proposal to change. */

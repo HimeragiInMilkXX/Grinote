@@ -4,9 +4,10 @@ import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { getCalendarData } from "./serverActions";
 
-const CalendarPage = async () => {
+const CalendarPage = async ( { searchParams }: PageProps<"/calendar"> ) => {
 
-    const data = await getCalendarData();
+    const query = await searchParams;
+    const data = await getCalendarData( query.project, query.phase );
 
     return (
 

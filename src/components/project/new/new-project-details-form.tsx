@@ -14,7 +14,8 @@ import { DurationField } from "@/components/ui/duration-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { redirect } from "next/navigation";
-import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 import { getNewProjectValueAtomValue } from "@/atoms/new_project_atom";
 import { addDays, addWeeks, format } from "date-fns";
 import { useSetAtom } from "jotai";
@@ -105,6 +106,8 @@ const NewProjectDetailsForm = ( { defaultColor }: { defaultColor: ProjectColor }
 
     const setIsLoading = useSetAtom( isLoadingAtom )
 
+    const createRequest = useRef<{ key: string; id: string } | null>(null);
+
     async function onSubmit( data: z.infer<typeof newProjectDetailsFormSchema> ) {
 
         const givenName = data.character_given_name.trim() || catalogName;
@@ -118,10 +121,20 @@ const NewProjectDetailsForm = ( { defaultColor }: { defaultColor: ProjectColor }
 
         setIsLoading( true )
 
-        await handleDetailsDef( { ...data, character_given_name: givenName } );
-
-        const returnData: Project = await handleCreateProject();
-        redirect( `/project/new/complete?projectId=${returnData.id}`)
+        const details = { ...data, character_given_name: givenName };
+        const key = JSON.stringify(details);
+        if (createRequest.current?.key !== key) createRequest.current = { key, id: crypto.randomUUID() };
+        let projectId: string;
+        try {
+            await handleDetailsDef(details);
+            projectId = (await handleCreateProject(createRequest.current.id)).id;
+        } catch (error) {
+            if (error && typeof error === "object" && "digest" in error && String(error.digest).startsWith("NEXT_REDIRECT")) throw error;
+            setIsLoading(false);
+            toast.error("プロジェクトを作成できませんでした。もう一度お試しください。");
+            return;
+        }
+        redirect(`/project/new/complete?projectId=${projectId}`)
 
     }
 

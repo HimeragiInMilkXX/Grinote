@@ -2,11 +2,13 @@
 
 import { NewProjectInformation } from "@/atoms/new_project_atom";
 import { createActionClient } from "@/utils/supabase/actions";
-import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { format } from "date-fns";
 import { isProjectColor } from "@/lib/projects/colors";
 
-export async function createNewProject( data: NewProjectInformation, work_days: number[], daily_time_goal: string ) {
+export async function createNewProject( data: NewProjectInformation, work_days: number[], daily_time_goal: string, requestId: string ) {
 
+    if (!z.string().uuid().safeParse(requestId).success) throw new Error("プロジェクトを作成できませんでした。もう一度お試しください。");
     const supabase = await createActionClient();
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -17,37 +19,16 @@ export async function createNewProject( data: NewProjectInformation, work_days: 
 
     if( !isProjectColor( data.color ) ) throw new Error( "プロジェクトのカラーが正しくありません。" );
 
-    const { data: returnData, error } = await supabase.from( 'projects' ).insert([ {
-
-        user_id: user?.id,
-        ...data,
-        work_days: work_days,
-        daily_time_goal: daily_time_goal,
-
-    }]).select().single();
-
+    const { data: projectId, error } = await supabase.rpc( "create_roadmap_project", {
+        p_project: {
+            ...data,
+            achieve_date_goal: format( data.achieve_date_goal, "yyyy-MM-dd" ),
+            work_days,
+            daily_time_goal,
+        },
+        p_request_id: requestId,
+    } );
     if( error ) throw error;
-
-    await addRootNode( returnData );
-
-    return returnData;
-
-}
-
-export async function addRootNode( project: Project ) {
-
-    const supabase = await createActionClient();
-
-    const { error } = await supabase.from("nodes").insert({
-
-        id: randomUUID(),
-        project_id: project.id,
-        task_name: project.final_goal,
-        description: project.description,
-        isRoot: true,
-
-    })
-
-    if( error ) throw error.message;
+    return { id: projectId as string };
 
 }

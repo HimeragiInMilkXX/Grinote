@@ -22,6 +22,9 @@ import RemainingSchedule from "@/components/project/task-complete/remaining-sche
 import { loadScheduleView, type ScheduleView } from "@/lib/schedule/data";
 import { entriesForDay, overdueEntries } from "@/lib/schedule/days";
 import { isPending } from "@/lib/schedule/rules";
+import { loadProjectPhase } from "@/lib/phases/data";
+import { PhaseReviewPrompt } from "@/components/project/roadmap/phase-review-prompt";
+import { phaseHref } from "@/lib/phases/roadmap";
 import { asSpontaneous } from "@/lib/spontaneous/schema";
 
 const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/project/[projectId]/task_complete"> ) => {
@@ -54,13 +57,15 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
 
     // XP was awarded at completion. First visit: animate before -> after. Revisit: show the result.
     const firstView = !record.reward_redeemed;
-    const initTotalXp = breakdown ? ( firstView ? breakdown.before.totalXp : breakdown.after.totalXp ) : Number( project.character_xp );
+    const character = project.roster.find( row => row.id === breakdown?.characterId ) ?? project.activeCharacter;
+    const initTotalXp = breakdown ? ( firstView ? breakdown.before.totalXp : breakdown.after.totalXp ) : Number( character.growth_xp );
     // after - before also covers loot bonus XP (duplicate recipes)
     const xpGained = breakdown && firstView ? breakdown.after.totalXp - breakdown.before.totalXp : 0;
 
     const loot = asTaskLoot( record.loot );
     const inventory = loot?.mailbox.length ? await loadInventoryView( supabase, projectId, user.id ).catch( () => null ) : null;
 
+    const phase = record.phase_id ? await loadProjectPhase(supabase, projectId, record.phase_id) : null;
     const time = getMsFormatted( record.duration );
     const timer = summarizeStoredTimer( record.timer );
 
@@ -71,7 +76,7 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                 <div className="flex min-w-0 flex-col gap-3">
                     <TaskCompleteCharacter
                         record={record}
-                        project={project}
+                        character={character}
                         initTotalXp={initTotalXp}
                         xpGained={xpGained}/>
                     <p className="text-center">お疲れさん! <b>{record.nodes?.task_name ?? spontaneousName}</b>を{ timer ? "集中" : "" }{time.hours}:{time.minutes}:{time.seconds}で終わらせました！ </p>
@@ -81,7 +86,7 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                             <Button className="w-full border border-black/20 cursor-pointer" variant="secondary"> ダッシュボードへ </Button>
                         </Link>
 
-                        <Link href={`/project/${projectId}/journey`}>
+                        <Link href={phaseHref(projectId, "journey", phase?.id)}>
                             <Button className="w-full border border-black/20 cursor-pointer" variant="secondary"> ジャーニーで見る </Button>
                         </Link>
 
@@ -90,6 +95,7 @@ const ProjectTaskCompletePage = async ( { searchParams, params }: PageProps<"/pr
                         </Link>
 
                     </div>
+                    {phase?.status === "active" && phase.review_ready_at && !phase.review_dismissed_at && project.status === "active" && <PhaseReviewPrompt projectId={projectId} phaseId={phase.id}/>}
                     { NEXT_ACTION_ENABLED && <NextActionPrompt
                         projectId={projectId}
                         autoOpen={ firstView && nextAction.scheduleGate.allowed }

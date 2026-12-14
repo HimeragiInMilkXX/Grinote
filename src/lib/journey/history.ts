@@ -19,6 +19,7 @@ import type { MiniToolsUsage } from "@/lib/mini-tools/schema";
 
 export interface JourneyEntry {
     recordId: number;
+    phaseId: string | null;
     /** null for a 単発タスク (MVP 8.8) */
     nodeId: string | null;
     /** a 単発タスク: defined on the spot, not part of the goal tree (journey tag 「単発」) */
@@ -59,6 +60,7 @@ const one = <T,>( v: T | T[] | null | undefined ): T | null => Array.isArray( v 
 
 type EntryRow = {
     id: number;
+    phase_id?: string | null;
     node_id: string | null;
     spontaneous?: unknown;
     started_at: string;
@@ -73,7 +75,7 @@ type EntryRow = {
     task_journals: TaskJournalRow | TaskJournalRow[] | null;
 };
 
-export const JOURNEY_ENTRY_SELECT = "id, node_id, spontaneous, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, loot, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
+export const JOURNEY_ENTRY_SELECT = "id, phase_id, node_id, spontaneous, started_at, completed_at, updated_at, duration, xp_change, reward_breakdown, loot, timer, nodes ( task_name, description, time_limit ), task_journals ( * )";
 
 export function toJourneyEntry( row: EntryRow ): JourneyEntry {
 
@@ -87,6 +89,7 @@ export function toJourneyEntry( row: EntryRow ): JourneyEntry {
 
     return {
         recordId: row.id,
+        phaseId: row.phase_id ?? null,
         nodeId: row.node_id,
         spontaneous: row.node_id === null && asSpontaneous( row.spontaneous ) !== null,
         // the journal snapshot is the task of a 単発タスク (it has no node)
@@ -109,31 +112,37 @@ export function toJourneyEntry( row: EntryRow ): JourneyEntry {
 }
 
 /** Completed records of a project, newest first (RLS limits them to the signed-in user). */
-export async function loadJourneyEntries( supabase: SupabaseClient, projectId: string, opts: { limit?: number } = {} ): Promise<JourneyEntry[]> {
+export async function loadJourneyEntries( supabase: SupabaseClient, projectId: string, opts: { limit?: number; phaseId?: string } = {} ): Promise<JourneyEntry[]> {
+    const pageSize = 200;
+    const entries: JourneyEntry[] = [];
+    let beforeId: number | undefined;
 
-    let query = supabase
-        .from( "records" )
-        .select( JOURNEY_ENTRY_SELECT )
-        .eq( "project_id", projectId )
-        .eq( "status", "completed" )
-        .order( "completed_at", { ascending: false } );
+    // An ID cursor avoids the API row cap and keeps newer records from shifting a page boundary.
+    for (;;) {
+        let query = supabase.from("records").select(JOURNEY_ENTRY_SELECT)
+            .eq("project_id", projectId).eq("status", "completed");
+        if (opts.phaseId) query = query.eq("phase_id", opts.phaseId);
+        if (opts.limit) query = query.order("completed_at", { ascending: false }).order("id", { ascending: false }).limit(opts.limit);
+        else {
+            query = query.order("id", { ascending: false }).limit(pageSize);
+            if (beforeId !== undefined) query = query.lt("id", beforeId);
+        }
 
-    if( opts.limit ) query = query.limit( opts.limit );
+        const { data, error } = await query;
+        if (error) throw new Error(error.message);
+        const rows = (data ?? []) as unknown as EntryRow[];
+        const usage = await loadMiniToolsForRecords(supabase, rows.map(row => row.id));
+        entries.push(...rows.map(row => ({ ...toJourneyEntry(row), miniTools: usage.get(row.id) ?? null })));
+        if (opts.limit || rows.length < pageSize) break;
+        beforeId = rows.at(-1)!.id;
+    }
 
-    const { data, error } = await query;
-
-    if( error ) throw new Error( error.message );
-
-    const entries = ( ( data ?? [] ) as unknown as EntryRow[] ).map( toJourneyEntry );
-
-    // mini-tool usage (never throws: the journey just shows nothing when it can't be read)
-    const usage = await loadMiniToolsForRecords( supabase, entries.map( e => e.recordId ) );
-
-    return entries.map( e => ( { ...e, miniTools: usage.get( e.recordId ) ?? null } ) );
-
+    return opts.limit ? entries : entries.sort((a, b) =>
+        new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime() || b.recordId - a.recordId,
+    );
 }
 
-export function computeJourneyStats( entries: readonly ( Pick<JourneyEntry, "durationMs" | "completedAt"> & { timer?: TimerSummary | null } )[], project: { created_at: string; work_days: readonly number[] }, now: Date = new Date() ): JourneyStats {
+export function computeJourneyStats( entries: readonly ( Pick<JourneyEntry, "durationMs" | "completedAt"> & { timer?: TimerSummary | null } )[], project: { created_at: string; work_days: readonly number[]; pauses?: import("@/lib/rewards/streaks").PauseInterval[] }, now: Date = new Date() ): JourneyStats {
 
     const dayKeys = entries.map( e => dateKeyInZone( new Date( e.completedAt ), REWARD_DAY_TIMEZONE ) );
     const todayKey = dateKeyInZone( now, REWARD_DAY_TIMEZONE );
@@ -143,8 +152,8 @@ export function computeJourneyStats( entries: readonly ( Pick<JourneyEntry, "dur
         totalBreakMs: entries.reduce( ( sum, e ) => sum + ( e.timer?.breakMs ?? 0 ), 0 ),
         totalSessions: entries.reduce( ( sum, e ) => sum + ( e.timer?.sessions ?? 0 ), 0 ),
         completedTasks: entries.length,
-        currentStreak: computeCurrentStreak( { completionDayKeys: dayKeys, todayKey, workDays: project.work_days } ),
-        longestStreak: computeLongestStreak( { completionDayKeys: dayKeys, todayKey, workDays: project.work_days } ),
+        currentStreak: computeCurrentStreak( { completionDayKeys: dayKeys, todayKey, workDays: project.work_days, pauseIntervals: project.pauses } ),
+        longestStreak: computeLongestStreak( { completionDayKeys: dayKeys, todayKey, workDays: project.work_days, pauseIntervals: project.pauses } ),
         startedAt: project.created_at,
     };
 

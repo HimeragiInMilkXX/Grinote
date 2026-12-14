@@ -2,6 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { createClient } from "@/utils/supabase/server"
 import { redirect } from "next/navigation"
+import { PROJECT_WITH_ROSTER, projectWithRoster } from "@/lib/character/roster-data";
 
 export const getProject = cache( async ( projectId: string ) => {
 
@@ -11,10 +12,10 @@ export const getProject = cache( async ( projectId: string ) => {
 
     if( !user ) redirect( "/login" );
 
-    const { data: project, error } = await supabase.from("projects").select("*, characters ( * )").eq( "id", projectId ).eq( "user_id", user.id ).single();
+    const { data: project, error } = await supabase.from("projects").select(PROJECT_WITH_ROSTER).eq( "id", projectId ).eq( "user_id", user.id ).single();
 
     if( error ) throw error;
 
-    return project;
+    return projectWithRoster( project );
 
 })

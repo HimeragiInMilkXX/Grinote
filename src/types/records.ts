@@ -7,6 +7,7 @@ export type OnAirRecord = {
     /** null for a 単発タスク (MVP 8.8): see `spontaneous` */
     node_id: string | null;
     project_id: string;
+    phase_id: string;
     user_id: string;
     started_at: string;
     completed_at: string;
@@ -18,7 +19,6 @@ export type OnAirRecord = {
     ended_at?: string | null;
     xp_change?: number;
     nodes?: TableTaskRow;
-    projects: Project;
     /** true once the reward animation was shown (XP itself is awarded at completion) */
     reward_redeemed: boolean;
     /** What the task gave (TaskLoot, src/lib/inventory/loot.ts, use asTaskLoot); null before the inventory system */

@@ -5,6 +5,7 @@ import "server-only";
  * Server actions are in actions.ts; this file has no "use server" so it can export plain helpers.
  */
 
+import { loadProjectPhase } from "@/lib/phases/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeJourneyStats, loadJourneyEntries, toHistorySummary } from "@/lib/journey/history";
 import { normalizeWorkDays } from "@/lib/projects/work-days";
@@ -51,7 +52,9 @@ export async function loadPlanProject( supabase: SupabaseClient, projectId: stri
 
 export async function loadPlanNodes( supabase: SupabaseClient, projectId: string ): Promise<PlanNodeRow[]> {
 
-    const { data, error } = await supabase.from( "nodes" ).select( PLAN_NODE_SELECT ).eq( "project_id", projectId );
+    const phase = await loadProjectPhase( supabase, projectId );
+    if( !phase ) return [];
+    const { data, error } = await supabase.from( "nodes" ).select( PLAN_NODE_SELECT ).eq( "project_id", projectId ).eq( "phase_id", phase.id );
 
     if( error ) throw new Error( error.message );
 

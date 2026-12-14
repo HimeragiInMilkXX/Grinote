@@ -14,11 +14,12 @@ export const listJourney = tool({
         "Use read_journey_entry for the full report of one task.",
     inputSchema: z.object({
         project_id: z.string().describe("The exact active project_id from the system prompt."),
+        phase_id: z.string().uuid().optional().describe("Filter to one phase from get_roadmap. Omit for the whole project."),
         limit: z.number().int().min( 1 ).max( 50 ).optional().describe("How many recent tasks to return (default 15)."),
     }),
-    execute: async ({ project_id, limit }) => {
+    execute: async ({ project_id, limit, phase_id }) => {
 
-        const { entries, stats } = await loadJourney( project_id );
+        const { entries, stats } = await loadJourney(project_id, phase_id);
         const count = limit ?? DEFAULT_LIMIT;
 
         return {

@@ -15,10 +15,11 @@ export const getGraphInformation = tool({
   description: 'Read the saved project graph before proposing any change or checking existing tasks. Returns flat nodes with exact IDs, parent_id, flags, durations, colors, progress and a locked reason ("root" and "completed" can never be changed; "loop_in_progress" needs the user permission), plus source(parent)-target(child) edges. Does not include positions, unsaved canvas edits, or unaccepted drafts. Reuse this snapshot within the same request; refresh after reported saved changes. Read-only; never pass its nodes directly to propose_goal_tree.',
   inputSchema: z.object({
     project_id: z.string().describe('The target project uuid'),
+    phase_id: z.string().uuid().optional().describe('Exact phase ID for a historical read. Omit for the active phase.'),
   }),
-  execute: async ({ project_id }) => {
+  execute: async ({ project_id, phase_id }) => {
 
-    const graph = await fetchGraph( project_id );
+    const graph = await fetchGraph(project_id, phase_id);
 
     const parentOf = new Map( ( graph?.edges ?? [] ).map( edge => [ edge.target, edge.source ] ) );
 

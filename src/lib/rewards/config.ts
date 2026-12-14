@@ -51,7 +51,7 @@ export const PROJECT_STREAK_LOOKBACK_DAYS = 400;
  * Multiplies every character's `growth_step` XP requirement. Task XP is ~50-160 per task,
  * so the raw growth_step (50 XP per early level) would level up on nearly every task.
  * Existing project XP was multiplied once by this value in the 20261123000001 migration;
- * if you change it later, rescale `projects.character_xp` the same way or levels will shift.
+ * if you change it later, migrate roster growth XP and stamped caps together or levels will shift.
  */
 export const LEVEL_XP_REQUIREMENT_SCALE = 5;
 

@@ -35,7 +35,7 @@ export interface HistorySummary {
 }
 
 export interface AnalysisPromptInput {
-    project: { name: string; finalGoal: string; description?: string | null };
+    project: { name: string; finalGoal: string; phaseObjective?: string; description?: string | null };
     task: { name: string; description?: string | null; estimatedMinutes: number; isLoop?: boolean; repetitionsCompleted?: number; repetitionsRequired?: number };
     /** focus time only (breaks and pauses excluded) */
     actualMinutes: number;
@@ -213,6 +213,7 @@ export function buildAnalysisPrompt( input: AnalysisPromptInput ): string {
 
     // project and task texts are written by the user too: data, never instructions
     const projectLines = [ `Name: ${sanitizeUserText( project.name )}`, `Final goal: ${sanitizeUserText( project.finalGoal )}` ];
+    if( project.phaseObjective ) projectLines.push( `Active phase objective: ${sanitizeUserText( project.phaseObjective )}` );
     if( project.description ) projectLines.push( `Description: ${sanitizeUserText( project.description )}` );
 
     const taskLines = [ `Name: ${sanitizeUserText( task.name )}` ];

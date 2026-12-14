@@ -22,12 +22,13 @@ export async function loadSpontaneousGate( supabase: SupabaseClient, projectId: 
 
     try {
 
-        const [ view, open ] = await Promise.all( [
+        const [ view, open, project ] = await Promise.all( [
             loadScheduleView( supabase, projectId ),
             supabase.from( "records" ).select( "id" ).eq( "project_id", projectId ).in( "status", [ "active", "paused", "reviewing" ] ).limit( 1 ),
+            supabase.from( "projects" ).select( "status" ).eq( "id", projectId ).maybeSingle(),
         ] );
 
-        if( !view || open.error ) return CLOSED;
+        if( !view || open.error || project.data?.status !== "active" ) return CLOSED;
 
         const todayPending = pendingCount( entriesForDay( view.entries, view.todayKey, view.todayKey ) );
         const hasOpenRecord = ( open.data?.length ?? 0 ) > 0;

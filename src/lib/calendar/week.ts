@@ -24,6 +24,7 @@ export type CalendarProject = {
 
 export type CalendarEntry = {
     projectId: string;
+    phaseId?: string;
     name: string;
     color: ProjectColor;
     /** scheduled = planned work day, extra = worked on a day that wasn't planned, goal = only the goal-day marker */
@@ -73,13 +74,15 @@ type BuildInput = {
     projects: readonly CalendarProject[];
     /** projectId -> day keys with recorded work */
     workedDays: ReadonlyMap<string, ReadonlySet<string>>;
+    phaseId?: string;
+    scheduledDays?: ReadonlyMap<string, ReadonlySet<string>>;
     todayKey: string;
     weeksAround: number;
 };
 
 const NO_DAYS: ReadonlySet<string> = new Set();
 
-export function buildCalendarWeeks( { projects, workedDays, todayKey, weeksAround }: BuildInput ): CalendarWeek[] {
+export function buildCalendarWeeks( { projects, workedDays, phaseId, scheduledDays, todayKey, weeksAround }: BuildInput ): CalendarWeek[] {
 
     const n = Math.max( 0, Math.floor( weeksAround ) );
     const monday = weekStartKey( todayKey );
@@ -112,14 +115,16 @@ export function buildCalendarWeeks( { projects, workedDays, todayKey, weeksAroun
             for( const p of prepared ) {
 
                 const inLifespan = key >= p.startKey && ( p.goalKey == null || key <= p.goalKey );
-                const scheduled = inLifespan && p.workDays.has( weekday );
+                const scheduled = ( !phaseId && inLifespan && p.workDays.has( weekday ) )
+                    || !!scheduledDays?.get( p.id )?.has( key );
                 const worked = p.worked.has( key );
-                const isGoalDay = p.goalKey === key;
+                const isGoalDay = !phaseId && p.goalKey === key;
 
                 if( !scheduled && !worked && !isGoalDay ) continue;
 
                 entries.push( {
                     projectId: p.id,
+                    ...( phaseId ? { phaseId } : {} ),
                     name: p.name,
                     color: p.color,
                     kind: scheduled ? "scheduled" : worked ? "extra" : "goal",
@@ -139,6 +144,19 @@ export function buildCalendarWeeks( { projects, workedDays, todayKey, weeksAroun
 
     return weeks;
 
+}
+
+export function scheduledDaysByProject(
+    entries: readonly Pick<import("./day-panel").CalendarScheduleEntry, "projectId" | "dayKey" | "state">[],
+): Map<string, Set<string>> {
+    const days = new Map<string, Set<string>>();
+    for( const entry of entries ) {
+        if( entry.state === "stale" ) continue;
+        let keys = days.get( entry.projectId );
+        if( !keys ) days.set( entry.projectId, keys = new Set() );
+        keys.add( entry.dayKey );
+    }
+    return days;
 }
 
 /** Groups work records into day keys per project. A record counts on the day it started and the day it was finished. */

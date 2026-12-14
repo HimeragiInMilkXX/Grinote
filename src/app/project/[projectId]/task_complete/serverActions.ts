@@ -11,7 +11,7 @@ export const getRecord = async ( record_id: number, project_id: string ): Promis
 
     const user = await requireUser( supabase );
 
-    const { data: record, error } = await supabase.from("records").select( "*, nodes ( * ), projects ( *, characters ( * ) )" ).eq( "id", record_id ).eq( "project_id", project_id ).eq( "user_id", user.id ).single();
+    const { data: record, error } = await supabase.from("records").select( "*, nodes ( * )" ).eq( "id", record_id ).eq( "project_id", project_id ).eq( "user_id", user.id ).single();
 
     if( error ) throw error.message;
 

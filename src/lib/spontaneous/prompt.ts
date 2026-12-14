@@ -16,7 +16,7 @@ export interface RelevanceClarification {
 
 export interface RelevancePromptInput {
     phase: RelevancePhase;
-    project: { name: string; finalGoal: string; description?: string | null };
+    project: { name: string; finalGoal: string; phaseObjective?: string; description?: string | null };
     /** names of the goal tree's nodes (capped by capOutline) */
     outline: readonly string[];
     task: { name: string; description?: string | null; timeLimitMinutes: number | null };
@@ -27,7 +27,7 @@ export interface RelevancePromptInput {
     session?: { actualMinutes: number; work?: WorkPattern };
 }
 
-export const RELEVANCE_SYSTEM_PROMPT = `You are a gatekeeper of Grinote, a goal-tracking app. Besides the tasks in the goal tree, the user may start a "spontaneous task" they define on the spot. Your only job: decide whether this task plausibly serves the project's FINAL GOAL, so the app can give XP only for work that moves the goal forward. Write every text field in natural, polite Japanese (です/ます).
+export const RELEVANCE_SYSTEM_PROMPT = `You are a gatekeeper of Grinote, a goal-tracking app. Besides the tasks in the goal tree, the user may start a "spontaneous task" they define on the spot. Your only job: decide whether this task plausibly serves the project's ambition or its active phase objective, so the app can give XP only for work that moves the goal forward. Write every text field in natural, polite Japanese (です/ます).
 
 ## How to decide
 - relevant: the task plausibly helps reach the final goal, directly or indirectly (practice, learning a needed skill, preparing materials or tools, researching, planning the next steps, making progress on something in the goal tree). Be fair and generous: when a reasonable person can see a link, it is relevant, even if the task is not in the tree.
@@ -48,6 +48,7 @@ export function buildRelevancePrompt( input: RelevancePromptInput ): string {
     const lines: string[] = [];
 
     const projectLines = [ `Name: ${sanitizeUserText( project.name )}`, `Final goal: ${sanitizeUserText( project.finalGoal )}` ];
+    if( project.phaseObjective ) projectLines.push( `Active phase objective: ${sanitizeUserText( project.phaseObjective )}` );
     if( project.description ) projectLines.push( `Description: ${sanitizeUserText( project.description )}` );
 
     lines.push( "## Project" );

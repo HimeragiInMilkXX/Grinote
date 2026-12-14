@@ -1,6 +1,7 @@
 import type { DayPanel } from "@/lib/calendar/day-panel";
 import { PLAN_KIND_LABELS } from "@/lib/next-action/config";
 import { dayLabel, ROLE_LABELS } from "@/lib/next-action/labels";
+import { phaseHref, type PhaseOption } from "@/lib/phases/roadmap";
 import { projectColorStyle } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
 import { CalendarDays, Check, Repeat, Sparkles } from "lucide-react";
@@ -9,13 +10,14 @@ import Link from "next/link";
 type Props = {
     panel: DayPanel;
     todayKey: string;
+    phase: PhaseOption | null;
 };
 
 /**
  * The focused day under the calendar: every project with that day's unfinished scheduled tasks
  * (tree order), its next scheduled day, and its next action. Rows open the project's schedule.
  */
-const DayTaskPanel = ( { panel, todayKey }: Props ) => {
+const DayTaskPanel = ( { panel, todayKey, phase }: Props ) => {
 
     const title = dayLabel( panel.key, todayKey );
 
@@ -37,12 +39,12 @@ const DayTaskPanel = ( { panel, todayKey }: Props ) => {
                     return (
                         <li key={row.projectId} className={cn( "flex flex-col gap-1.5 rounded-xl border border-l-4 bg-card px-3 py-2", style.accent )}>
 
-                            <Link href={`/project/${row.projectId}/schedule`} className="flex items-center gap-1.5 text-sm font-medium hover:underline">
+                            <Link href={phase && phase.status !== "active" ? phaseHref(row.projectId, "tree", phase.id) : `/project/${row.projectId}/schedule`} className="flex items-center gap-1.5 text-sm font-medium hover:underline">
                                 <span aria-hidden className={cn( "size-2.5 shrink-0 rounded-full", style.dot )}/>
                                 <span className="truncate">{ row.name }</span>
-                                { row.pastGoal
+                                { !phase && (row.pastGoal
                                     ? <span className="shrink-0 text-[0.7rem] font-normal text-muted-foreground">目標日を過ぎました</span>
-                                    : !row.isWorkDay && <span className="shrink-0 text-[0.7rem] font-normal text-muted-foreground">作業日ではありません</span> }
+                                    : !row.isWorkDay && <span className="shrink-0 text-[0.7rem] font-normal text-muted-foreground">作業日ではありません</span>) }
                                 { row.doneCount > 0 && <span className="ml-auto flex shrink-0 items-center gap-0.5 text-[0.7rem] font-normal text-green-700"><Check className="size-3"/> { row.doneCount }件完了</span> }
                             </Link>
 

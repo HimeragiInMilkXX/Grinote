@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+The Adaptive Phase upgrade uses ordered project phases and a project character roster. See [Phases](docs/phases.md), [Characters](docs/characters.md), and the [implementation handoff](docs/phase-upgrade/IMPLEMENTATION_PROGRESS.md) for database contracts, migration status and verification. The descriptions below document the original MVP behavior where the upgrade has superseded it.
+
 - `npm run dev`: dev server on http://localhost:3000
 - `npm run build` / `npm run start`
 - `npm test`: Vitest unit tests (`src/**/*.test.ts`, node env, `@/` alias via `vitest.config.ts`). No lint script. Use `npm run build` (or `npx tsc --noEmit`) to type-check.

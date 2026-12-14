@@ -1,11 +1,12 @@
 "use server";
 
-import { buildSettingsPatch, describeProjectSettingsError, type ProjectSettingsInput, type SettingsField } from "@/lib/projects/settings";
+import { buildSettingsPatch, describeProjectSettingsError, settingsSourceFromProject, type ProjectSettingsInput, type SettingsField } from "@/lib/projects/settings";
 import { createActionClient } from "@/utils/supabase/actions";
 import { requireUser } from "@/utils/supabase/server";
 import { errorText } from "@/lib/errors/display";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PROJECT_WITH_ROSTER, projectWithRoster } from "@/lib/character/roster-data";
 import { removeProjectEvidence } from "@/lib/journey/evidence-db";
 import { mergeSettingsProposal, SETTINGS_PROPOSAL_FIELDS, type SettingsProposal, type SettingsProposalField } from "@/lib/projects/settings-proposal";
 
@@ -15,7 +16,6 @@ export type UpdateSettingsResult =
     | { ok: true; changed: string[] }
     | { ok: false; message: string; errors?: Partial<Record<SettingsField, string>> };
 
-const SETTINGS_COLUMNS = "id, name, description, achieve_date_goal, daily_time_goal, work_days, character_given_name, character_name_changed_at, color";
 
 async function hasActiveTask( supabase: SupabaseClient, project_id: string ) {
 
@@ -39,17 +39,18 @@ export const updateProjectSettings = async ( project_id: string, input: ProjectS
 
     const user = await requireUser( supabase );
 
-    const { data: current, error: loadError } = await supabase
+    const { data: row, error: loadError } = await supabase
         .from( "projects" )
-        .select( SETTINGS_COLUMNS )
+        .select( PROJECT_WITH_ROSTER )
         .eq( "id", project_id )
         .eq( "user_id", user.id )
         .single();
 
-    if( loadError || !current ) return { ok: false, message: "プロジェクトが見つかりません。" };
+    if( loadError || !row ) return { ok: false, message: "プロジェクトが見つかりません。" };
 
     if( await hasActiveTask( supabase, project_id ) ) return { ok: false, message: ACTIVE_TASK_MESSAGE };
 
+    const current = settingsSourceFromProject( projectWithRoster( row ) );
     const result = buildSettingsPatch( current, input );
 
     if( !result.ok ) return { ok: false, message: "入力内容を確認してください。", errors: result.errors };
@@ -58,11 +59,7 @@ export const updateProjectSettings = async ( project_id: string, input: ProjectS
 
     if( changed.length === 0 ) return { ok: true, changed };
 
-    const { error } = await supabase
-        .from( "projects" )
-        .update( result.patch )
-        .eq( "id", project_id )
-        .eq( "user_id", user.id );
+    const { error } = await supabase.rpc( "update_phase_project_settings", { p_project_id: project_id, p_patch: result.patch } );
 
     if( error ) return { ok: false, message: describeProjectSettingsError( error.message ) };
 
@@ -82,44 +79,20 @@ export const applyProjectSettingsProposal = async ( project_id: string, proposal
 
     const user = await requireUser( supabase );
 
-    const { data: current, error } = await supabase
+    const { data: row, error } = await supabase
         .from( "projects" )
-        .select( SETTINGS_COLUMNS )
+        .select( PROJECT_WITH_ROSTER )
         .eq( "id", project_id )
         .eq( "user_id", user.id )
         .single();
 
-    if( error || !current ) return { ok: false, message: "プロジェクトが見つかりません。" };
+    if( error || !row ) return { ok: false, message: "プロジェクトが見つかりません。" };
 
+    const current = settingsSourceFromProject( projectWithRoster( row ) );
     const chosen = fields.filter( ( f ): f is SettingsProposalField => ( SETTINGS_PROPOSAL_FIELDS as readonly string[] ).includes( f ) );
     if( chosen.length === 0 ) return { ok: false, message: "適用する項目を選んでください。" };
 
     return updateProjectSettings( project_id, mergeSettingsProposal( current, proposal, chosen ) );
-
-}
-
-export const resetProjectProgress = async ( project_id: string ): Promise<{ ok: true } | { ok: false; message: string }> => {
-
-    const supabase = await createActionClient();
-
-    const user = await requireUser( supabase );
-
-    if( await hasActiveTask( supabase, project_id ) ) return { ok: false, message: ACTIVE_TASK_MESSAGE };
-
-    // the reset deletes every record (journals cascade); their evidence files must go first
-    try {
-        await removeProjectEvidence( supabase, user.id, project_id );
-    } catch( e ) {
-        return { ok: false, message: `証拠ファイルの削除に失敗しました: ${errorText( e )}` };
-    }
-
-    const { error } = await supabase.rpc( "reset_project_progress", { p_project_id: project_id } );
-
-    if( error ) return { ok: false, message: describeProjectSettingsError( error.message ) };
-
-    revalidatePath( `/project/${project_id}`, "layout" );
-
-    return { ok: true };
 
 }
 

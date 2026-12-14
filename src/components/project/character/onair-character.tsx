@@ -19,9 +19,9 @@ const OnAirCharacter = ( { project }: { project: Project } ) => {
     return (
         // a real size: the rive canvas has no intrinsic height
         <div className="flex flex-col items-center gap-1">
-            <RiveCharacter ref={riveCharacterRef} character={project.characters} level={Number( project.character_level ) || 1} className="size-[min(38dvh,20rem)] cursor-pointer"
+            <RiveCharacter ref={riveCharacterRef} character={project.activeCharacter.characters} level={Number( project.activeCharacter.level ) || 1} className="size-[min(38dvh,20rem)] cursor-pointer"
                 onMouseDown={onMouseDown} onRiveReady={() => riveCharacterRef.current?.setHandsUp( true )}/>
-            <p className="text-xs text-muted-foreground">{ project.character_given_name ? `${project.character_given_name}も一緒にがんばっています` : "一緒にがんばっています" }</p>
+            <p className="text-xs text-muted-foreground">{ project.activeCharacter.given_name ? `${project.activeCharacter.given_name}も一緒にがんばっています` : "一緒にがんばっています" }</p>
         </div>
     )
 }

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { loadProjectPauses } from "@/lib/phases/status-data";
+import { loadProjectPhase } from "@/lib/phases/data";
 import { getProject } from "@/lib/projects";
 import { computeJourneyStats, loadJourneyEntries, type JourneyEntry } from "@/lib/journey/history";
 import { counterPurposeOf } from "@/lib/mini-tools/counter-question";
@@ -10,13 +12,17 @@ import { dateKeyInZone } from "@/lib/rewards/streaks";
 import { createClient } from "@/utils/supabase/server";
 
 /** Completed journey entries + stats of a project the user owns (getProject checks access). */
-export async function loadJourney( project_id: string ) {
+export async function loadJourney( project_id: string, phaseId?: string ) {
 
     const project: Project = await getProject( project_id );
     const supabase = await createClient();
-    const entries = await loadJourneyEntries( supabase, project_id );
-
-    const stats = computeJourneyStats( entries, { created_at: new Date( project.created_at ).toISOString(), work_days: normalizeWorkDays( project.work_days ) } );
+    const phase = phaseId ? await loadProjectPhase(supabase, project_id, phaseId) : null;
+    if (phaseId && !phase) throw new Error("フェーズが見つかりません。");
+    const now = phase?.closed_at ? new Date(phase.closed_at) : new Date();
+    const [entries, pauses] = await Promise.all([
+        loadJourneyEntries(supabase, project_id, { phaseId }), loadProjectPauses(supabase, project_id, now),
+    ]);
+    const stats = computeJourneyStats(entries, { created_at: phase?.activated_at ?? new Date(project.created_at).toISOString(), work_days: normalizeWorkDays(project.work_days), pauses }, now);
 
     return { entries, stats };
 

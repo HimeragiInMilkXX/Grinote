@@ -12,11 +12,18 @@ import { createClient, requireUser } from "@/utils/supabase/server";
 import { errorMessage } from "@/utils/utils";
 import { loadInventorySummary } from "@/lib/inventory/data";
 import { INVENTORY_CONFIG } from "@/lib/inventory/config";
+import { loadProjectPauses } from "@/lib/phases/status-data";
+import { loadRoadmap } from "@/lib/phases/data";
+import { resolveViewedPhase } from "@/lib/phases/roadmap";
+import type { ProjectPhase } from "@/lib/phases/types";
 
 /** A journey entry with its uploaded files (signed URLs for display). */
 export type JourneyEntryView = JourneyEntry & { evidence: EvidenceView[] };
 
 export interface JourneyData {
+    phase: ProjectPhase | null;
+    cumulative: boolean;
+    phaseTitles: Record<string, string>;
     stats: JourneyStats;
     entries: JourneyEntryView[];
     /** record id of a finished task whose report is still pending */
@@ -25,7 +32,7 @@ export interface JourneyData {
     timeBonus: { value: number; per: number } | null;
 }
 
-export const getJourney = async ( projectId: string ): Promise<JourneyData> => {
+export const getJourney = async ( projectId: string, requestedPhase?: string | string[], requestedScope?: string | string[] ): Promise<JourneyData> => {
 
     // ownership check (redirects to /login without a user)
     const project: Project = await getProject( projectId );
@@ -34,27 +41,41 @@ export const getJourney = async ( projectId: string ): Promise<JourneyData> => {
 
     const user = await requireUser( supabase );
 
-    const [ entries, pending, inventory ] = await Promise.all( [
-        loadJourneyEntries( supabase, projectId ),
-        supabase.from( "records" ).select( "id" ).eq( "project_id", projectId ).eq( "status", "reviewing" ).limit( 1 ),
-        loadInventorySummary( supabase, projectId, user.id ),
+    const { phases } = await loadRoadmap(supabase, projectId);
+    const phase = resolveViewedPhase(phases, requestedPhase);
+    const cumulative = requestedScope === "project";
+    const historyPhase = cumulative ? null : phase;
+    const reportPhase = cumulative ? phases.find(option => option.status === "active") : historyPhase;
+    const statsNow = historyPhase?.closed_at ? new Date(historyPhase.closed_at) : new Date();
+    const [ entries, pending, inventory, pauses ] = await Promise.all( [
+        cumulative || (historyPhase && (historyPhase.status === "active" || historyPhase.status === "completed"))
+            ? loadJourneyEntries(supabase, projectId, { phaseId: historyPhase?.id }) : [],
+        reportPhase?.status === "active" ? supabase.from("records").select("id").eq("project_id", projectId)
+            .eq("phase_id", reportPhase.id).eq("status", "reviewing").limit(1) : null,
+        cumulative ? loadInventorySummary(supabase, projectId, user.id) : null,
+        cumulative || historyPhase ? loadProjectPauses(supabase, projectId, statsNow) : [],
     ] );
 
-    if( pending.error ) throw new Error( pending.error.message );
+    if( pending?.error ) throw new Error( pending.error.message );
 
-    // one signing call for every file on the page
     const signed = await withSignedUrls( supabase, entries.flatMap( e => e.journal?.evidence ?? [] ) );
-    const byId = new Map( signed.map( v => [ v.id, v ] ) );
-
-    const stats = computeJourneyStats( entries, { created_at: new Date( project.created_at ).toISOString(), work_days: normalizeWorkDays( project.work_days ) } );
-    // the current streak includes streak restores (enhancements)
+    const byPath = new Map( signed.map( v => [ v.path, v ] ) );
+    const stats = computeJourneyStats(entries, {
+        created_at: historyPhase?.activated_at ?? new Date(project.created_at).toISOString(),
+        work_days: normalizeWorkDays(project.work_days),
+        pauses,
+    }, statsNow);
+    // Streak restores belong to the project inventory.
     if( inventory ) stats.currentStreak = inventory.streak.effective;
 
     return {
+        phase,
+        cumulative,
+        phaseTitles: cumulative ? Object.fromEntries(phases.map(option => [option.id, option.title])) : {},
         stats,
         timeBonus: inventory ? { value: inventory.state.timeBonus, per: INVENTORY_CONFIG.timeBonusPerChoice } : null,
-        entries: entries.map( e => ( { ...e, evidence: ( e.journal?.evidence ?? [] ).map( item => byId.get( item.id ) ?? { ...item, url: null } ) } ) ),
-        pendingReportId: pending.data?.[0]?.id ?? null,
+        entries: entries.map( e => ( { ...e, evidence: ( e.journal?.evidence ?? [] ).map( item => byPath.get( item.path ) ?? { ...item, url: null } ) } ) ),
+        pendingReportId: pending?.data?.[0]?.id ?? null,
     };
 
 };

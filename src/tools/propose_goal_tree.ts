@@ -70,6 +70,7 @@ export const proposeGoalTreeInputSchema = z.object({
 export type ProposeGoalTreeInput = z.infer<typeof proposeGoalTreeInputSchema>;
 
 export type ProposeGoalTreeOutput = {
+    phaseId: string;
     status: "draft";
     goal: string;
     project_id: string;
@@ -82,7 +83,7 @@ export type ProposeGoalTreeOutput = {
 };
 
 /** Short plain-text summary for the model, so the full diff does not fill its context. */
-export function summarizeForModel( output: ProposeGoalTreeOutput ): string {
+export function summarizeForModel( output: Omit<ProposeGoalTreeOutput, "phaseId"> ): string {
     const { diff, protectedNodes, warnings } = output;
     const lines = [
         `下書きを作成しました（未保存）: 追加${diff.added.length}件、更新${diff.updated.length}件、移動${diff.moved.length}件、削除${diff.deleted.length}件。`,
@@ -115,6 +116,7 @@ export const proposeGoalTree = tool({
     execute: async ({ goal, project_id, ...input }): Promise<ProposeGoalTreeOutput> => {
 
         const graph = await fetchGraph( project_id );
+        if (!graph.phaseId) throw new Error("先に最初のフェーズを始めてください。");
 
         const { ops, warnings: normalizeWarnings } = normalizeOps( graph, input as Partial<TreeChangeOps> );
 
@@ -137,6 +139,7 @@ export const proposeGoalTree = tool({
 
         return {
             status: "draft",
+            phaseId: graph.phaseId,
             goal,
             project_id,
             ops,

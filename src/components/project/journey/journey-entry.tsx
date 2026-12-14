@@ -38,7 +38,7 @@ function Block( { title, children }: { title: string; children: ReactNode } ) {
 }
 
 /** One completed task on the journey timeline: a summary that expands to every detail. */
-const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; projectId: string } ) => {
+const JourneyTimelineEntry = ( { entry, projectId, phaseTitle }: { entry: JourneyEntryView; projectId: string; phaseTitle?: string } ) => {
 
     const { journal, breakdown } = entry;
     const analysis = journal?.analysis ?? null;
@@ -74,6 +74,7 @@ const JourneyTimelineEntry = ( { entry, projectId }: { entry: JourneyEntryView; 
                     </p>
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        { phaseTitle && <span> フェーズ：{phaseTitle} </span> }
                         <span> 予定 { formatMinutes( entry.estimatedMinutes ) } </span>
                         <span> 集中 { formatMinutes( entry.actualMinutes, "0分" ) }{ entry.timer ? `（${ entry.timer.sessions }セッション）` : "" } </span>
                         { entry.timer && <span> 休憩 { entry.timer.breaks }回・{ formatMinutes( entry.timer.breakMs / 60000, "0分" ) } </span> }

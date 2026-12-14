@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import PageShell from "@/components/layout/page-shell";
 import SpontaneousTaskFlow from "@/components/project/spontaneous/spontaneous-task-flow";
 import { loadSpontaneousGate } from "@/lib/spontaneous/data";
+import { getProject } from "@/lib/projects";
 import { createClient } from "@/utils/supabase/server";
 
 /** 単発タスク: define a one-time task on the spot (only when today's scheduled tasks are done). */
@@ -9,6 +10,7 @@ const ProjectPageSpontaneous = async ( { params }: PageProps<"/project/[projectI
 
     const { projectId } = await params;
 
+    if ((await getProject(projectId)).status !== "active") redirect(`/project/${projectId}/dashboard`);
     const supabase = await createClient();
     const gate = await loadSpontaneousGate( supabase, projectId );
 

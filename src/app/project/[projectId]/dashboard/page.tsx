@@ -19,6 +19,10 @@ import { getActiveTask, getPendingReport } from '../onair/serverActions';
 import { canStartSpontaneous } from '@/lib/spontaneous/gate';
 
 /** How many later days with unfinished entries the dashboard card lists. */
+import ProjectDashboardPhase from '@/components/project/dashboard/project-dashboard-phase';
+import { projectBlockedMessage } from '@/lib/phases/lifecycle';
+import { loadRoadmap } from '@/lib/phases/data';
+
 const UPCOMING_DAYS = 2;
 
 function upcomingDays( view: ScheduleView ): DashboardScheduleDay[] {
@@ -48,16 +52,20 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
         loadInventorySummary( supabase, projectId, user.id ),
     ] );
 
+    const roadmap = await loadRoadmap(supabase, projectId);
+
     // 単発タスク: only when today's plan is done and no task or report is open
     const todayPending = schedule ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( isPending ).length : null;
-    const spontaneousOk = todayPending !== null && canStartSpontaneous( { todayPending, hasOpenRecord: !!activeTask || !!pendingReport } );
+    const spontaneousOk = project.status === "active" && todayPending !== null && canStartSpontaneous( { todayPending, hasOpenRecord: !!activeTask || !!pendingReport } );
 
     return (
         <PageShell size="xl">
+            {project.status !== "active" && <p className="rounded-xl border bg-muted p-3 text-sm">{projectBlockedMessage[project.status]}</p> }
             {/* xl: character | next action + schedule | streaks + week + journey. lg: the third column goes under the character */}
             <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
             <ProjectDashboardCharacter activeTask={activeTask} project={project}/>
             <div className="flex min-w-0 flex-col gap-3">
+                <ProjectDashboardPhase supabase={supabase} projectId={projectId} phases={roadmap.phases}/>
                 { NEXT_ACTION_ENABLED && <ProjectDashboardNextAction
                     projectId={projectId}
                     saved={nextAction.saved}
@@ -67,10 +75,10 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                     hasActiveTask={!!activeTask}
                     hasPendingReport={!!pendingReport}
                     scheduleGate={nextAction.scheduleGate}/> }
-                { schedule && (
+                { project.status === "active" && schedule && (
                     <CarryOverDialog projectId={projectId} todayKey={schedule.todayKey} goalKey={schedule.goalKey} entries={ overdueEntries( schedule.entries ) }/>
                 ) }
-                { schedule && (
+                { project.status === "active" && schedule && (
                     <ProjectDashboardSchedule
                         projectId={projectId}
                         todayKey={schedule.todayKey}

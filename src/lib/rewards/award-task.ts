@@ -1,7 +1,9 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildLevelCurve, getGrowthStage, getLevelState, planXpGain } from "@/lib/character/level";
+import { randomUUID } from "node:crypto";
+import { characterAward, highestRosterGrowthStage } from "@/lib/character/roster";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { asJourneyAnalysis } from "@/lib/journey/analysis";
 import { consumeTaskEffects } from "@/lib/inventory/effects";
 import { buildTaskLoot } from "@/lib/inventory/loot";
@@ -87,6 +89,8 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
             .map( r => ( { status: r.status as "completed" | "abandoned", at: r.completed_at ?? r.updated_at } ) )
     );
 
+    const requestId = randomUUID();
+    const admin = createAdminClient();
     for( let attempt = 1; ; attempt++ ) {
 
         const { project, state: loadedState, version } = await loadInventory( supabase, projectId, userId, now );
@@ -97,10 +101,8 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
         const projectStreak = streakAfter.effective;
 
         // -- growth stage BEFORE this reward (spec rule 2) --
-        const curve = buildLevelCurve( project.growth_step );
-        const prevXp = project.character_xp;
-        const before = getLevelState( prevXp, curve );
-        const stage = getGrowthStage( before.level, project.growth_step );
+        const character = project.character;
+        const stage = highestRosterGrowthStage( project.roster );
 
         // enhancement task XP boosts (Crystal of Momentum, Shard of Ascension)
         const effects = consumeTaskEffects( loadedState );
@@ -140,24 +142,28 @@ export async function awardTaskCompletion( supabase: SupabaseClient, args: { rec
         } );
 
         const totalXp = result.awardedXp + loot.bonusXp;
-        const plan = planXpGain( prevXp, totalXp, curve );
+        const plan = characterAward( character, totalXp );
 
         const breakdown = buildRewardBreakdown( {
             inputs, result, now,
             bonusXp: loot.bonusXp,
-            before: { totalXp: plan.before.totalXp, level: plan.before.level },
-            after: { totalXp: plan.after.totalXp, level: plan.after.level },
+            characterId: character.id,
+            overflowXp: plan.overflow,
+            before: { totalXp: plan.before, level: character.level },
+            after: { totalXp: plan.after, level: plan.levelAfter },
         } );
 
-        const { data: rpc, error: rpcError } = await supabase.rpc( "complete_task_with_reward", {
+        const { data: rpc, error: rpcError } = await admin.rpc( "complete_task_with_reward", {
             p_record_id: recordId,
             p_duration: durationMs,
             p_xp: totalXp,
             p_breakdown: breakdown,
             p_formula_version: result.formulaVersion,
             p_loot: loot,
-            p_expected_xp: prevXp,
-            p_new_level: plan.after.level,
+            p_actor_id: userId,
+            p_character_id: character.id,
+            p_expected_character_version: character.version,
+            p_request_id: requestId,
             p_new_streak: projectStreak,
             p_inventory_state: state,
             p_expected_inventory_version: version,
