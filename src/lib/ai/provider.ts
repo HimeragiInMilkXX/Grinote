@@ -5,6 +5,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 
 import {
   createFallbackModel,
+  FIRST_OUTPUT_TIMEOUT_MS,
   type FallbackEntry,
   type FallbackHooks,
 } from "@/lib/ai/fallback"
@@ -71,7 +72,10 @@ export function isGoogleModel(modelId: string) {
 export function getModelChain(modelId: string): string[] {
   if (!isGoogleModel(modelId)) return [modelId]
   const fallbacks = FALLBACK_MODEL_IDS.filter((id) => id !== modelId)
-  return hasGeminiKey() ? [modelId, ...fallbacks] : fallbacks
+  // Without a key every Gemini entry would fail, so only the local ones stay.
+  return hasGeminiKey()
+    ? [modelId, ...fallbacks]
+    : fallbacks.filter((id) => !isGoogleModel(id))
 }
 
 export function getChatModel(modelId: string) {
@@ -92,6 +96,8 @@ export function getStructuredModel(modelId: string) {
 /**
  * The selected model wrapped with its fallback chain (see `getModelChain`).
  * `localCallOptions` apply to Ollama models only (e.g. `temperature: 0`).
+ * A streamed Gemini call with no output after `FIRST_OUTPUT_TIMEOUT_MS` is
+ * aborted and the next model is tried.
  */
 export function getModelWithFallback(
   modelId: string,
@@ -109,6 +115,9 @@ export function getModelWithFallback(
     getModelChain(modelId).map((id) => ({
       model: make(id),
       callOptions: isGoogleModel(id) ? undefined : localCallOptions,
+      // Gemini can accept a request and then stay silent; local models only
+      // load slowly, so they get no limit.
+      firstOutputTimeoutMs: isGoogleModel(id) ? FIRST_OUTPUT_TIMEOUT_MS : undefined,
     })),
     {
       ...hooks,

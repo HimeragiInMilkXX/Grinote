@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LanguageModelV4, LanguageModelV4CallOptions, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 
-import { createFallbackModel } from "./fallback";
+import { createFallbackModel, FirstOutputTimeoutError } from "./fallback";
 
 type Behaviour =
     | { throws: unknown }
-    | { parts: LanguageModelV4StreamPart[] };
+    | { parts: LanguageModelV4StreamPart[] }
+    // Sends these parts, then nothing more (like a provider that never answers).
+    | { hangAfter: LanguageModelV4StreamPart[] };
 
 function mockModel( modelId: string, behaviour: Behaviour ) {
 
@@ -24,12 +26,13 @@ function mockModel( modelId: string, behaviour: Behaviour ) {
         async doStream( options: LanguageModelV4CallOptions ) {
             calls.push( options );
             if( "throws" in behaviour ) throw behaviour.throws;
-            const parts = behaviour.parts;
+            const parts = "parts" in behaviour ? behaviour.parts : behaviour.hangAfter;
+            const hangs = "hangAfter" in behaviour;
             return {
                 stream: new ReadableStream<LanguageModelV4StreamPart>( {
                     start( controller ) {
                         for( const part of parts ) controller.enqueue( part );
-                        controller.close();
+                        if( !hangs ) controller.close();
                     },
                 } ),
             };
@@ -38,6 +41,22 @@ function mockModel( modelId: string, behaviour: Behaviour ) {
 
     return { model, calls };
 
+}
+
+// Sends one text part after `delay` ms.
+class MockSlowModel {
+    model: LanguageModelV4;
+    constructor( modelId: string, delay: number ) {
+        this.model = {
+            specificationVersion: "v4", provider: "mock", modelId, supportedUrls: {},
+            async doGenerate() { throw new Error( "unused" ); },
+            async doStream() {
+                return { stream: new ReadableStream<LanguageModelV4StreamPart>( {
+                    start( controller ) { setTimeout( () => { controller.enqueue( text( "late" ) ); controller.close(); }, delay ); },
+                } ) };
+            },
+        } as unknown as LanguageModelV4;
+    }
 }
 
 const options = { prompt: [] } as unknown as LanguageModelV4CallOptions;
@@ -107,6 +126,50 @@ describe( "createFallbackModel", () => {
 
         await expect( model.doStream( { ...options, abortSignal: controller.signal } ) ).rejects.toThrow( "aborted" );
         expect( local.calls ).toHaveLength( 0 );
+    });
+
+    it( "aborts a silent model and moves on after the first-output timeout", async () => {
+        const gemini = mockModel( "gemini", { hangAfter: [ start ] } );
+        const local = mockModel( "local", { parts: [ text( "ok" ) ] } );
+        const onFallback = vi.fn();
+
+        const model = createFallbackModel( [ { model: gemini.model, firstOutputTimeoutMs: 30 }, { model: local.model } ], { onFallback } );
+        const result = await model.doStream( options );
+
+        expect( await readAll( result.stream ) ).toEqual( [ text( "ok" ) ] );
+        expect( gemini.calls[0].abortSignal?.aborted ).toBe( true );
+        expect( onFallback.mock.calls[0][0].error ).toBeInstanceOf( FirstOutputTimeoutError );
+    });
+
+    it( "throws the timeout when the last model is silent too", async () => {
+        const gemini = mockModel( "gemini", { hangAfter: [] } );
+
+        const model = createFallbackModel( [ { model: gemini.model, firstOutputTimeoutMs: 30 } ] );
+
+        await expect( model.doStream( options ) ).rejects.toThrow( /timeout/ );
+    });
+
+    it( "keeps the caller's signal and does not time out a stream that has started", async () => {
+        const controller = new AbortController();
+        const gemini = mockModel( "gemini", { parts: [ start, text( "a" ) ] } );
+
+        const model = createFallbackModel( [ { model: gemini.model, firstOutputTimeoutMs: 30 } ] );
+        const result = await model.doStream( { ...options, abortSignal: controller.signal } );
+        await new Promise( resolve => setTimeout( resolve, 60 ) );
+
+        expect( await readAll( result.stream ) ).toEqual( [ start, text( "a" ) ] );
+        expect( gemini.calls[0].abortSignal?.aborted ).toBe( false );
+        controller.abort();
+        expect( gemini.calls[0].abortSignal?.aborted ).toBe( true );
+    });
+
+    it( "waits without a limit for an entry that sets no timeout", async () => {
+        const slow = new MockSlowModel( "local", 60 );
+
+        const model = createFallbackModel( [ { model: slow.model } ] );
+        const result = await model.doStream( options );
+
+        expect( await readAll( result.stream ) ).toEqual( [ text( "late" ) ] );
     });
 
     it( "throws the last error when every model fails", async () => {

@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { CHAT_ERROR_MESSAGES, describeChatError, modelNotFoundMessage } from "./errors";
+import { FirstOutputTimeoutError } from "./fallback";
 
 describe( "describeChatError", () => {
 
     it( "reports a connection failure, even when wrapped in cause", () => {
         const error = new TypeError( "fetch failed", { cause: Object.assign( new Error( "connect ECONNREFUSED 127.0.0.1:11434" ), { code: "ECONNREFUSED" } ) } );
         expect( describeChatError( error, "qwen3" ) ).toBe( CHAT_ERROR_MESSAGES.connection );
+    });
+
+    it( "reports a silent model (first-output timeout) as a timeout", () => {
+        expect( describeChatError( new FirstOutputTimeoutError( "gemini-4-hydrogen", 20000 ), "gemini-4-hydrogen" ) ).toBe( CHAT_ERROR_MESSAGES.timeout );
     });
 
     it( "reports a missing model from a 404 APICallError-like object", () => {

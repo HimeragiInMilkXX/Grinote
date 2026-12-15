@@ -106,6 +106,10 @@ export async function POST(req: Request) {
       tools,
       stopWhen: isStepCount(steps),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
+      // The fallback chain already moves on from a failing model. SDK retries
+      // would rerun the whole chain (a silent Gemini waits 20 s each time),
+      // pushing the reply past maxDuration and repeating billed calls.
+      maxRetries: 0,
       abortSignal: req.signal,
       system,
       // Ignored by the local models.

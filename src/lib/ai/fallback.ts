@@ -8,6 +8,12 @@ export interface FallbackEntry {
   model: LanguageModelV4
   /** Per-model overrides (e.g. `temperature: 0` only for local models). */
   callOptions?: Partial<LanguageModelV4CallOptions>
+  /**
+   * Streamed calls only: abort and move on when no real part arrives within
+   * this many ms. Leave it out for no limit (local models can take a while to
+   * load and cost nothing).
+   */
+  firstOutputTimeoutMs?: number
 }
 
 export interface FallbackHooks {
@@ -25,11 +31,28 @@ const LEADING_PARTS = new Set<LanguageModelV4StreamPart["type"]>([
 ])
 
 /**
+ * How long a streamed cloud call may stay silent before its first real part.
+ * Gemini sometimes accepts the request and then sends nothing (not even the
+ * headers): without a limit the reply hangs until the route's maxDuration,
+ * with no error, no fallback, and the request possibly still billed.
+ */
+export const FIRST_OUTPUT_TIMEOUT_MS = 20_000
+
+/** A model sent no output in time; the call is aborted and counts as a failure. */
+export class FirstOutputTimeoutError extends Error {
+  constructor(modelId: string, ms: number) {
+    super(`timeout: ${modelId} sent no output within ${ms} ms`)
+    this.name = "FirstOutputTimeoutError"
+  }
+}
+
+/**
  * One LanguageModel that tries each entry in order. It moves on only when a
  * model fails before producing output (HTTP error, bad key, quota, unknown
- * model, or an error as the first stream part); once output has started it
- * never switches. The model that worked is tried first on later calls (later
- * tool steps of the same reply).
+ * model, an error as the first stream part, or no first part within the
+ * entry's `firstOutputTimeoutMs`); once output has started it never switches. The
+ * model that worked is tried first on later calls (later tool steps of the
+ * same reply).
  */
 export function createFallbackModel(
   entries: FallbackEntry[],
@@ -87,20 +110,51 @@ export function createFallbackModel(
 
     doStream(options) {
       return attempt(options, async (index) => {
-        const result = await entries[index].model.doStream(optionsFor(index, options))
-        const reader = result.stream.getReader()
+        const { model: { modelId }, firstOutputTimeoutMs } = entries[index]
 
+        // Aborts this call only (never the caller's signal) when the first
+        // real part is late; the abort also cancels the provider request.
+        const timeoutController = new AbortController()
+        const abortSignal = options.abortSignal
+          ? AbortSignal.any([options.abortSignal, timeoutController.signal])
+          : timeoutController.signal
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const timeout = new Promise<never>((_, reject) => {
+          if (firstOutputTimeoutMs === undefined) return
+          timer = setTimeout(() => {
+            const error = new FirstOutputTimeoutError(modelId, firstOutputTimeoutMs)
+            timeoutController.abort(error)
+            reject(error)
+          }, firstOutputTimeoutMs)
+        })
+        timeout.catch(() => {})
+
+        let reader: ReadableStreamDefaultReader<LanguageModelV4StreamPart> | undefined
+        let result: Awaited<ReturnType<LanguageModelV4["doStream"]>>
         // Hold the leading parts until the first real one shows up.
         const buffered: LanguageModelV4StreamPart[] = []
         let first: ReadableStreamReadResult<LanguageModelV4StreamPart>
-        while (true) {
-          first = await reader.read()
-          if (first.done || !LEADING_PARTS.has(first.value.type)) break
-          buffered.push(first.value)
+        try {
+          result = await Promise.race([
+            entries[index].model.doStream({ ...optionsFor(index, options), abortSignal }),
+            timeout,
+          ])
+          reader = result.stream.getReader()
+          while (true) {
+            first = await Promise.race([reader.read(), timeout])
+            if (first.done || !LEADING_PARTS.has(first.value.type)) break
+            buffered.push(first.value)
+          }
+        } catch (error) {
+          reader?.cancel().catch(() => {})
+          throw error
+        } finally {
+          clearTimeout(timer)
         }
+        const source = reader
 
         if (!first.done && first.value.type === "error") {
-          reader.cancel().catch(() => {})
+          source.cancel().catch(() => {})
           throw first.value.error
         }
         if (!first.done) buffered.push(first.value)
@@ -113,12 +167,12 @@ export function createFallbackModel(
           },
           async pull(controller) {
             if (finished) return
-            const { done, value } = await reader.read()
+            const { done, value } = await source.read()
             if (done) controller.close()
             else controller.enqueue(value)
           },
           cancel(reason) {
-            return reader.cancel(reason)
+            return source.cancel(reason)
           },
         })
 
