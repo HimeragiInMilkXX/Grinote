@@ -51,7 +51,7 @@ const fixture = () => ({
     edges: fixtureNodes.filter( ( [ , , p ] ) => p ).map( ( [ id, , p ] ): Edge => ({ id: `${p}-${id}`, source: p!, target: id }) ),
 });
 
-vi.mock( "@/app/project/[projectId]/tree/serverActions", () => ({
+vi.mock( "@/app/project/[projectId]/(ready)/tree/serverActions", () => ({
     fetchGraph: vi.fn( async () => fixture() ),
     countRecordsForNodes: vi.fn( async () => ({}) ),
 }) );

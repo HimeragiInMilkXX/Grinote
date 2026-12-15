@@ -32,7 +32,7 @@ const NewProjectCompletePanel = ( { project }: NewProjectCompletePanelProps ) =>
             </CardContent>
 
             <CardFooter>
-                <Link href={`/project/${project.id}/roadmap?setup=1`} className={buttonVariants({ variant: "default" }) + ' w-full'} >
+                <Link href={`/project/${project.id}/roadmap-counselling`} className={buttonVariants({ variant: "default" }) + ' w-full'} >
                     ロードマップを作りましょう
                 </Link>
             </CardFooter>

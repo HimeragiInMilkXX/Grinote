@@ -3,6 +3,7 @@ import FlowClient from "@/components/flow/flow-client";
 import PageShell from "@/components/layout/page-shell";
 import { PhaseContext } from "@/components/project/roadmap/phase-context";
 import { PhaseSetupLink, phaseViewNotice } from "@/components/project/roadmap/phase-view";
+import { requestedPhase } from "@/lib/phases/viewed";
 import { loadViewedPhase } from "@/lib/phases/data";
 import { loadNextActionSummary } from "@/lib/next-action/data";
 import { planHighlights } from "@/lib/next-action/resolve";
@@ -15,7 +16,7 @@ import { fetchGraph, saveGraphToNodes } from "./serverActions";
 
 export default async function ProjectPageTree({ searchParams, params }: PageProps<"/project/[projectId]/tree">) {
     const [{ projectId }, query, supabase] = await Promise.all([params, searchParams, createClient()]);
-    const [phase, project] = await Promise.all([loadViewedPhase(supabase, projectId, query.phase), getProject(projectId)]);
+    const [phase, project] = await Promise.all([loadViewedPhase(supabase, projectId, await requestedPhase(projectId, query.phase)), getProject(projectId)]);
     if (!phase) return <PageShell size="md"><PhaseSetupLink projectId={projectId}/></PageShell>;
 
     const title = `ツリー — ${phase.title}`;

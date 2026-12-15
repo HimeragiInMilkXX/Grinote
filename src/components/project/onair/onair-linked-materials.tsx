@@ -1,6 +1,6 @@
 "use client"
 
-import { getNodeLinks } from "@/app/project/[projectId]/materials/serverActions"
+import { getNodeLinks } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import { assistantPageContextAtom } from "@/atoms/assistant_page_context_atom"
 import LinkedMaterialsList from "@/components/material/link/linked-materials-list"
 import { currentMaterialTabAtom, openedMaterialTabsAtom } from "@/components/material/material-tabs"

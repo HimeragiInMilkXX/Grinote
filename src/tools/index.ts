@@ -24,7 +24,7 @@ import { inspectMaterialFileTool } from "./inspect_material_file"
 import { requestMaterialUpload } from "./request_material_upload"
 import { proposeProjectSettings } from "./propose_project_settings"
 import { getRoadmap, readPhase, proposePhases } from "./roadmap"
-import { getPhaseReviewContext, proposePhaseTransition } from "./phase-review"
+import { getPhaseReviewContext } from "./phase-review"
 
 const baseTools = {
   github_repo: githubRepo,
@@ -48,7 +48,6 @@ const baseTools = {
   read_phase: readPhase,
   propose_phases: proposePhases,
   get_phase_review_context: getPhaseReviewContext,
-  propose_phase_transition: proposePhaseTransition,
 }
 
 export function getTools(modelId: string, projectId?: string, phaseReadOnly = false, phaseCount?: number) {
@@ -61,7 +60,7 @@ export function getTools(modelId: string, projectId?: string, phaseReadOnly = fa
     return [key, {
       ...definition,
       execute: (input: unknown, options: Parameters<typeof execute>[1]) => {
-        if (phaseReadOnly && (key === "propose_goal_tree" || key === "propose_schedule" || key === "propose_phase_transition" || key === "propose_phases")) {
+        if (phaseReadOnly && (key === "propose_goal_tree" || key === "propose_schedule" || key === "propose_phases")) {
           throw new Error("表示中のフェーズは閲覧のみです。")
         }
         const scopedInput = input && typeof input === "object" && "project_id" in input

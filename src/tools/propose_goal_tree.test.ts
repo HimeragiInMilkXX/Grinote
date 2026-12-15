@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 // The tool module imports server actions (Supabase, next/headers); the schema tests don't need them.
-vi.mock( "@/app/project/[projectId]/tree/serverActions", () => ({
+vi.mock( "@/app/project/[projectId]/(ready)/tree/serverActions", () => ({
     fetchGraph: vi.fn(),
     countRecordsForNodes: vi.fn(),
 }) );

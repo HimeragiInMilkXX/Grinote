@@ -3,7 +3,7 @@
 import { TaskNodeType } from "@/types/flow"
 import { FLOW_ARIA_LABELS } from "../aria-labels"
 import { Background, Controls, Edge, Panel, ReactFlow, useEdgesState, useNodesState } from "@xyflow/react"
-import { getLayoutedElements } from "@/app/project/[projectId]/tree/clientActions";
+import { getLayoutedElements } from "@/app/project/[projectId]/(ready)/tree/clientActions";
 import { Button } from "@/components/ui/button";
 import PreviewTaskNode from "./preview-task-node";
 

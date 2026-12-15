@@ -2,7 +2,7 @@ import { atom } from "jotai";
 
 /** What the user is looking at, sent to the assistant so "this memo" / "this task" resolve. */
 export type AssistantPageContext = {
-    page: "materials" | "onair" | "tree" | "schedule" | "roadmap" | "journey" | "phase_review" | "other",
+    page: "materials" | "onair" | "tree" | "schedule" | "roadmap" | "journey" | "phase_review" | "roadmap_counselling" | "other",
     material_id?: number,
     node_id?: string,
     viewed_phase_id?: string,

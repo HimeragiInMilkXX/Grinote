@@ -162,12 +162,12 @@ const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask 
 
             {/* character */}
             <section className='flex flex-col gap-3 lg:w-[25vw] lg:shrink-0'>
-                <RiveCharacter key={activeCharacter.id} character={activeCharacter.characters} level={level} animating={animating} skipToken={skipToken}
+                <RiveCharacter key={`rive-${activeCharacter.id}`} character={activeCharacter.characters} level={level} animating={animating} skipToken={skipToken}
                     ref={riveCharacterRef} className="h-full cursor-pointer" onMouseDown={onMouseDown}/>
 
                 <h2 className='font-bold text-2xl text-center'> { activeCharacter.given_name } - { activeCharacter.characters.name } </h2>
 
-                <CharacterXPBar key={activeCharacter.id} ref={characterXPBarRef} growth_step={activeCharacter.characters.growth_step} initTotalXp={Number(activeCharacter.growth_xp)}
+                <CharacterXPBar key={`xp-${activeCharacter.id}`} ref={characterXPBarRef} growth_step={activeCharacter.characters.growth_step} initTotalXp={Number(activeCharacter.growth_xp)}
                     onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}
                     onLevelUp={() => riveCharacterRef.current?.fireSuccess()}/>
                 <CharacterGrowthStep growth_step={activeCharacter.characters.growth_step}/>

@@ -1,0 +1,19 @@
+# Project Settings & Calendar
+
+### Project settings
+- `project/[projectId]/settings`: `ProjectSettingsPanel` (view mode → 編集 → 保存/キャンセル) and `ProjectDangerZone` (reset / delete) in `components/project/settings/`. Editable: `name`, `description`, `achieve_date_goal`, `daily_time_goal`, `work_days`, and `character_given_name` once. Never editable: `final_goal`, `character_id`, level/XP.
+- Rules live in `src/lib/projects/settings.ts` (`buildSettingsPatch`, unit-tested). It's used both as the form's resolver and in the `updateProjectSettings` server action. A changed target date must be today or later; an unchanged one isn't re-checked.
+- DB safety net: the `BEFORE UPDATE` trigger `projects_guard_settings` raises `project_locked_field` / `project_character_name_locked` / `project_active_task` (mapped to Japanese by `describeProjectSettingsError`). It stamps `character_name_changed_at` on the first rename. XP/level/tutorial updates pass through.
+- No settings change, reset or delete while the project has a `records` row in `active`/`paused`/`reviewing` (a pending task report counts as an active task).
+- Reset is the RPC `reset_project_progress` (security invoker). It deletes non-root nodes (with records and material links), records, inventory events and the mailbox, empties `project_inventory.state`, and sets XP 0 / Lv 1 / streak 0. It keeps settings and materials.
+- `deleteProject` removes storage files under `materials/{id}/` and `materials/{id}/memo/` first (storage RLS needs the material rows), then deletes the project. Everything else cascades, including `materials`.
+- Unsaved edits: `projectSettingsDirtyAtom` (read by `project-navigation.tsx`) plus `beforeunload` via `useUnsavedSettings`.
+- Durations are edited with `DurationField` (`src/components/ui/duration-field.tsx`: hours + minutes, typing / wheel / ↑↓ / buttons, always `seconds: 0`); `react-duration-picker` is gone.
+- `work_days` is `smallint[]` of ISO weekdays (1 = Mon … 7 = Sun), sorted and unique, with a CHECK constraint. Use the helpers in `src/lib/projects/work-days.ts` (`WEEKDAYS`, `normalizeWorkDays`, `isWorkDay`, `workDayNames`).
+
+
+### Project colors and calendar
+- `projects.color` (required) is a palette key. The palette is `PROJECT_COLORS` in `src/lib/projects/colors.ts` (literal Tailwind classes: `solid`/`soft`/`dot`/`accent`); the CHECK `projects_color_check` (`supabase/migrations/20261127000001_project_color.sql`) lists the same keys, and `colors.test.ts` checks they match. `pickDefaultColor` preselects the first unused color in the wizard; `ProjectColorPicker` is shared by the wizard and settings. Color is a normal settings field (not in the guard trigger).
+- The project list (`/dashboard`) is ordered by `projects.last_opened_at` (then `created_at`), stamped by `markProjectOpened` (`src/lib/projects/opened.ts`) from `ProjectOpenedTracker` in the project layout.
+- `/calendar` (link on `/dashboard`): weekly view of every project. Logic is pure in `src/lib/calendar/week.ts` (unit-tested): weeks start Monday, Tokyo days (`CALENDAR_TIMEZONE`), `CALENDAR_WEEKS_AROUND` (n, in `config.ts`) weeks on each side of the current one. A project is scheduled on its `work_days` from its creation day to `achieve_date_goal`; a non-abandoned record started or ended that day marks it worked (✓), work on an unplanned day is an `extra` (dashed) entry, and the goal day gets a flag. `getCalendarData` (`app/calendar/serverActions.ts`) loads everything for the range once; `components/calendar/weekly-calendar.tsx` pages through it with the embla `Carousel` (swipe/drag, buttons, ←/→, 今週). Blocks link to `/project/[id]/tree` and show a badge with the project's unfinished scheduled tasks. Day headers select the focused day (`calendar-view.tsx`, default today); the panel below is `buildDayPanel` (`src/lib/calendar/day-panel.ts`) + `components/calendar/day-task-panel.tsx` (see the schedule section).
+

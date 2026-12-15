@@ -35,13 +35,13 @@ import { useStore } from "jotai"
 import { pendingAssistantPromptAtom } from "@/atoms/pending_assistant_prompt_atom"
 import { assistantDrawerOpenAtom } from "./assistant-drawer"
 import { RoadmapProposal } from "./roadmap-proposal"
-import { PhaseTransitionProposal } from "./phase-transition-proposal"
+import { AssistantMenu } from "./assistant-menu"
 import { withoutOpsFor } from "@/lib/tree/tree-changes"
 import { useAtomValue } from "jotai"
 import { assistantPageContextAtom } from "@/atoms/assistant_page_context_atom"
 import { readableErrorMessage } from "@/lib/ai/reply-status"
 
-export function Chat({ project_id }: { project_id: string }) {
+export function Chat({ project_id, project_name = "", variant = "drawer" }: { project_id: string, project_name?: string, variant?: "drawer" | "page" }) {
 
   const setGraphEditRequest = useSetAtom(graphEditRequestAtom);
 
@@ -67,8 +67,6 @@ export function Chat({ project_id }: { project_id: string }) {
   }, [queued, isBusy, pathname, project_id, resolvedModel, sendMessage, store])
 
   const phaseProposal = lastMessage?.role === "assistant" && lastMessage.parts.findLast(part => part.type === "tool-propose_phases" && part.state === "output-available")
-
-  const transition = lastMessage?.role === "assistant" && lastMessage.parts.findLast(part => part.type === "tool-propose_phase_transition" && part.state === "output-available")
 
   // The last turn went wrong (or is stuck): show a card with a way forward.
   const fallbackKind = isBusy ? (isStalled ? "stalled" : null) : replyIssue
@@ -97,7 +95,10 @@ export function Chat({ project_id }: { project_id: string }) {
 
   return (
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col">
-      <p className="p-6 self-end text-xs leading-tight text-gray-300 font-medium"> Grinoteアシスタント </p>
+      <div className="flex items-center justify-end gap-2 px-6 pt-6 pb-2">
+        <p className="text-xs leading-tight text-gray-300 font-medium"> Grinoteアシスタント </p>
+        <AssistantMenu projectId={project_id} projectName={project_name} />
+      </div>
       {/* Default display when the chat is empty */}
       {messages.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-6">
@@ -110,6 +111,7 @@ export function Chat({ project_id }: { project_id: string }) {
             </EmptyHeader>
             <EmptyContent>
               <Suggestions
+                projectId={project_id}
                 onSelect={(prompt) =>
                   sendMessage(
                     { text: prompt },
@@ -210,7 +212,7 @@ export function Chat({ project_id }: { project_id: string }) {
                 <RoadmapProposal key={phaseProposal.toolCallId} draft={phaseProposal.output}
                   onFinish={accepted => {
                     dismissProposal(phaseProposal.toolCallId)
-                    if (accepted) setDrawerOpen(false)
+                    if (accepted && variant === "drawer") setDrawerOpen(false)
                   }}
                   onRevise={text => {
                     dismissProposal(phaseProposal.toolCallId)
@@ -218,13 +220,6 @@ export function Chat({ project_id }: { project_id: string }) {
                     const count = draft.phases.length
                     void sendMessage({ text: `ロードマップ案を修正してください。propose_phases の ${draft.mode} を使います。${count ? `フェーズ数は${count}件です。` : ""}修正内容：${text}` }, { body: { ...body, context: { ...context, phase_count: count || undefined } } })
                   }}/>
-              )}
-
-              {(!isBusy && transition && transition.type === "tool-propose_phase_transition" && transition.state === "output-available" && transition.output.projectId === project_id && context.page === "phase_review" && context.viewed_phase_id === transition.output.phaseId && !reviewedIds.includes(transition.toolCallId)) && (
-                <PhaseTransitionProposal key={transition.toolCallId} {...transition.output} onFinish={accepted => {
-                  dismissProposal(transition.toolCallId)
-                  if (accepted) setDrawerOpen(false)
-                }}/>
               )}
 
               {/* Review on Proposal */}

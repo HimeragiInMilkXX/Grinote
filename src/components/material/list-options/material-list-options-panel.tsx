@@ -1,6 +1,6 @@
 "use client"
 
-import { getMaterialsExistingFilterableColumnValues } from "@/app/project/[projectId]/materials/serverActions"
+import { getMaterialsExistingFilterableColumnValues } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import PopoverSimplfied from "@/components/miscellaneous/popover"
 import { Button } from "@/components/ui/button"
 import { RefObject, useEffect, useImperativeHandle, useState } from "react"

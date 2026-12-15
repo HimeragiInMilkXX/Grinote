@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { allowedExpansionBoundary, currentRoadmapBoundary, getReviewExpansionScope, manualExpansionEligible, readPhaseExpansionState } from "./expansion";
+import { allowedExpansionBoundary, currentRoadmapBoundary, getReviewExpansionScope, phaseAdditionEligible, readPhaseExpansionState } from "./expansion";
 import type { PhaseStatus } from "./types";
 
 const phase = (number: number, status: PhaseStatus) => ({ id: `2c47399d-707e-4d2d-aa97-20d389ab8b0${number}`, position: number, status });
 
 describe("roadmap expansion", () => {
-    it("uses the exact completed ratio, excluding skips and independent of order", () => {
-        const past = [phase(1, "completed"), phase(2, "completed")];
+    it("allows additions once at least one phase is completed", () => {
         const active = phase(3, "active");
-        expect(manualExpansionEligible([])).toBe(false);
-        expect(manualExpansionEligible([...past, active])).toBe(true);
-        expect(manualExpansionEligible([active, ...past.reverse(), phase(4, "skipped")])).toBe(true);
-        expect(manualExpansionEligible([...past, active, phase(4, "upcoming")])).toBe(false);
+        expect(phaseAdditionEligible([])).toBe(false);
+        expect(phaseAdditionEligible([active, phase(4, "upcoming"), phase(5, "skipped")])).toBe(false);
+        expect(phaseAdditionEligible([phase(1, "completed"), active])).toBe(true);
     });
 
     it("discards obsolete offers and never uses a stale or dismissed invitation to qualify", () => {
-        const past = phase(1, "completed");
         const active = phase(2, "active");
         const state = { boundary_phase_id: active.id, shown: { B: true, C: true }, dismissed: {}, grant: { phase_id: active.id, source: "activation" } };
-        expect(allowedExpansionBoundary([past, active], readPhaseExpansionState(state, [past, active]))).toEqual({ allowed: true, boundaryId: active.id });
-        expect(allowedExpansionBoundary([past, active], readPhaseExpansionState({ ...state, grant: undefined }, [past, active]))).toEqual({ allowed: false });
-        const expanded = [past, active, phase(3, "upcoming")];
+        expect(allowedExpansionBoundary([active], readPhaseExpansionState(state, [active]))).toEqual({ allowed: true, boundaryId: active.id });
+        expect(allowedExpansionBoundary([active], readPhaseExpansionState({ ...state, grant: undefined }, [active]))).toEqual({ allowed: false });
+        const expanded = [active, phase(3, "upcoming")];
         expect(allowedExpansionBoundary(expanded, readPhaseExpansionState(state, expanded))).toEqual({ allowed: false });
-        expect(currentRoadmapBoundary(expanded.slice().reverse())).toBe(expanded[2].id);
+        expect(currentRoadmapBoundary(expanded.slice().reverse())).toBe(expanded[1].id);
+        // a completed phase qualifies without any invitation
+        expect(allowedExpansionBoundary([phase(1, "completed"), active], readPhaseExpansionState({}, [phase(1, "completed"), active]))).toEqual({ allowed: true, boundaryId: null });
     });
 
     it("offers final review expansion only at the boundary and respects dismissal", () => {

@@ -5,6 +5,7 @@ import { PhaseSummary } from "@/components/project/roadmap/phase-summary";
 import { PhaseContext } from "@/components/project/roadmap/phase-context";
 import { PhaseSetupLink, phaseViewNotice } from "@/components/project/roadmap/phase-view";
 import { buttonVariants } from "@/components/ui/button";
+import { requestedPhase } from "@/lib/phases/viewed";
 import { phaseHref } from "@/lib/phases/roadmap";
 import { BookOpenText } from "lucide-react";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { getJourney } from "./serverActions";
 
 export default async function ProjectJourneyPage({ params, searchParams }: PageProps<"/project/[projectId]/journey">) {
     const [{ projectId }, query] = await Promise.all([params, searchParams]);
-    const { phase, cumulative, phaseTitles, stats, entries, pendingReportId, timeBonus } = await getJourney(projectId, query.phase, query.scope);
+    const { phase, cumulative, phaseTitles, stats, entries, pendingReportId, timeBonus } = await getJourney(projectId, await requestedPhase(projectId, query.phase), query.scope);
     if (!phase && !cumulative) return <PageShell size="md"><PhaseSetupLink projectId={projectId}/></PageShell>;
     const notice = !cumulative && phase ? phaseViewNotice(phase.status) : null;
     const phaseUrl = phaseHref(projectId, "journey", phase?.id);

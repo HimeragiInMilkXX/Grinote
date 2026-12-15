@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { updateHTMLContent } from "@/app/project/[projectId]/materials/serverActions"
+import { updateHTMLContent } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import RichTextEditor, { EditorRef } from "@/components/richTextEditor/RichTextEditor"
 import { Button } from "@/components/ui/button"
 import { Material } from "@/types/materials"

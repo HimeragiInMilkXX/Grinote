@@ -19,7 +19,7 @@ import { Zap } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import NodeDataConfirmPanel from "@/components/flow/node-data-confirm-panel";
-import { getLayoutedElements } from "@/app/project/[projectId]/tree/clientActions";
+import { getLayoutedElements } from "@/app/project/[projectId]/(ready)/tree/clientActions";
 import { toast } from "sonner";
 import FlowProcessLoading from "@/components/flow/flow-process-loading";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";

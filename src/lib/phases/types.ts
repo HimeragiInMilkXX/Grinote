@@ -33,7 +33,8 @@ export type RoadmapOperation =
     | { kind: "edit"; phaseId: string; draft: Partial<PhaseDraft> }
     | { kind: "delete"; phaseId: string }
     | { kind: "skip"; phaseId: string }
-    | { kind: "move"; phaseId: string; direction: -1 | 1 };
+    | { kind: "move"; phaseId: string; direction: -1 | 1 }
+    | { kind: "restore"; phaseId: string };
 
 export interface RoadmapWriteResult {
     roadmap_version: number;

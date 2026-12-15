@@ -22,10 +22,9 @@ export type ExpansionScope = {
 
 type ExpansionPhase = Pick<ProjectPhase, "id" | "position" | "status">;
 
-export function manualExpansionEligible(phases: readonly ExpansionPhase[]): boolean {
-    const counted = phases.filter(phase => phase.status !== "skipped");
-    const completed = counted.filter(phase => phase.status === "completed").length;
-    return counted.length > 0 && completed * 3 >= counted.length * 2;
+/** Adding a phase needs at least one completed phase (the initial setup doesn't count). */
+export function phaseAdditionEligible(phases: readonly ExpansionPhase[]): boolean {
+    return phases.some(phase => phase.status === "completed");
 }
 
 export function currentRoadmapBoundary(phases: readonly ExpansionPhase[]): string | null {
@@ -46,7 +45,7 @@ export function getReviewExpansionScope(state: PhaseExpansionState, phaseId: str
 }
 
 export function allowedExpansionBoundary(phases: readonly ExpansionPhase[], state: PhaseExpansionState) {
-    if (manualExpansionEligible(phases)) return { allowed: true as const, boundaryId: null };
+    if (phaseAdditionEligible(phases)) return { allowed: true as const, boundaryId: null };
     const phaseId = phases.find(phase => phase.status === "active")?.id;
     if (phaseId && state.grant?.phase_id === phaseId && state.boundary_phase_id) {
         return { allowed: true as const, boundaryId: state.boundary_phase_id };

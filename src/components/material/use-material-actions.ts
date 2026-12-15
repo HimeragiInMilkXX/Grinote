@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { setMaterialFavourite, setMaterialPinned } from "@/app/project/[projectId]/materials/serverActions";
+import { setMaterialFavourite, setMaterialPinned } from "@/app/project/[projectId]/(ready)/materials/serverActions";
 import { materialListVersionAtom } from "@/atoms/material_atoms";
 import { Material } from "@/types/materials";
 import { useSetAtom } from "jotai";

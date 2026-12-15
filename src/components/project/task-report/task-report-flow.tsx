@@ -1,6 +1,6 @@
 "use client"
 
-import { analyzeReport, confirmReport, deleteEvidence, resumeWork, saveReflectionDraft, submitEmptyReport, uploadEvidence, type EvidenceActionResult, type ReportActionResult, type ReportState } from "@/app/project/[projectId]/task_report/serverActions";
+import { analyzeReport, confirmReport, deleteEvidence, resumeWork, saveReflectionDraft, submitEmptyReport, uploadEvidence, type EvidenceActionResult, type ReportActionResult, type ReportState } from "@/app/project/[projectId]/(ready)/task_report/serverActions";
 import EvidenceGallery from "@/components/project/evidence/evidence-gallery";
 import JourneyAnalysisView from "@/components/project/journey/journey-analysis-view";
 import { formatMinutes } from "@/components/project/journey/format";

@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { updateProjectSettings } from "@/app/project/[projectId]/settings/serverActions";
+import { updateProjectSettings } from "@/app/project/[projectId]/(ready)/settings/serverActions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";

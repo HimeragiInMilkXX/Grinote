@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { fetchPlayableMaterial, fetchReadonlyMaterial, getMaterial } from "@/app/project/[projectId]/materials/serverActions";
+import { fetchPlayableMaterial, fetchReadonlyMaterial, getMaterial } from "@/app/project/[projectId]/(ready)/materials/serverActions";
 import { supported_audio_format } from "@/lib/file-formats";
 import { Material } from "@/types/materials";
 import { Maximize2, PanelBottomOpen } from "lucide-react";

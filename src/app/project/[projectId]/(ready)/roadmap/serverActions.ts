@@ -5,17 +5,48 @@ import { revalidatePath } from "next/cache";
 import { createActionClient } from "@/utils/supabase/actions";
 import { requireUser } from "@/utils/supabase/server";
 import { loadRoadmap } from "@/lib/phases/data";
-import { phaseDraftSchema, initialPhaseDraftsSchema, roadmapOperationSchema, roadmapOperationsProblem, roadmapRequestSchema } from "@/lib/phases/roadmap";
+import { scoredEntries, phaseDraftSchema, initialPhaseDraftsSchema, roadmapOperationSchema, roadmapOperationsProblem, roadmapRequestSchema } from "@/lib/phases/roadmap";
 import { roadmapError } from "@/lib/phases/errors";
+import { draftsApproved, scoreDrafts, scoreItemSchema, type ScoreResult } from "@/lib/phases/score-drafts";
+import { remainingRuns } from "@/lib/phases/usage";
+import type { RoadmapOperation } from "@/lib/phases/types";
 
-const initialRequest = roadmapRequestSchema.extend({ phases: initialPhaseDraftsSchema });
+const initialRequest = roadmapRequestSchema.extend({ phases: initialPhaseDraftsSchema, approvals: z.array(z.string()).max(3).default([]) });
+const notApproved = { ok: false as const, message: "先にAIでフェーズの内容を確認してください。内容を変えた場合はもう一度確認が必要です。" };
+
+const scoreRequest = z.object({ projectId: z.string().uuid(), items: z.array(scoreItemSchema).min(1).max(3) });
+
+/** Scores phase drafts (a score run is consumed). Drafts that reach 70 get an approval token. */
+export async function scorePhaseDrafts(raw: unknown): Promise<ScoreResult> {
+    const parsed = scoreRequest.safeParse(raw);
+    if (!parsed.success) return { ok: false, message: "フェーズ名と到達目標を入力してください。" };
+    const supabase = await createActionClient();
+    const user = await requireUser(supabase);
+    try {
+        return await scoreDrafts(supabase, user.id, parsed.data.projectId, parsed.data.items);
+    } catch (error) {
+        console.error("[phase score]", error instanceof Error ? error.message : error);
+        return { ok: false, message: "AIで確認できませんでした。時間をおいてもう一度お試しください。" };
+    }
+}
+
+/** Runs left today for the phase AI checks. */
+export async function phaseAiRunsLeft(raw: unknown) {
+    const parsed = z.object({ projectId: z.string().uuid() }).safeParse(raw);
+    if (!parsed.success) return { score: 0, judge: 0 };
+    const supabase = await createActionClient();
+    await requireUser(supabase);
+    const [score, judge] = await Promise.all([remainingRuns(supabase, parsed.data.projectId, "score"), remainingRuns(supabase, parsed.data.projectId, "judge")]);
+    return { score, judge };
+}
 
 export async function createInitialRoadmap(raw: unknown) {
     const request = initialRequest.safeParse(raw);
     if (!request.success) return { ok: false as const, message: "1〜3件のフェーズ名と到達目標を確認してください。" };
-    const { projectId, version, requestId, phases } = request.data;
+    const { projectId, version, requestId, phases, approvals } = request.data;
     const supabase = await createActionClient();
-    await requireUser(supabase);
+    const user = await requireUser(supabase);
+    if (approvals.length !== phases.length || !draftsApproved(user.id, projectId, phases.map((draft, index) => ({ op: `initial:${index}`, draft, token: approvals[index] })))) return notApproved;
     const { data, error } = await supabase.rpc("roadmap_create_initial", {
         p_project_id: projectId, p_expected_roadmap_version: version, p_request_id: requestId, p_phases: phases,
     });
@@ -39,14 +70,18 @@ export async function activateNextPhase(raw: unknown) {
 const aiRequest = roadmapRequestSchema.extend({
     mode: z.enum(["expansion", "modify"]), phases: z.array(phaseDraftSchema).max(3),
     operations: z.array(roadmapOperationSchema).max(97), boundaryId: z.string().uuid().nullable(),
+    /** one token per add / edit, in the order of operations then phases */
+    approvals: z.array(z.string()).max(100).default([]),
 });
 
 export async function applyAiRoadmapChange(raw: unknown) {
     const parsed = aiRequest.safeParse(raw);
     if (!parsed.success) return { ok: false as const, message: "フェーズの提案内容を確認してください。" };
-    const { projectId, version, requestId, mode, phases, operations, boundaryId } = parsed.data;
+    const { projectId, version, requestId, mode, phases, operations, boundaryId, approvals } = parsed.data;
     const supabase = await createActionClient();
-    await requireUser(supabase);
+    const user = await requireUser(supabase);
+    const entries = scoredEntries([...operations, ...phases.map(draft => ({ kind: "add" as const, draft }))] as RoadmapOperation[]);
+    if (entries.length !== approvals.length || !draftsApproved(user.id, projectId, entries.map((entry, index) => ({ ...entry, token: approvals[index] })))) return notApproved;
     const roadmap = await loadRoadmap(supabase, projectId);
     // At newer versions the RPC can return an exact replay of an already committed request.
     if (roadmap.roadmap_version === version) {
@@ -82,14 +117,16 @@ export async function setExpansionPrompt(raw: unknown) {
     return { ok: true as const };
 }
 
-const manualRequest = roadmapRequestSchema.extend({ operation: roadmapOperationSchema });
+const manualRequest = roadmapRequestSchema.extend({ operation: roadmapOperationSchema, approval: z.string().optional() });
 
 export async function applyManualRoadmapChange(raw: unknown) {
     const request = manualRequest.safeParse(raw);
     if (!request.success) return { ok: false as const, message: "フェーズの入力内容を確認してください。" };
-    const { projectId, version, requestId, operation } = request.data;
+    const { projectId, version, requestId, operation, approval } = request.data;
     const supabase = await createActionClient();
-    await requireUser(supabase);
+    const user = await requireUser(supabase);
+    const entries = scoredEntries([operation]);
+    if (!draftsApproved(user.id, projectId, entries.map(entry => ({ ...entry, token: approval })))) return notApproved;
     const { error } = await supabase.rpc("roadmap_apply", {
         p_project_id: projectId,
         p_expected_roadmap_version: version,

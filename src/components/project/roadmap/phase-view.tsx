@@ -6,9 +6,9 @@ import type { PhaseStatus } from "@/lib/phases/types";
 export function PhaseSetupLink({ projectId }: { projectId: string }) {
     return (
         <section className="grid justify-items-start gap-3 rounded-xl border bg-card p-4">
-            <h2 className="font-semibold">ロードマップを作りましょう</h2>
-            <p className="text-sm text-muted-foreground">最初のフェーズを決めると、ツリーでタスクを作成できます。</p>
-            <Button nativeButton={false} render={<Link href={`${phaseHref(projectId, "roadmap")}?setup=1`}/>}>ロードマップへ</Button>
+            <h2 className="font-semibold">進行中のフェーズがありません</h2>
+            <p className="text-sm text-muted-foreground">ロードマップで次のフェーズを始めると、タスクやスケジュールを作成できます。</p>
+            <Button nativeButton={false} render={<Link href={phaseHref(projectId, "roadmap")}/>}>ロードマップへ</Button>
         </section>
     );
 }

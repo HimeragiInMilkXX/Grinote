@@ -7,8 +7,9 @@ import { pendingAssistantPromptAtom, type PendingAssistantPrompt } from "@/atoms
 export function usePhaseAssistant() {
     const setPrompt = useSetAtom(pendingAssistantPromptAtom);
     const setOpen = useSetAtom(assistantDrawerOpenAtom);
-    return (request: PendingAssistantPrompt) => {
+    /** `drawer: false` queues the prompt without opening the drawer (the counselling page shows the chat itself). */
+    return (request: PendingAssistantPrompt, options: { drawer?: boolean } = {}) => {
         setPrompt(request);
-        setOpen(true);
+        if (options.drawer !== false) setOpen(true);
     };
 }

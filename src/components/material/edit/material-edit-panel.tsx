@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../ui/dialo
 import { z } from "zod/v4"
 import { FormProvider, SubmitHandler, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { updateMaterial } from "@/app/project/[projectId]/materials/serverActions"
+import { updateMaterial } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import { useSetAtom } from "jotai"
 import { openedMaterialTabsAtom } from "../material-tabs"
 import { Material } from "@/types/materials"

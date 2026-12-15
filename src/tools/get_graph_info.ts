@@ -1,4 +1,4 @@
-import { fetchGraph } from '@/app/project/[projectId]/tree/serverActions';
+import { fetchGraph } from '@/app/project/[projectId]/(ready)/tree/serverActions';
 import { lockReason } from '@/lib/tree/tree-changes';
 import { tool } from 'ai';
 import { z } from 'zod';

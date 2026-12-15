@@ -18,6 +18,9 @@ import { readPhaseExpansionState } from "@/lib/phases/expansion";
 import { PhaseSelector } from "@/components/project/roadmap/phase-selector";
 import { loadPhaseOptions } from "@/lib/phases/data";
 import { createClient } from "@/utils/supabase/server";
+import { cookies } from "next/headers";
+import { phaseCookieName } from "@/lib/phases/roadmap";
+import AssistantDrawerHost from "@/components/assistant/assistant-drawer-host";
 
 export default async function ProjectPageLayout({ children, params }: LayoutProps<"/project/[projectId]">) {
 
@@ -38,27 +41,29 @@ export default async function ProjectPageLayout({ children, params }: LayoutProp
 	}
 
 	const phases = await loadPhaseOptions(await createClient(), projectId);
+	const ready = phases.length > 0;
+	const initialPhase = (await cookies()).get(phaseCookieName(projectId))?.value;
 
 	const expansion = readPhaseExpansionState(project.expansion_prompts, phases);
 	return (
 		<main className="relative h-dvh w-full overflow-hidden">
-			<ProjectNavigation projectId={projectId} roadmapNotice={project.status === "active" && (Boolean(expansion.offer && !expansion.offer.opened) || phases.some(phase => phase.status === "active" && phase.review_ready_at && !phase.review_dismissed_at))}/>
-			<ProjectOpenedTracker projectId={projectId}/>
-			<MiniToolsProvider projectId={projectId}>
-				{children}
-			</MiniToolsProvider>
-			<AppMenuMount/>
-			<PhaseSelector projectId={projectId} phases={phases}/>
-			<GoalNoticeWatcher/>
-			{ TUTORIAL_ENABLED && <ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/> }
-
 			<ChatProvider models={getAvailableModels()} >
+				{ready && <ProjectNavigation projectId={projectId} roadmapNotice={project.status === "active" && (Boolean(expansion.offer && !expansion.offer.opened) || phases.some(phase => phase.status === "active" && phase.review_ready_at && !phase.review_dismissed_at))}/>}
+				<ProjectOpenedTracker projectId={projectId}/>
+				<MiniToolsProvider projectId={projectId}>
+					{children}
+				</MiniToolsProvider>
+				<AppMenuMount/>
+				{ready && <PhaseSelector projectId={projectId} phases={phases} initialPhaseId={initialPhase}/>}
+				<GoalNoticeWatcher/>
+				{ TUTORIAL_ENABLED && <ProjectTutorialPanel className="absolute right-0 top-14 m-6 w-[20vw] z-10" project_id={projectId} tutorial_progress={project.tutorial_progress}/> }
 
-				{project.status === "active" && <ActivationExpansionInvitation projectId={projectId} state={expansion}/>}
-				<AssistantDrawer>
-					<Chat project_id={projectId} />
-				</AssistantDrawer>
-
+				{ready && project.status === "active" && <ActivationExpansionInvitation projectId={projectId} state={expansion}/>}
+				<AssistantDrawerHost>
+					<AssistantDrawer>
+						<Chat project_id={projectId} project_name={project.name} variant="drawer" />
+					</AssistantDrawer>
+				</AssistantDrawerHost>
 			</ChatProvider>
 		</main>
 	);

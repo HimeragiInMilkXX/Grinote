@@ -1,16 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { setExpansionPrompt } from "@/app/project/[projectId]/roadmap/serverActions";
+import { setExpansionPrompt } from "@/app/project/[projectId]/(ready)/roadmap/serverActions";
 import type { ExpansionScope, PhaseExpansionState } from "@/lib/phases/expansion";
 import { PhaseCountPicker } from "./phase-count-picker";
 import { usePhaseAssistant } from "./phase-assistant";
 
 function useExpansion(projectId: string, scope?: ExpansionScope) {
     const ask = usePhaseAssistant();
+    const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -23,8 +25,9 @@ function useExpansion(projectId: string, scope?: ExpansionScope) {
                 if (!result.ok) { setError(result.message); return false; }
             }
             if (action === "open") {
-                ask({ projectId, context: { page: scope?.source === "review" ? "phase_review" : "roadmap", viewed_phase_id: scope?.phaseId, phase_count: count },
-                    text: `夢とこれまでのフェーズを確認し、追加フェーズを${count}件提案してください。propose_phases の expansion を使い、今後のフェーズの到達目標と完了の目安を示してください。確認後に承認します。` });
+                ask({ projectId, context: { page: "roadmap_counselling", phase_count: count },
+                    text: `夢とこれまでのフェーズを確認し、追加フェーズを${count}件提案してください。propose_phases の expansion を使い、今後のフェーズの到達目標と完了の目安を示してください。確認後に承認します。` }, { drawer: false });
+                router.push(`/project/${projectId}/roadmap-counselling?mode=add`);
             }
             return true;
         } catch {
@@ -103,18 +106,22 @@ export function RoadmapExpansionActions({ projectId, eligible, reactivated, acti
     state: PhaseExpansionState;
 }) {
     const ask = usePhaseAssistant();
+    const router = useRouter();
     return (
         <div className="grid gap-2 rounded-xl border bg-card p-3">
             {reactivated && <p className="text-sm font-medium">次に取り組むフェーズを決めましょう。</p>}
             <div className="flex flex-wrap gap-2">
                 {eligible ? <ExpansionDialog projectId={projectId} reactivated={reactivated}/> : <Button size="sm" variant="outline" disabled aria-describedby="roadmap-ai-expansion-reason">AIでフェーズを増やす</Button>}
-                {canModify && <Button size="sm" variant="outline" onClick={() => ask({ projectId, context: { page: "roadmap", viewed_phase_id: activePhaseId },
-                    text: "予定フェーズをAIと見直したいです。ロードマップを確認し、どの予定フェーズを変更したいか質問してから、propose_phases の modify で提案してください。" })}>AIとロードマップを見直す</Button>}
+                {canModify && <Button size="sm" variant="outline" onClick={() => {
+                    ask({ projectId, context: { page: "roadmap_counselling" },
+                        text: "予定フェーズをAIと見直したいです。ロードマップを確認し、どの予定フェーズを変更したいか質問してから、propose_phases の modify で提案してください。" }, { drawer: false });
+                    router.push(`/project/${projectId}/roadmap-counselling?mode=edit`);
+                }}>AIとロードマップを見直す</Button>}
                 {state.offer?.opened && state.boundary_phase_id && state.grant?.source === "activation" && (
                     <ExpansionDialog projectId={projectId} scope={{ phaseId: state.offer.phase_id, boundaryId: state.boundary_phase_id, source: "activation" }}/>
                 )}
             </div>
-            {!eligible && <p id="roadmap-ai-expansion-reason" className="text-xs text-muted-foreground">完了したフェーズが全体の3分の2に達すると、AIで追加できます。スキップは数えません。</p>}
+            {!eligible && <p id="roadmap-ai-expansion-reason" className="text-xs text-muted-foreground">フェーズを追加するには、先に1つ以上のフェーズを完了してください。</p>}
         </div>
     );
 }

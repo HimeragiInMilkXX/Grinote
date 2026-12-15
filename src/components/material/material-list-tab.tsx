@@ -7,7 +7,7 @@ import Searchbar from "@/components/miscellaneous/search-bar";
 import { useAtomValue, useSetAtom } from "jotai";
 import { isLoadingAtom } from "@/components/miscellaneous/loading-overlay";
 import MaterialListOptionsPanel, { MaterialListOptionsPanelHandle } from "@/components/material/list-options/material-list-options-panel";
-import { getPinnedMaterials, getProjectMaterials } from "@/app/project/[projectId]/materials/serverActions";
+import { getPinnedMaterials, getProjectMaterials } from "@/app/project/[projectId]/(ready)/materials/serverActions";
 import { materialCreateQueueAtom, materialListVersionAtom } from "@/atoms/material_atoms";
 import { MATERIAL_PIN_LIMIT } from "@/lib/materials/config";
 import { Button } from "../ui/button";

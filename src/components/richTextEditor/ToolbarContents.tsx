@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Icon } from '@iconify/react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu'
-import { uploadEmbeddedImage } from '../../app/project/[projectId]/materials/serverActions'
+import { uploadEmbeddedImage } from '../../app/project/[projectId]/(ready)/materials/serverActions'
 import { HexAlphaColorPicker } from "react-colorful";
 import PopoverSimplfied from '../miscellaneous/popover'
 

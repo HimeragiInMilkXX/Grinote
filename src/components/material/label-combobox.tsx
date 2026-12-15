@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useAtomValue } from "jotai"
-import { getMaterialsExistingFilterableColumnValues } from "@/app/project/[projectId]/materials/serverActions"
+import { getMaterialsExistingFilterableColumnValues } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import { materialListVersionAtom } from "@/atoms/material_atoms"
 import {
   Combobox,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { retryPhaseSummary } from "@/app/project/[projectId]/roadmap/review/serverActions";
+import { retryPhaseSummary } from "@/app/project/[projectId]/(ready)/roadmap/review/serverActions";
 import { Button } from "@/components/ui/button";
 import { phaseReviewLabel, phaseSummarySchema, readPhaseReflection, reviewReflectionFields } from "@/lib/phases/review";
 import type { ProjectPhase } from "@/lib/phases/types";

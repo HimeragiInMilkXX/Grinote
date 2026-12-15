@@ -4,7 +4,7 @@ import { describeScheduleError } from "@/lib/schedule/errors";
 import { loadScheduleView, scheduleWeeksOf } from "@/lib/schedule/data";
 import { createClient } from "@/utils/supabase/server";
 import { CalendarDays } from "lucide-react";
-import { notFound } from "next/navigation";
+import { PhaseSetupLink } from "@/components/project/roadmap/phase-view";
 
 const ProjectSchedulePage = async ( { params }: PageProps<"/project/[projectId]/schedule"> ) => {
 
@@ -21,7 +21,7 @@ const ProjectSchedulePage = async ( { params }: PageProps<"/project/[projectId]/
         loadError = describeScheduleError( e );
     }
 
-    if( !loadError && !view ) notFound();
+    if( !loadError && !view ) return <PageShell size="md"><PhaseSetupLink projectId={projectId}/></PageShell>;
 
     return (
         <PageShell size="xl">

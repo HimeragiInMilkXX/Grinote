@@ -60,7 +60,7 @@ function DatePicker({
   disabled,
   id,
   placeholder = "日付を選択",
-  captionLayout = "label",
+  captionLayout = "dropdown",
   clearable = false,
   className,
   ...aria

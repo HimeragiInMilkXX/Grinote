@@ -1,6 +1,6 @@
 "use client"
 
-import { getTimerSuggestion, startTask } from "@/app/project/[projectId]/onair/serverActions";
+import { getTimerSuggestion, startTask } from "@/app/project/[projectId]/(ready)/onair/serverActions";
 import { suggestionToChoice, type TimerSuggestion } from "@/lib/timer/suggest";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";

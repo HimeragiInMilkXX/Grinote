@@ -1,6 +1,6 @@
 "use client"
 
-import { getMaterialLinks } from "@/app/project/[projectId]/materials/serverActions"
+import { getMaterialLinks } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import { materialListVersionAtom } from "@/atoms/material_atoms"
 import { Material, materialTypeCaptions } from "@/types/materials"
 import { useAtomValue } from "jotai"

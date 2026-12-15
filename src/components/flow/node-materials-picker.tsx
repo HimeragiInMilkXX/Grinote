@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { getNodeLinks, listMaterialsForPicker, nodeExists, setNodeMaterialLinks } from "@/app/project/[projectId]/materials/serverActions"
+import { getNodeLinks, listMaterialsForPicker, nodeExists, setNodeMaterialLinks } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import LinkedMaterialsList from "@/components/material/link/linked-materials-list"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"

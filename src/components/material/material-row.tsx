@@ -8,7 +8,7 @@ import { useAtom, useSetAtom } from "jotai";
 import { currentMaterialTabAtom, openedMaterialTabsAtom } from "./material-tabs";
 import { useCallback } from "react";
 import MaterialRowContextMenu from "./material-row-context-menu";
-import { deleteMaterial } from "@/app/project/[projectId]/materials/serverActions";
+import { deleteMaterial } from "@/app/project/[projectId]/(ready)/materials/serverActions";
 import { MaterialFlagButtons } from "./material-flag-buttons";
 import { useMaterialActions } from "./use-material-actions";
 import { toast } from "sonner";

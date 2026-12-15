@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { deleteProject } from "@/app/project/[projectId]/settings/serverActions";
+import { deleteProject } from "@/app/project/[projectId]/(ready)/settings/serverActions";
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

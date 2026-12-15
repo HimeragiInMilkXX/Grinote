@@ -14,7 +14,16 @@ The project owns the 夢, settings, materials, character roster, inventory and c
 The assistant's discovery, phase editing, Tree changes and review tools prepare proposals. The approval action sends an owned project ID, the selected phase or current boundary where applicable, a roadmap version and a request ID. The database checks the current state and ownership again when it applies a write. Rejecting or losing an in-memory proposal leaves saved state unchanged.
 
 - C is evaluated when a phase activates and fewer than two upcoming phases remain. B is evaluated when none remain. The same activation can combine C and B. Initial setup suppresses these prompts. A is offered in final-phase review when no successor remains.
-- An invitation is shown at most once per level for the current boundary. Dismissal persists. A successful expansion recomputes the boundary. Manual AI expansion requires at least two-thirds of non-skipped phases to be complete. Manual phase creation is available independently.
+- An invitation is shown at most once per level for the current boundary. Dismissal persists. A successful expansion recomputes the boundary. Adding a phase (manual or AI expansion) requires at least one completed phase (`phaseAdditionEligible`, enforced in `roadmap_apply`); an invitation grant still qualifies an AI expansion.
+
+## Counselling gate, scoring and judge (phase gates update)
+
+- **Gate:** every route except `roadmap-counselling` lives in `src/app/project/[projectId]/(ready)/`. Its layout redirects to `/project/[id]/roadmap-counselling` while the roadmap has 0 phases. The parent layout then hides the navigation, picker and invitation. The counselling page mounts its own `Chat` (`variant="page"`); the drawer is hidden there (`AssistantDrawerHost`). An inactive project with an empty roadmap shows the blocked message and a resume button.
+- **Relevance score** (`src/lib/phases/relevance/`): relevance 0–40 + roadmap fit 0–30 + clarity 0–30, clamped and summed in code. 70+ passes, 40–69 goes to discussion, under 40 asks for a rewrite. Every new or edited draft is scored: manual setup, the add / edit dialog and the `propose_phases` tool. `scorePhaseDrafts` returns a signed token (`approval-token.ts`, 30 minutes, bound to project, user, op and the normalized draft) for each phase that passes. `createInitialRoadmap`, `applyManualRoadmapChange` (add / edit) and `applyAiRoadmapChange` refuse a draft without a matching token. Move, skip, delete and restore are not scored.
+- **Transition judge** (`src/lib/phases/transition-judge/`): `judgePhaseTransition` saves the reflection, runs the judge over the dream, objective, tree outline, journey records, feedback and the chosen way forward, and signs an approval only when accepted. `approvePhaseTransition` (including extend) needs that token. The assistant can no longer move phases (`propose_phase_transition` was removed).
+- **Caps:** 10 score runs and 3 judge runs per project and Tokyo day (`phase_ai_usage`, `phase_ai_usage_consume`). A run is consumed only after a successful model call.
+- **Picker:** groups 進行中 / 完了 / スキップ / 予定. Upcoming phases are listed disabled and `resolveViewedPhase` ignores their IDs. The selection is kept in the session cookie `grinote-phase-<projectId>` (`requestedPhase`), with 「現在のフェーズに戻る」 to clear it.
+- **Restore:** `restore` op (manual only): a skipped phase returns to its position when no later phase is active or completed, otherwise to the end of the upcoming phases.
 
 ## Calendar and Journey
 
@@ -24,7 +33,7 @@ Journey offers the selected phase and the cumulative project. Historical phase s
 
 ## Database contracts
 
-`20261212000001_phase_foundation.sql` through `20261212000008_adaptive_expansion.sql` form the verified development baseline. Read the migration and fixture log in the implementation handoff before applying anything to another environment. Phase and project guards use owner constraints, fixed search paths, roadmap versions and request receipts. The single-active-phase index independently limits active phases.
+`20261212000001_phase_foundation.sql` through `20261212000008_adaptive_expansion.sql` (plus `20261214000001_phase_gates_and_saved_chats.sql`: restore, the completed-phase rule, usage caps, `saved_chats`) form the verified development baseline. Read the migration and fixture log in the implementation handoff before applying anything to another environment. Phase and project guards use owner constraints, fixed search paths, roadmap versions and request receipts. The single-active-phase index independently limits active phases.
 
 ## Reset
 

@@ -5,7 +5,7 @@ import { useSetAtom } from "jotai";
 import { assistantPageContextAtom, type AssistantPageContext } from "@/atoms/assistant_page_context_atom";
 
 export function PhaseContext({ page, phaseId }: {
-    page: Extract<AssistantPageContext["page"], "roadmap" | "tree" | "journey" | "phase_review">;
+    page: Extract<AssistantPageContext["page"], "roadmap" | "tree" | "journey" | "phase_review" | "roadmap_counselling">;
     phaseId?: string;
 }) {
     const setContext = useSetAtom(assistantPageContextAtom);

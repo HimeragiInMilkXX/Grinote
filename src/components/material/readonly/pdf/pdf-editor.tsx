@@ -7,7 +7,7 @@ import {
     ExportPlugin,
 } from '@embedpdf/react-pdf-viewer'
 import { cn } from "cn";
-import { uploadReadonlyMaterial } from "@/app/project/[projectId]/materials/serverActions";
+import { uploadReadonlyMaterial } from "@/app/project/[projectId]/(ready)/materials/serverActions";
 
 export type PdfEditorHandle = {
 

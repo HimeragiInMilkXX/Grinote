@@ -1,6 +1,6 @@
 "use client";
 
-import { previewProjectReset, resetProject, retryProjectResetEvidence, type ResetPreview, type ResetSelection } from "@/app/project/[projectId]/settings/reset-actions";
+import { previewProjectReset, resetProject, retryProjectResetEvidence, type ResetPreview, type ResetSelection } from "@/app/project/[projectId]/(ready)/settings/reset-actions";
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

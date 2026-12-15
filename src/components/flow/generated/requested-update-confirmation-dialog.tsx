@@ -7,7 +7,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import { useSetAtom } from "jotai";
 import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer";
 import { buildPreviewGraph, type ApplyResult, type Graph } from "@/lib/tree/tree-changes";
-import { getLayoutedElements } from "@/app/project/[projectId]/tree/clientActions";
+import { getLayoutedElements } from "@/app/project/[projectId]/(ready)/tree/clientActions";
 import { ChangeList, DiffCountBadges, KindBadge } from "./change-format";
 
 type Props = {

@@ -17,7 +17,7 @@ export function RoadmapOperations({ operations, upcoming }: {
                                 "完了の目安": operation.draft.completion_criteria,
                             }).map(([name, value]) => value !== undefined && <p className="whitespace-pre-wrap wrap-anywhere" key={name}>{name}　{value || "（空欄）"}</p>)}
                         </>
-                    ) : <p>{operation.kind === "skip" ? "スキップ" : operation.kind === "delete" ? "削除" : operation.direction === -1 ? "上へ移動" : "下へ移動"}　{upcoming[operation.phaseId]}</p>}
+                    ) : <p>{operation.kind === "skip" ? "スキップ" : operation.kind === "delete" ? "削除" : operation.kind === "restore" ? "スキップを取り消す" : operation.direction === -1 ? "上へ移動" : "下へ移動"}　{upcoming[operation.phaseId]}</p>}
                 </li>
             ))}
         </ul>

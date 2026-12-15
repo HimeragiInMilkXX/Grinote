@@ -1,6 +1,6 @@
 "use client";
 
-import { changeCharacterRoster, type CharacterOperation } from "@/app/project/[projectId]/character/serverActions";
+import { changeCharacterRoster, type CharacterOperation } from "@/app/project/[projectId]/(ready)/character/serverActions";
 import CharacterPickCarousel, { type CharacterPickCarouselHandle } from "@/components/project/new/character/character-pick-carousel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

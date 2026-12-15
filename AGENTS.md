@@ -57,7 +57,9 @@ See `docs/project-settings-and-calendar.md` for `PROJECT_COLORS`, `last_opened_a
 ### Route conventions
 Each route folder keeps its own `serverActions.ts` (`"use server"`, Supabase access) and `clientActions.ts` (client-only helpers) next to `page.tsx`. Shared domain types in `src/types/*.ts` (e.g. `Project`, `Character`) are mostly **ambient globals**, not exported, so they're used without imports.
 
-Main routes: `(auth)/login|signup`, `dashboard` (project list), `project/new/{goal,details,character,complete}` (a wizard whose state lives in `new_project_atom`), and `project/[projectId]/{dashboard,tree,schedule,materials,onair,task_report,task_complete,journey,character,settings}`. `project/[projectId]/layout.tsx` loads the project, then mounts the navigation, the tutorial panel, and the assistant (`ChatProvider` + `AssistantDrawer`).
+Main routes: `(auth)/login|signup`, `dashboard` (project list), `project/new/{goal,details,character,complete}` (a wizard whose state lives in `new_project_atom`), `project/[projectId]/roadmap-counselling`, and `project/[projectId]/(ready)/{dashboard,roadmap,tree,schedule,materials,onair,task_report,task_complete,journey,character,settings,spontaneous}` (the `(ready)` layout redirects to the counselling page while the roadmap is empty). `project/[projectId]/layout.tsx` loads the project, then mounts the navigation, the tutorial panel, and the assistant (`ChatProvider` + `AssistantDrawer`).
+
+Phases (see `docs/phases.md`): every new or edited phase is AI-scored (70+ and a signed token to save; caps 10 score / 3 judge runs per project per day), phase moves need the AI judge's token, adding needs a completed phase, upcoming phases can't be viewed (picker cookie `grinote-phase-<id>`), skipped phases can be restored, and the assistant ⋮ menu exports PDF / clears / saves chats (`saved_chats`, max 3).
 
 ### Goal tree
 See `docs/materials-and-tree.md` for React Flow client (`flow-client.tsx`), `saveGraphToNodes`, `newNodeId(taken)` (never `crypto.randomUUID()`), and root/parent domain rules.

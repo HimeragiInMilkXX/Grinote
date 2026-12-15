@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowRight } from "lucide-react"
 import Link from "next/link"
-import { applyProjectSettingsProposal } from "@/app/project/[projectId]/settings/serverActions"
+import { applyProjectSettingsProposal } from "@/app/project/[projectId]/(ready)/settings/serverActions"
 import type { SettingsProposalField } from "@/lib/projects/settings-proposal"
 import { ErrorTrace, PendingTrace } from "./schedule-parts"
 

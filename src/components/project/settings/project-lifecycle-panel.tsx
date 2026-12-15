@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { updateProjectDream, updateProjectLifecycle } from "@/app/project/[projectId]/settings/lifecycle-actions";
+import { updateProjectDream, updateProjectLifecycle } from "@/app/project/[projectId]/(ready)/settings/lifecycle-actions";
 import { projectStatusLabel } from "@/lib/phases/lifecycle";
 import { phaseHref } from "@/lib/phases/roadmap";
 import type { ProjectStatus } from "@/lib/phases/types";

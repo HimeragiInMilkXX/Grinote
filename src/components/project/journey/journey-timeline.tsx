@@ -1,6 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import type { JourneyEntryView } from "@/app/project/[projectId]/journey/serverActions";
+import type { JourneyEntryView } from "@/app/project/[projectId]/(ready)/journey/serverActions";
 import { Footprints, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import JourneyTimelineEntry from "./journey-entry";

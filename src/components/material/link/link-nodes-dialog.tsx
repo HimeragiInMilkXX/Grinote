@@ -1,7 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
-import { getMaterialLinks, listProjectNodes, setMaterialNodeLinks } from "@/app/project/[projectId]/materials/serverActions"
+import { getMaterialLinks, listProjectNodes, setMaterialNodeLinks } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"

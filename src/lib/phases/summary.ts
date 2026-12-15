@@ -9,6 +9,8 @@ import { getDefaultModelId, getModelWithFallback } from "@/lib/ai/provider";
 import { loadJourneyEntries } from "@/lib/journey/history";
 import { loadProjectPhase } from "./data";
 import { phaseSummarySchema, readPhaseReflection } from "./review";
+import { PLAN_NODE_SELECT, type PlanNodeRow } from "@/lib/next-action/candidates";
+import type { TreeOutlineNode } from "./transition-judge/prompt";
 
 export async function loadPhaseReviewContext(supabase: SupabaseClient, projectId: string, phaseId: string) {
     const [phase, project, entries] = await Promise.all([
@@ -71,4 +73,27 @@ export async function persistPhaseSummary(supabase: SupabaseClient, projectId: s
         p_phase_id: phaseId, p_summary_status: summary ? "ready" : "failed", p_summary: summary,
     });
     return !error && summary !== null;
+}
+
+export async function loadTreeOutline( supabase: SupabaseClient, projectId: string, phaseId: string ) {
+    const { data, error } = await supabase.from( "nodes" ).select( PLAN_NODE_SELECT ).eq( "project_id", projectId ).eq( "phase_id", phaseId );
+    if( error ) throw new Error( error.message );
+    const rows = ( data ?? [] ) as unknown as PlanNodeRow[];
+    const children = new Map<string | null, PlanNodeRow[]>();
+    for( const row of rows ) children.set( row.parent_node_id ?? null, [ ...( children.get( row.parent_node_id ?? null ) ?? [] ), row ] );
+    const out: TreeOutlineNode[] = [];
+    const seen = new Set<string>();
+    const walk = ( parent: string | null, depth: number ) => {
+        for( const row of children.get( parent ) ?? [] ) {
+            if( seen.has( row.id ) ) continue;
+            seen.add( row.id );
+            if( !row.isRoot ) out.push( {
+                name: row.task_name, action: Boolean( row.isAction ), completed: Boolean( row.isCompleted ), depth,
+                ...( row.isLoop ? { loop: `繰り返し ${row.repetitions_completed ?? 0}/${row.repetitions_required ?? 0}` } : {} ),
+            } );
+            walk( row.id, row.isRoot ? depth : depth + 1 );
+        }
+    };
+    walk( null, 0 );
+    return out.slice( 0, 150 );
 }

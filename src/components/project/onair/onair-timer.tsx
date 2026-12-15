@@ -1,6 +1,6 @@
 "use client"
 
-import { abandonTask, finishTask, timerAction } from "@/app/project/[projectId]/onair/serverActions";
+import { abandonTask, finishTask, timerAction } from "@/app/project/[projectId]/(ready)/onair/serverActions";
 import { useTutorialStep } from "@/hooks/useTutorialStep";
 import { useServerClock } from "@/hooks/useServerClock";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,4 @@
-import { getRecordsOfDay } from "@/app/project/[projectId]/dashboard/clientActions";
+import { getRecordsOfDay } from "@/app/project/[projectId]/(ready)/dashboard/clientActions";
 import { OnAirRecord } from "@/types/records";
 import { isAfter, isSameDay } from "date-fns";
 import { redirect } from "next/navigation";

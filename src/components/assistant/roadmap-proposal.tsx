@@ -4,9 +4,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { applyAiRoadmapChange, createInitialRoadmap } from "@/app/project/[projectId]/roadmap/serverActions";
+import { applyAiRoadmapChange, createInitialRoadmap, scorePhaseDrafts } from "@/app/project/[projectId]/(ready)/roadmap/serverActions";
 import { PhaseFields } from "@/components/project/roadmap/phase-fields";
-import { phaseHref, type RoadmapProposalDraft } from "@/lib/phases/roadmap";
+import { ScoreCard } from "@/components/project/roadmap/score-card";
+import { phaseHref, proposalEntries, type ProposalScoring, type RoadmapProposalDraft } from "@/lib/phases/roadmap";
 import { RoadmapOperations } from "./roadmap-operations";
 
 const title = { initial: "初期ロードマップの提案", expansion: "追加フェーズの提案", modify: "ロードマップの見直し案" };
@@ -21,13 +22,40 @@ export function RoadmapProposal({ draft, onFinish, onRevise }: {
     const [phases, setPhases] = useState(draft.phases);
     const [revision, setRevision] = useState("");
     const [busy, setBusy] = useState(false);
+    const [scoring, setScoring] = useState<ProposalScoring | undefined>(draft.scoring);
+    // the content the current scores belong to: editing a phase makes them stale
+    const [scoredKey, setScoredKey] = useState(() => JSON.stringify(proposalEntries(draft)));
     const [error, setError] = useState("");
     const request = useRef<{ key: string; id: string } | null>(null);
 
+    const current: RoadmapProposalDraft = { ...draft, phases };
+    const entries = proposalEntries(current);
+    const stale = JSON.stringify(entries) !== scoredKey;
+    const scores = scoring?.ok && !stale ? scoring.items : null;
+    const approved = Boolean(scores && scores.length === entries.length && scores.every(item => item.passed && item.token));
+    const labels = entries.map(entry => entry.draft.title ?? (draft.mode !== "initial" && entry.op.startsWith("edit:") ? draft.upcoming[entry.op.slice(5)] : "") ?? "");
+
+    async function rescore() {
+        setBusy(true);
+        setError("");
+        try {
+            const result = await scorePhaseDrafts({ projectId: draft.projectId, items: entries });
+            if (!result.ok) { setError(result.message); return; }
+            setScoring({ ok: true, items: result.items, remaining: result.remaining });
+            setScoredKey(JSON.stringify(entries));
+        } catch {
+            setError("通信エラーが発生しました。もう一度お試しください。");
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function approve() {
-        const key = JSON.stringify(phases);
+        if (!approved || !scores) return;
+        const approvals = scores.map(item => item.token as string);
+        const key = JSON.stringify(entries);
         if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() };
-        const params = { projectId: draft.projectId, version: draft.version, requestId: request.current.id, phases };
+        const params = { projectId: draft.projectId, version: draft.version, requestId: request.current.id, phases, approvals };
         setBusy(true);
         setError("");
         try {
@@ -56,9 +84,17 @@ export function RoadmapProposal({ draft, onFinish, onRevise }: {
                         </section>
                     ))}
                     {!initial && draft.operations.length > 0 && <RoadmapOperations operations={draft.operations} upcoming={draft.upcoming}/>}
+                    <div className="grid gap-2">
+                        {scores && scores.map((item, index) => <ScoreCard key={index} title={labels[index]} score={item}/>)}
+                        {stale && <p className="text-sm text-muted-foreground">内容を変更したため、もう一度AIで確認してください。</p>}
+                        {scoring && !scoring.ok && !stale && <p role="alert" className="text-sm text-destructive">{scoring.message}</p>}
+                        {scores && !approved && <p className="text-sm text-muted-foreground">70点未満のフェーズがあります。下の「修正案を依頼」でAIと内容を良くしましょう。</p>}
+                        {scoring?.ok && !stale && <p className="text-xs text-muted-foreground">今日のAI確認の残り：{scoring.remaining}回</p>}
+                    </div>
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={busy}>{busy ? "更新中…" : initial ? "承認して最初のフェーズを始める" : "承認してロードマップに反映"}</Button>
+                        <Button type="submit" disabled={busy || !approved}>{busy ? "更新中…" : initial ? "承認して最初のフェーズを始める" : "承認してロードマップに反映"}</Button>
+                        {(stale || !scoring?.ok) && entries.length > 0 && <Button type="button" variant="outline" disabled={busy} onClick={() => void rescore()}>AIで確認する</Button>}
                         <Button type="button" variant="outline" disabled={busy} onClick={() => onFinish(false)}>却下</Button>
                     </div>
                     <label className="grid gap-1 text-sm">AIへの修正依頼

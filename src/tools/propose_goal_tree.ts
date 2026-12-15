@@ -1,4 +1,4 @@
-import { countRecordsForNodes, fetchGraph } from "@/app/project/[projectId]/tree/serverActions";
+import { countRecordsForNodes, fetchGraph } from "@/app/project/[projectId]/(ready)/tree/serverActions";
 import { applyTreeChanges, MAX_OPS, normalizeOps, type ProtectedNode, type TreeChangeOps, type TreeDiff } from "@/lib/tree/tree-changes";
 import { tool } from "ai"
 import { z } from "zod"

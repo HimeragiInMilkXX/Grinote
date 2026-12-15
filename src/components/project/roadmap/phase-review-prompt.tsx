@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { dismissPhaseReview } from "@/app/project/[projectId]/roadmap/review/serverActions";
+import { dismissPhaseReview } from "@/app/project/[projectId]/(ready)/roadmap/review/serverActions";
 import Link from "next/link";
 import { useState } from "react";
 

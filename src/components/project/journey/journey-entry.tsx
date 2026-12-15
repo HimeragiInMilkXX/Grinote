@@ -1,6 +1,6 @@
 import TaskRewardBreakdownCard from "@/components/project/task-complete/task-reward-breakdown";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import type { JourneyEntryView } from "@/app/project/[projectId]/journey/serverActions";
+import type { JourneyEntryView } from "@/app/project/[projectId]/(ready)/journey/serverActions";
 import { isEmptyReportJournal, settledClarifications } from "@/lib/journey/journal";
 import { REFLECTION_QUESTIONS } from "@/lib/journey/reflection";
 import { ChevronDown, FileUp, MessageCircleQuestion } from "lucide-react";

@@ -7,7 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CheckCircle2, CircleHelp, ShieldAlert } from "lucide-react";
-import { checkSpontaneousTask, getSpontaneousTimerSuggestion, startSpontaneousTask, type ClarificationInput, type SpontaneousDraftInput } from "@/app/project/[projectId]/spontaneous/serverActions";
+import { checkSpontaneousTask, getSpontaneousTimerSuggestion, startSpontaneousTask, type ClarificationInput, type SpontaneousDraftInput } from "@/app/project/[projectId]/(ready)/spontaneous/serverActions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";

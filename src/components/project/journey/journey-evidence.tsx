@@ -1,6 +1,6 @@
 "use client"
 
-import { deleteJourneyEvidence } from "@/app/project/[projectId]/journey/serverActions";
+import { deleteJourneyEvidence } from "@/app/project/[projectId]/(ready)/journey/serverActions";
 import EvidenceGallery from "@/components/project/evidence/evidence-gallery";
 import type { EvidenceReport } from "@/lib/journey/analysis";
 import type { EvidenceView } from "@/lib/journey/evidence";

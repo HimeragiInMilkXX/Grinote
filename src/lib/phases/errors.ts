@@ -14,7 +14,10 @@ export function roadmapError(code: string) {
         roadmap_required: "先にロードマップを作成してください。",
         project_not_found: "プロジェクトが見つかりません。",
         obsolete_expansion_invitation: "ロードマップが更新されたため、この案内は終了しました。",
-        phase_expansion_not_eligible: "現在、このロードマップはAIで拡張できません。",
+        phase_expansion_not_eligible: "フェーズを追加するには、先に1つ以上のフェーズを完了してください。",
+        skipped_phase_not_found: "スキップ済みのフェーズが見つかりません。",
+        phase_ai_limit_reached: "今日のAI確認の回数に達しました。明日もう一度お試しください。",
+        saved_chats_limit_reached: "保存できるチャットは3件までです。不要なものを削除してください。",
     };
     const conflict = code === "roadmap_version_conflict";
     if (!Object.hasOwn(messages, code)) console.error("[roadmap]", code);

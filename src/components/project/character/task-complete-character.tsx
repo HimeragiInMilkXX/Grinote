@@ -4,7 +4,7 @@ import RiveCharacter, { RiveCharacterHandle } from "@/components/rive/rive-chara
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLevelState, buildLevelCurve } from "@/lib/character/level";
 import CharacterXPBar, { CharacterXPBarHandle } from "./character-xp-bar";
-import { markRewardShown } from "@/app/project/[projectId]/task_complete/serverActions";
+import { markRewardShown } from "@/app/project/[projectId]/(ready)/task_complete/serverActions";
 import { OnAirRecord } from "@/types/records";
 import { useTutorialStep } from "@/hooks/useTutorialStep";
 
