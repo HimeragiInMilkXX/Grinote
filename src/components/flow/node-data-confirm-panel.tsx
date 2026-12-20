@@ -14,6 +14,7 @@ import { GripVertical } from "lucide-react";
 import { isLoadingAtom } from "../miscellaneous/loading-overlay";
 import { useSetAtom } from "jotai/react";
 import NodeMaterialsPicker from "./node-materials-picker";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 
 interface Props {
@@ -74,7 +75,7 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, readOn
 
                         <Field>
                             <FieldLabel> 説明 </FieldLabel>
-                            <Textarea value={data.description} readOnly disabled className="cursor-not-allowed max-h-[16vh]" placeholder="なし" autoComplete="off"/>
+                            <Textarea value={stripTrailingPeriods(data.description)} readOnly disabled className="cursor-not-allowed max-h-[16vh]" placeholder="なし" autoComplete="off"/>
                         </Field>
 
                         { data.isAction &&

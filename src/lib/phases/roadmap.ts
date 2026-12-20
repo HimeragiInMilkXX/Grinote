@@ -42,7 +42,7 @@ export type ProposalScoring =
     | { ok: true; items: { index: number; score: number; relevance: number; roadmap_fit: number; clarity: number; advice: string; issues: string[]; passed: boolean; token: string | null }[]; remaining: number }
     | { ok: false; message: string };
 
-type ProposalBase = { projectId: string; version: number; phases: PhaseDraft[]; scoring?: ProposalScoring };
+type ProposalBase = { projectId: string; version: number; phases: PhaseDraft[]; /** AI-origin approval tokens, in `proposalEntries` order. */ approvals: string[] };
 export type RoadmapProposalDraft = (ProposalBase & { mode: "initial" }) | (ProposalBase & {
     mode: "expansion" | "modify";
     operations: RoadmapOperation[];

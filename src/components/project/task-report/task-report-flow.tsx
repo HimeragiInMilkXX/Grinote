@@ -20,6 +20,7 @@ import { CircleAlert, CircleCheck, Circle, FileUp, Loader2, NotebookPen, RotateC
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 /** Asks before leaving while there is something unsaved or an analysis is running. */
 function useLeaveGuard( active: boolean ) {
@@ -544,7 +545,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                         {
                             pendingQuestions.map( ( question, i ) => (
                                 <div key={i} className="flex flex-col gap-1.5">
-                                    <label htmlFor={`clarify-${i}`} className="text-sm font-medium"> { question } </label>
+                                    <label htmlFor={`clarify-${i}`} className="text-sm font-medium"> { stripTrailingPeriods( question ) } </label>
                                     <Textarea
                                         id={`clarify-${i}`}
                                         rows={2}
@@ -572,7 +573,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                                 { REFLECTION_QUESTIONS.map( q => (
                                     <div key={q.key}>
                                         <dt className="text-xs font-medium text-muted-foreground"> { q.label } </dt>
-                                        <dd className="whitespace-pre-wrap"> { values[ q.key ] || "—" } </dd>
+                                        <dd className="whitespace-pre-wrap"> { stripTrailingPeriods( values[ q.key ] ) || "—" } </dd>
                                     </div>
                                 ) ) }
                             </dl>
@@ -619,7 +620,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                         { spontaneous && journal.goalRelevance?.relevant && (
                             <p className="flex items-start gap-2 rounded-lg border border-emerald-600/40 bg-emerald-600/5 p-3 text-sm">
                                 <Target className="mt-0.5 size-4 shrink-0 text-emerald-600"/>
-                                <span><b>目標との関連：OK</b>　{ journal.goalRelevance.reason }</span>
+                                <span><b>目標との関連：OK</b>　{ stripTrailingPeriods( journal.goalRelevance.reason ) }</span>
                             </p>
                         ) }
 
@@ -657,7 +658,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
                             AIが、このタスクはプロジェクトの目標につながらないと判断しました。経験値とアイテムはなく、今日のタスク連続記録にも影響しません。
                         </DialogDescription>
                     </DialogHeader>
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">{ rejectedReason }</p>
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">{ stripTrailingPeriods( rejectedReason ) }</p>
                     <DialogFooter>
                         <Button onClick={() => router.push( `/project/${projectId}/dashboard` )}>ダッシュボードへ</Button>
                     </DialogFooter>

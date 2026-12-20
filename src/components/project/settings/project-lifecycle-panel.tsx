@@ -11,6 +11,7 @@ import { updateProjectDream, updateProjectLifecycle } from "@/app/project/[proje
 import { projectStatusLabel } from "@/lib/phases/lifecycle";
 import { phaseHref } from "@/lib/phases/roadmap";
 import type { ProjectStatus } from "@/lib/phases/types";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 const labels: Record<ProjectStatus, string> = {
     active: "プロジェクトを再開",
@@ -77,7 +78,7 @@ export function ProjectLifecyclePanel({ project, hasActiveTask, hasActivePhase }
             <CardContent className="grid gap-3">
                 <section className="grid gap-2">
                     <h2 className="text-sm font-medium">夢</h2>
-                    <p className="whitespace-pre-wrap wrap-anywhere text-sm">{project.final_goal}</p>
+                    <p className="whitespace-pre-wrap wrap-anywhere text-sm">{stripTrailingPeriods(project.final_goal)}</p>
                     <Button className="justify-self-start" size="sm" variant="outline" disabled={hasActiveTask} onClick={() => open("dream")}>夢を編集</Button>
                 </section>
                 <div className="grid gap-2 border-t pt-3">

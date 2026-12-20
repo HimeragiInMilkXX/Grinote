@@ -6,6 +6,7 @@ import { useReactFlow } from "@xyflow/react"
 import { taskMinutes } from "@/lib/timer/suggest"
 import { formatMinutes } from "@/components/project/journey/format"
 import { cn } from "cn"
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 type Status = { label: string, className: string }
 
@@ -47,7 +48,7 @@ export default function ActiveTaskTooltip( { nodeId, task, isRunning, scheduled,
 
             <p className="font-semibold break-words">{ task.task_name }</p>
 
-            { task.description && <p className="whitespace-pre-wrap break-words text-gray-600">{ task.description }</p> }
+            { task.description && <p className="whitespace-pre-wrap break-words text-gray-600">{ stripTrailingPeriods( task.description ) }</p> }
 
             { task.isAction && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-[11px]">

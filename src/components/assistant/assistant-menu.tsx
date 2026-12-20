@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AssistantPopup } from "@/components/assistant/theme-provider"
-import { assistantHistoryAtom, useChatContext } from "@/providers/chat-provider"
+import { useChatContext } from "@/providers/chat-provider"
 import { graphEditReviewedProposalAtom } from "@/atoms/graph_edit_reviewed_proposal_atom"
 import { pendingAssistantPromptAtom } from "@/atoms/pending_assistant_prompt_atom"
 import { deleteSavedChat, listSavedChats, loadSavedChat, saveChat, type SavedChatSummary } from "@/lib/assistant/saved-chats"
@@ -26,8 +26,7 @@ function toolCallIds(messages: unknown[]): string[] {
 
 export function AssistantMenu({ projectId, projectName }: { projectId: string; projectName: string }) {
 
-    const { messages, isBusy, stop } = useChatContext()
-    const setHistory = useSetAtom(assistantHistoryAtom)
+    const { messages, isBusy, stop, replaceHistory } = useChatContext()
     const setReviewed = useSetAtom(graphEditReviewedProposalAtom)
     const setPending = useSetAtom(pendingAssistantPromptAtom)
     const [panel, setPanel] = useState<Panel>(null)
@@ -47,7 +46,7 @@ export function AssistantMenu({ projectId, projectName }: { projectId: string; p
         if (isBusy) await stop()
         setReviewed(previous => [...new Set([...previous, ...toolCallIds(messages), ...toolCallIds(next)])])
         setPending(null)
-        setHistory({ id: crypto.randomUUID(), messages: next })
+        replaceHistory(next)
     }
 
     async function exportPdf() {

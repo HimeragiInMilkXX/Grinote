@@ -3,6 +3,7 @@ import { NEXT_ACTION_LABELS, RUBRIC, RUBRIC_KEYS, type JourneyAnalysis } from "@
 import { VERIFICATION_LABELS } from "@/lib/journey/journal";
 import { BadgeCheck, Bot, FileUp, Lightbulb, Mountain, Sparkles, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 export const scoreTone = ( score: number ) => score >= 75 ? "text-green-600" : score >= 50 ? "text-amber-600" : "text-orange-600";
 
@@ -52,16 +53,16 @@ const JourneyAnalysisView = ( { analysis }: { analysis: JourneyAnalysis } ) => {
                                     <span className="tabular-nums text-muted-foreground">{ item.score } / { item.max }</span>
                                 </div>
                                 <Progress value={ item.max ? item.score / item.max * 100 : 0 } className="w-full" aria-label={ RUBRIC[ key ].label }/>
-                                { item.reason && <p className="text-xs text-muted-foreground">{ item.reason }</p> }
+                                { item.reason && <p className="text-xs text-muted-foreground">{ stripTrailingPeriods( item.reason ) }</p> }
                             </div>
                         );
                     })
                 }
             </div>
 
-            <Section icon={<Sparkles className="size-4"/>} title="やったこと・学んだこと">{ analysis.did }</Section>
-            { analysis.achieved && <Section icon={<Trophy className="size-4"/>} title="達成したこと">{ analysis.achieved }</Section> }
-            { analysis.struggles && <Section icon={<Mountain className="size-4"/>} title="苦労したところ">{ analysis.struggles }</Section> }
+            <Section icon={<Sparkles className="size-4"/>} title="やったこと・学んだこと">{ stripTrailingPeriods( analysis.did ) }</Section>
+            { analysis.achieved && <Section icon={<Trophy className="size-4"/>} title="達成したこと">{ stripTrailingPeriods( analysis.achieved ) }</Section> }
+            { analysis.struggles && <Section icon={<Mountain className="size-4"/>} title="苦労したところ">{ stripTrailingPeriods( analysis.struggles ) }</Section> }
 
             {
                 analysis.nextActions.length > 0 && (
@@ -71,7 +72,7 @@ const JourneyAnalysisView = ( { analysis }: { analysis: JourneyAnalysis } ) => {
                                 analysis.nextActions.map( ( action, i ) => (
                                     <li key={i} className="flex items-baseline gap-2">
                                         <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs">{ NEXT_ACTION_LABELS[ action.kind ] }</span>
-                                        <span>{ action.detail }</span>
+                                        <span>{ stripTrailingPeriods( action.detail ) }</span>
                                     </li>
                                 ) )
                             }
@@ -80,11 +81,11 @@ const JourneyAnalysisView = ( { analysis }: { analysis: JourneyAnalysis } ) => {
                 )
             }
 
-            { analysis.evidenceSummary && <Section icon={<FileUp className="size-4"/>} title="証拠から分かったこと">{ analysis.evidenceSummary }</Section> }
+            { analysis.evidenceSummary && <Section icon={<FileUp className="size-4"/>} title="証拠から分かったこと">{ stripTrailingPeriods( analysis.evidenceSummary ) }</Section> }
 
             <div className="rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">
                 <p className="mb-1 text-xs font-semibold text-muted-foreground">まとめ</p>
-                { analysis.conclusion }
+                { stripTrailingPeriods( analysis.conclusion ) }
             </div>
 
             <p className="text-[11px] text-muted-foreground">

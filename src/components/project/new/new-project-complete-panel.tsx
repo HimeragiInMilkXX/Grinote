@@ -5,6 +5,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import Image from "next/image";
 import Link from "next/link";
 import { characterThumbnail } from "@/lib/character/level";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 interface NewProjectCompletePanelProps {
 
@@ -26,7 +27,7 @@ const NewProjectCompletePanel = ( { project }: NewProjectCompletePanelProps ) =>
                 <section className="flex flex-col gap-3">
 
                     <h3 className="text-4xl font-bold"> {project.name} </h3>
-                    <p className="text-2xl font-light"> {project.final_goal}に向けて、頑張りましょう！ </p>
+                    <p className="text-2xl font-light"> {stripTrailingPeriods(project.final_goal)}に向けて、頑張りましょう！ </p>
 
                 </section>
             </CardContent>

@@ -8,6 +8,7 @@ import { phaseReadiness } from "@/lib/phases/readiness-rules";
 import { phaseHref } from "@/lib/phases/roadmap";
 import type { ProjectPhase } from "@/lib/phases/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 export default async function ProjectDashboardPhase({ supabase, projectId, phases }: {
     supabase: SupabaseClient;
@@ -32,12 +33,12 @@ export default async function ProjectDashboardPhase({ supabase, projectId, phase
             <CardContent className="grid gap-3">
                 {active ? (
                     <>
-                        <div className="flex flex-wrap items-center gap-2"><strong className="wrap-anywhere">{active.title}</strong><PhaseStatusBadge phase={active}/></div>
-                        <p className="whitespace-pre-wrap wrap-anywhere text-sm">{active.objective}</p>
+                        <div className="flex flex-wrap items-center gap-2"><strong className="wrap-anywhere">{stripTrailingPeriods(active.title)}</strong><PhaseStatusBadge phase={active}/></div>
+                        <p className="whitespace-pre-wrap wrap-anywhere text-sm">{stripTrailingPeriods(active.objective)}</p>
                         <p className="text-sm text-muted-foreground">{total ? `完了したタスク ${done} / ${total}件` : "タスクはまだありません。"}</p>
                     </>
                 ) : <p className="text-sm">現在進行中のフェーズはありません。</p>}
-                {next && <p className="wrap-anywhere text-sm">次のフェーズ　{next.title}</p>}
+                {next && <p className="wrap-anywhere text-sm">次のフェーズ　{stripTrailingPeriods(next.title)}</p>}
                 <p className="text-sm">完了したフェーズ　{completed}件</p>
                 <div className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" nativeButton={false} render={<Link href={phaseHref(projectId, "roadmap")}/>}>ロードマップを見る</Button>

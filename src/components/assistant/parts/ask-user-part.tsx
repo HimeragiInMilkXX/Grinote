@@ -1,4 +1,5 @@
 import { type AskUserToolPart } from "@/tools"
+import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import {
   TraceCollapsible,
@@ -32,8 +33,8 @@ export function AskUserPart({ part }: { part: AskUserToolPart }) {
         <dl className="flex flex-col gap-2">
           {part.output.map((entry) => (
             <div key={entry.question}>
-              <dt>{entry.question}</dt>
-              <dd className="text-foreground">{entry.answer}</dd>
+              <dt>{stripTrailingPeriods(entry.question)}</dt>
+              <dd className="text-foreground">{stripTrailingPeriods(entry.answer)}</dd>
             </div>
           ))}
         </dl>

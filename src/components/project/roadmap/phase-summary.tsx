@@ -5,6 +5,7 @@ import { retryPhaseSummary } from "@/app/project/[projectId]/(ready)/roadmap/rev
 import { Button } from "@/components/ui/button";
 import { phaseReviewLabel, phaseSummarySchema, readPhaseReflection, reviewReflectionFields } from "@/lib/phases/review";
 import type { ProjectPhase } from "@/lib/phases/types";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 const labels = {
     recorded_facts: "記録から確認できること",
@@ -27,13 +28,13 @@ export function PhaseSummary({ projectId, phase }: { projectId: string; phase: P
             {reviewReflectionFields.filter(field => reflection[field.key]).map(field => (
                 <div key={field.key}>
                     <p className="font-medium">{field.label}</p>
-                    <p className="whitespace-pre-wrap wrap-anywhere">{reflection[field.key]}</p>
+                    <p className="whitespace-pre-wrap wrap-anywhere">{stripTrailingPeriods(reflection[field.key])}</p>
                 </div>
             ))}
             {summary.success && Object.entries(labels).map(([key, label]) => {
                 const items = summary.data[key as keyof typeof labels];
                 return items.length > 0 && <div key={key}><h3 className="font-medium">{label}</h3>
-                    <ul className="list-disc pl-5">{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>;
+                    <ul className="list-disc pl-5">{items.map((item, index) => <li key={index}>{stripTrailingPeriods(item)}</li>)}</ul></div>;
             })}
             {unfinished && (
                 <>

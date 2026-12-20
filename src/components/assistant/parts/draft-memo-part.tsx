@@ -1,6 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
+import { remarkStripTrailingPeriods } from "@/lib/text/trailing-period"
 import { type DraftMemoToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -80,7 +81,7 @@ function MemoDraftCard({ toolCallId, output, markdown }: { toolCallId: string, o
         メモ下書き「{ output.title }」{ output.material_name && <span className="text-muted-foreground font-normal"> → { output.material_name } </span> }
       </p>
       <div className="typeset typeset-docs max-h-72 overflow-y-auto rounded border bg-muted/40 p-3 text-sm">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{ markdown }</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripTrailingPeriods]}>{ markdown }</ReactMarkdown>
       </div>
       <p className="text-xs text-muted-foreground"> 挿入してもまだ保存されません。エディタで確認して保存してください。 </p>
       <div className="flex flex-wrap gap-2 justify-end">

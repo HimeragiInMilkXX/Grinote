@@ -1,6 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { type ProposeMaterialsToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -80,14 +81,14 @@ function MaterialProposalCard({ toolCallId, output }: { toolCallId: string, outp
 
   return (
     <div className="rounded-lg border bg-background p-3 flex flex-col gap-2 mt-2">
-      <p className="font-medium text-sm"> { output.summary } </p>
+      <p className="font-medium text-sm"> { stripTrailingPeriods( output.summary ) } </p>
 
       { ops.create_external.length > 0 && <p className="text-xs text-muted-foreground"> 外部リンクとして追加 </p> }
       { ops.create_external.map( ( c, i ) => (
         <Row key={`c${i}`} k={`c${i}`}>
           <span className="flex items-center gap-1"> <ExternalLink size={12}/> { c.name } </span>
           <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline truncate" onClick={e => e.stopPropagation()}> { c.url } </a>
-          { c.description && <span className="text-xs text-muted-foreground"> { c.description } </span> }
+          { c.description && <span className="text-xs text-muted-foreground"> { stripTrailingPeriods( c.description ) } </span> }
           { nodeList( c.node_ids ) && <span className="text-xs"> リンク先: { nodeList( c.node_ids ) } </span> }
         </Row>
       ) ) }
@@ -112,7 +113,7 @@ function MaterialProposalCard({ toolCallId, output }: { toolCallId: string, outp
           { ops.suggestions.map( ( s, i ) => (
             <div key={i} className="text-sm flex flex-col">
               <span className="flex items-center gap-1"> <Search size={12}/> { s.title } </span>
-              { s.reason && <span className="text-xs text-muted-foreground"> { s.reason } </span> }
+              { s.reason && <span className="text-xs text-muted-foreground"> { stripTrailingPeriods( s.reason ) } </span> }
               { s.search_query && (
                 <a className="text-xs text-blue-600 underline" target="_blank" rel="noopener noreferrer"
                   href={`https://www.google.com/search?q=${encodeURIComponent( s.search_query )}`}> 「{ s.search_query }」で検索 </a>

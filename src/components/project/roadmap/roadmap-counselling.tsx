@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import AssistantPageShell from "@/components/assistant/assistant-page-shell";
 import { Chat } from "@/components/assistant/chat";
-import { useChatContext } from "@/providers/chat-provider";
+import { ChatProvider, useChatContext } from "@/providers/chat-provider";
+import type { GatewayModel } from "@/lib/ai/models";
 import { PhaseContext } from "./phase-context";
 import { ManualRoadmapSetup } from "./manual-roadmap-setup";
 import { usePhaseAssistant } from "./phase-assistant";
@@ -25,7 +26,24 @@ function AutoSetup({ projectId }: { projectId: string }) {
     return null;
 }
 
-export function RoadmapCounselling({ projectId, projectName, dream, mode, version }: {
+/** The counselling chat is its own conversation: it starts empty on every visit and is not shared with the drawer. */
+export function RoadmapCounselling({ models, ...props }: CounsellingProps & { models: GatewayModel[] }) {
+    return (
+        <ChatProvider models={models} persist={false}>
+            <CounsellingPage {...props}/>
+        </ChatProvider>
+    );
+}
+
+type CounsellingProps = {
+    projectId: string;
+    projectName: string;
+    dream: string;
+    mode: "setup" | "add" | "edit" | "plan";
+    version: number;
+};
+
+function CounsellingPage({ projectId, projectName, dream, mode, version }: {
     projectId: string;
     projectName: string;
     dream: string;

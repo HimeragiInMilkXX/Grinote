@@ -12,7 +12,7 @@ import { remainingRuns } from "@/lib/phases/usage";
 import type { RoadmapOperation } from "@/lib/phases/types";
 
 const initialRequest = roadmapRequestSchema.extend({ phases: initialPhaseDraftsSchema, approvals: z.array(z.string()).max(3).default([]) });
-const notApproved = { ok: false as const, message: "先にAIでフェーズの内容を確認してください。内容を変えた場合はもう一度確認が必要です。" };
+const notApproved = { ok: false as const, notApproved: true as const, message: "先にAIでフェーズの内容を確認してください。内容を変えた場合はもう一度確認が必要です。" };
 
 const scoreRequest = z.object({ projectId: z.string().uuid(), items: z.array(scoreItemSchema).min(1).max(3) });
 

@@ -33,16 +33,28 @@ type ChatContextValue = ReturnType<typeof useChat<ChatUIMessage>> & {
     dismissStall: () => void;
     // What went wrong with the last turn, if anything (see getReplyIssue).
     replyIssue: ReplyIssue | null;
+    // Replaces the whole conversation with a new chat id (clear / restore a saved chat).
+    replaceHistory: ( messages: ChatUIMessage[] ) => void;
 
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
 
-export function ChatProvider({ models, children }: { models: GatewayModel[], children: React.ReactNode }) {
+type History = { id: string, messages: ChatUIMessage[] } | undefined;
+
+/**
+ * `persist` (default): the history lives in the global `assistantHistoryAtom` (the project's assistant drawer).
+ * `persist={false}`: an independent chat kept in local state, new on every mount and gone on unmount
+ * (the roadmap counselling page). It shadows the project's provider, so the two never share messages.
+ */
+export function ChatProvider({ models, children, persist = true }: { models: GatewayModel[], children: React.ReactNode, persist?: boolean }) {
 
     const [model, setModel] = React.useState(models[0]?.id ?? "")
 
-    const [ assistantHistory, setAssistantHistory ] = useAtom(assistantHistoryAtom);
+    const [ globalHistory, setGlobalHistory ] = useAtom(assistantHistoryAtom);
+    const [ localHistory, setLocalHistory ] = React.useState<History>(undefined);
+    const assistantHistory = persist ? globalHistory : localHistory;
+    const setAssistantHistory = persist ? setGlobalHistory : setLocalHistory;
 
     const chat = useChat<ChatUIMessage>({
         // Resume the conversation automatically once the user has answered the
@@ -138,10 +150,15 @@ export function ChatProvider({ models, children }: { models: GatewayModel[], chi
         )
         : undefined;
 
+    const replaceHistory = React.useCallback(
+        ( messages: ChatUIMessage[] ) => setAssistantHistory({ id: crypto.randomUUID(), messages }),
+        [ setAssistantHistory ]
+    )
+
     const value = React.useMemo(
 
-        () => ({ ...chat, stop, model, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue }),
-        [ model, setModel, chat, stop, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue ]
+        () => ({ ...chat, stop, model, setModel, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue, replaceHistory }),
+        [ model, setModel, chat, stop, resolvedModel, isBusy, lastMessage, pendingQuestion, pendingUpload, pendingProposal, models, stoppedByUser, isStalled, dismissStall, replyIssue, replaceHistory ]
 
     )
 

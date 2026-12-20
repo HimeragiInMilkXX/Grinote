@@ -13,6 +13,7 @@ import JourneyAnalysisView, { scoreTone } from "./journey-analysis-view";
 import TimerSummaryView from "@/components/project/timer/timer-summary";
 import { TaskLootCard } from "@/components/inventory/task-loot-card";
 import { Gift, Zap } from "lucide-react";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 function ScoreBadge( { entry }: { entry: JourneyEntryView } ) {
 
@@ -85,7 +86,7 @@ const JourneyTimelineEntry = ( { entry, projectId, phaseTitle }: { entry: Journe
                         ) }
                     </div>
 
-                    { analysis && <p className="line-clamp-2 text-sm text-foreground/80">{ analysis.conclusion }</p> }
+                    { analysis && <p className="line-clamp-2 text-sm text-foreground/80">{ stripTrailingPeriods( analysis.conclusion ) }</p> }
 
                 </CollapsibleTrigger>
 
@@ -93,7 +94,7 @@ const JourneyTimelineEntry = ( { entry, projectId, phaseTitle }: { entry: Journe
 
                     { entry.taskDescription && (
                         <Block title="タスクの説明">
-                            <p className="text-sm whitespace-pre-wrap text-foreground/80">{ entry.taskDescription }</p>
+                            <p className="text-sm whitespace-pre-wrap text-foreground/80">{ stripTrailingPeriods( entry.taskDescription ) }</p>
                         </Block>
                     ) }
 
@@ -109,7 +110,7 @@ const JourneyTimelineEntry = ( { entry, projectId, phaseTitle }: { entry: Journe
                                 { REFLECTION_QUESTIONS.map( q => (
                                     <div key={q.key}>
                                         <dt className="text-xs font-medium text-muted-foreground">{ q.label }</dt>
-                                        <dd className="text-sm whitespace-pre-wrap">{ journal.reflection[ q.key ] || "—" }</dd>
+                                        <dd className="text-sm whitespace-pre-wrap">{ stripTrailingPeriods( journal.reflection[ q.key ] ) || "—" }</dd>
                                     </div>
                                 ) ) }
                             </dl>
@@ -121,8 +122,8 @@ const JourneyTimelineEntry = ( { entry, projectId, phaseTitle }: { entry: Journe
                             <ul className="flex flex-col gap-2">
                                 { clarifications.map( ( c, i ) => (
                                     <li key={i} className="text-sm">
-                                        <p className="flex items-start gap-1.5 text-muted-foreground"><MessageCircleQuestion className="mt-0.5 size-3.5 shrink-0"/>{ c.question }</p>
-                                        <p className="pl-5 whitespace-pre-wrap">{ c.skipped ? "（これ以上書けない）" : c.answer }</p>
+                                        <p className="flex items-start gap-1.5 text-muted-foreground"><MessageCircleQuestion className="mt-0.5 size-3.5 shrink-0"/>{ stripTrailingPeriods( c.question ) }</p>
+                                        <p className="pl-5 whitespace-pre-wrap">{ c.skipped ? "（これ以上書けない）" : stripTrailingPeriods( c.answer ) }</p>
                                     </li>
                                 ) ) }
                             </ul>

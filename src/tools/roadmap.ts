@@ -4,7 +4,7 @@ import { loadProjectPhase, loadRoadmap } from "@/lib/phases/data";
 import { allowedExpansionBoundary, readPhaseExpansionState } from "@/lib/phases/expansion";
 import { initialPhaseDraftsSchema, phaseDraftSchema, roadmapOperationSchema, type RoadmapProposalDraft, roadmapOperationsProblem } from "@/lib/phases/roadmap";
 import { createClient, requireUser } from "@/utils/supabase/server";
-import { scoreDrafts } from "@/lib/phases/score-drafts";
+import { draftSubjectHash, signApproval } from "@/lib/phases/approval-token";
 import { proposalEntries } from "@/lib/phases/roadmap";
 import type { ProjectPhase } from "@/lib/phases/types";
 
@@ -40,7 +40,7 @@ export const readPhase = tool({
 });
 
 export const proposePhases = tool({
-    description: "Draft a roadmap for explicit user approval. initial: 1–3 high-level phases of the chosen count and no existing operations. expansion: 1–3 additional phases of the chosen count, and optional non-add operations on upcoming phases. modify: operations on upcoming phases only without increasing their number. Every new or edited phase is scored by an AI judge; the user can approve only when every phase scores 70 or more, so when a score is lower read the advice and revise the draft. The tool saves nothing.",
+    description: "Draft a roadmap for explicit user approval. initial: 1–3 high-level phases of the chosen count and no existing operations. expansion: 1–3 additional phases of the chosen count, and optional non-add operations on upcoming phases. modify: operations on upcoming phases only without increasing their number. Your own draft is not scored: the user can approve it as is. Only if the user edits a phase is that phase scored by an AI judge (70 or more is needed). The tool saves nothing.",
     inputSchema: z.object({
         project_id,
         mode: z.enum(["initial", "expansion", "modify"]).default("initial"),
@@ -51,27 +51,23 @@ export const proposePhases = tool({
     execute: async ({ project_id, mode, count, phases, operations }): Promise<RoadmapProposalDraft> => {
         const supabase = await createClient();
         const roadmap = await loadRoadmap(supabase, project_id);
-        // Every new or edited draft is scored (one score run per proposal). The approval needs every phase at 70 or more.
-        const score = async (draft: RoadmapProposalDraft): Promise<RoadmapProposalDraft> => {
-            const entries = proposalEntries(draft);
-            if (!entries.length) return draft;
-            try {
-                const user = await requireUser(supabase);
-                const result = await scoreDrafts(supabase, user.id, project_id, entries);
-                return { ...draft, scoring: result.ok ? { ok: true, items: result.items, remaining: result.remaining } : { ok: false, message: result.message } };
-            } catch (error) {
-                console.error("[propose_phases] scoring", error instanceof Error ? error.message : error);
-                return { ...draft, scoring: { ok: false, message: "AIで確認できませんでした。" } };
-            }
+        // The AI's own draft is not scored. It gets one approval token per entry, bound to the exact text;
+        // an entry the user edits no longer matches its token and has to be scored.
+        const approve = async (draft: RoadmapProposalDraft): Promise<RoadmapProposalDraft> => {
+            const user = await requireUser(supabase);
+            const approvals = proposalEntries(draft).map(entry => signApproval({
+                projectId: project_id, userId: user.id, kind: "phase_draft", subjectHash: draftSubjectHash(entry.op, entry.draft),
+            }));
+            return { ...draft, approvals };
         };
-        const base = { projectId: project_id, version: roadmap.roadmap_version, phases };
+        const base = { projectId: project_id, version: roadmap.roadmap_version, phases, approvals: [] as string[] };
         if (roadmap.status !== "active") throw new Error("作業を再開してからロードマップを見直してください。");
         if (mode !== "modify" && (!initialPhaseDraftsSchema.safeParse(phases).success || phases.length !== count)) {
             throw new Error("選択されたフェーズ数と提案の件数を合わせてください。");
         }
         if (mode === "initial") {
             if (roadmap.phases.length || operations.length) throw new Error("初期ロードマップを作成できる状態ではありません。");
-            return score({ ...base, mode });
+            return approve({ ...base, mode });
         }
         if (!roadmap.phases.length) throw new Error("先に初期ロードマップを作成してください。");
         const problem = roadmapOperationsProblem(mode, phases, operations, roadmap.phases);
@@ -79,6 +75,6 @@ export const proposePhases = tool({
         const eligibility = allowedExpansionBoundary(roadmap.phases, readPhaseExpansionState(roadmap.expansion_prompts, roadmap.phases));
         if (mode === "expansion" && !eligibility.allowed) throw new Error("現在、このロードマップはAIで拡張できません。");
         const upcoming = Object.fromEntries(roadmap.phases.filter(phase => phase.status === "upcoming").map(phase => [phase.id, phase.title]));
-        return score({ ...base, mode, operations, upcoming, boundaryId: mode === "expansion" && eligibility.allowed ? eligibility.boundaryId : null });
+        return approve({ ...base, mode, operations, upcoming, boundaryId: mode === "expansion" && eligibility.allowed ? eligibility.boundaryId : null });
     },
 });

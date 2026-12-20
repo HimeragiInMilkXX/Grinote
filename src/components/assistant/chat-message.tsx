@@ -6,6 +6,7 @@ import {
   type TextMessagePart,
 } from "@/tools"
 import { getModelInfo } from "@/lib/ai/models"
+import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { MessageActions } from "@/components/assistant/message-actions"
 import { AskUserPart } from "@/components/assistant/parts/ask-user-part"
 import { GithubRepoPart } from "@/components/assistant/parts/github-repo-part"
@@ -49,10 +50,12 @@ export function ChatMessage({
         <MessageContent>
           <Bubble align="end" variant="muted">
             <BubbleContent>
-              {message.parts
-                .filter((part) => part.type === "text")
-                .map((part) => part.text)
-                .join("")}
+              {stripTrailingPeriods(
+                message.parts
+                  .filter((part) => part.type === "text")
+                  .map((part) => part.text)
+                  .join("")
+              )}
             </BubbleContent>
           </Bubble>
         </MessageContent>

@@ -11,6 +11,7 @@ import { nextActionHighlightAtom } from "@/atoms/next_action_atom";
 import { ROLE_LABELS } from "@/lib/next-action/labels";
 import { scheduleTodayHighlightAtom } from "@/atoms/schedule_atoms";
 import type { ScheduleHighlight } from "@/lib/schedule/types";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 const HIGHLIGHT_RING = {
     progress: "ring-3 ring-amber-400 ring-offset-2",
@@ -86,7 +87,7 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
 
                         { scheduled && <p className="font-semibold"> 今日の予定（{ scheduled.count }回）{ scheduled.startable ? "" : "・サブタスク待ち" } </p> }
 
-                        { data.task.description && <p> {data.task.description} </p>}
+                        { data.task.description && <p> {stripTrailingPeriods(data.task.description)} </p>}
 
                         <small> { isEditing ? '左クリックで編集：右クリックでメニュー' : '左クリックで開始' } </small>
 

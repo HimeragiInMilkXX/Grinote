@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import PageShell from "@/components/layout/page-shell";
 import { RoadmapCounselling } from "@/components/project/roadmap/roadmap-counselling";
 import { ProjectResume } from "@/components/project/roadmap/project-resume";
+import { getAvailableModels } from "@/lib/ai/provider";
 import { loadRoadmap } from "@/lib/phases/data";
 import { getProject } from "@/lib/projects";
 import { projectBlockedMessage } from "@/lib/phases/lifecycle";
@@ -29,5 +30,5 @@ export default async function RoadmapCounsellingPage({ params, searchParams }: P
 
     const requested = typeof query.mode === "string" ? query.mode : undefined;
     const mode = empty ? "setup" : modes.find(item => item === requested) ?? "plan";
-    return <RoadmapCounselling projectId={projectId} projectName={project.name} dream={roadmap.final_goal} mode={mode} version={roadmap.roadmap_version}/>;
+    return <RoadmapCounselling models={getAvailableModels()} projectId={projectId} projectName={project.name} dream={roadmap.final_goal} mode={mode} version={roadmap.roadmap_version}/>;
 }

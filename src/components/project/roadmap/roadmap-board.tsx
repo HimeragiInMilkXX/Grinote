@@ -18,6 +18,7 @@ import { PhaseStatusBadge } from "./phase-status";
 import { usePhaseAssistant } from "./phase-assistant";
 import { ScoreCard } from "./score-card";
 import { useDraftScoring } from "./use-draft-scoring";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 type DialogState = { kind: "add" } | { kind: "edit" | "skip" | "delete"; phase: ProjectPhase };
 
@@ -137,12 +138,12 @@ export function RoadmapBoard({ projectId, phases, viewedId, version, editable, c
                             <PhaseStatusBadge phase={phase}/>
                             {selected && <span className="text-xs font-medium">表示中</span>}
                         </div>
-                        <CardTitle className="wrap-anywhere">{phase.title}</CardTitle>
+                        <CardTitle className="wrap-anywhere">{stripTrailingPeriods(phase.title)}</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-3">
-                        <p className="whitespace-pre-wrap wrap-anywhere text-sm"><span className="font-medium">到達目標　</span>{phase.objective}</p>
-                        {phase.description && <p className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">{phase.description}</p>}
-                        {phase.completion_criteria && <p className="whitespace-pre-wrap wrap-anywhere text-sm"><span className="font-medium">完了の目安　</span>{phase.completion_criteria}</p>}
+                        <p className="whitespace-pre-wrap wrap-anywhere text-sm"><span className="font-medium">到達目標　</span>{stripTrailingPeriods(phase.objective)}</p>
+                        {phase.description && <p className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">{stripTrailingPeriods(phase.description)}</p>}
+                        {phase.completion_criteria && <p className="whitespace-pre-wrap wrap-anywhere text-sm"><span className="font-medium">完了の目安　</span>{stripTrailingPeriods(phase.completion_criteria)}</p>}
                         {(phase.status === "active" || phase.status === "completed") && (
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" variant="outline" nativeButton={false} render={<Link href={phaseHref(projectId, "tree", phase.id)}/>}>ツリーを見る</Button>

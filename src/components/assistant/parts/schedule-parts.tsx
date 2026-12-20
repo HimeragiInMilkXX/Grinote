@@ -1,6 +1,7 @@
 "use client"
 
 import { errorText } from "@/lib/errors/display";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { type ListScheduleToolPart, type ProposeScheduleToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
@@ -140,7 +141,7 @@ function ScheduleProposalCard({ toolCallId, output }: { toolCallId: string, outp
 
   return (
     <div className="mt-2 flex flex-col gap-2 rounded-lg border bg-background p-3">
-      <p className="text-sm font-medium"> { output.summary } </p>
+      <p className="text-sm font-medium"> { stripTrailingPeriods( output.summary ) } </p>
 
       { ops.add.length > 0 && <p className="text-xs text-muted-foreground"> 予定に追加 </p> }
       { ops.add.map( ( a, i ) => (

@@ -6,6 +6,7 @@ import { projectColorStyle } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
 import { CalendarDays, Check, Repeat, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 type Props = {
     panel: DayPanel;
@@ -41,7 +42,7 @@ const DayTaskPanel = ( { panel, todayKey, phase }: Props ) => {
 
                             <Link href={phase && phase.status !== "active" ? phaseHref(row.projectId, "tree", phase.id) : `/project/${row.projectId}/schedule`} className="flex items-center gap-1.5 text-sm font-medium hover:underline">
                                 <span aria-hidden className={cn( "size-2.5 shrink-0 rounded-full", style.dot )}/>
-                                <span className="truncate">{ row.name }</span>
+                                <span className="truncate">{ stripTrailingPeriods( row.name ) }</span>
                                 { !phase && (row.pastGoal
                                     ? <span className="shrink-0 text-[0.7rem] font-normal text-muted-foreground">目標日を過ぎました</span>
                                     : !row.isWorkDay && <span className="shrink-0 text-[0.7rem] font-normal text-muted-foreground">作業日ではありません</span>) }
@@ -53,7 +54,7 @@ const DayTaskPanel = ( { panel, todayKey, phase }: Props ) => {
                                     { row.tasks.map( t => (
                                         <li key={t.id} className="flex items-center gap-1">
                                             { t.isLoop ? <Repeat className="size-3 shrink-0 text-muted-foreground" aria-label="繰り返し"/> : <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground/60"/> }
-                                            <span className="truncate">{ t.name }</span>
+                                            <span className="truncate">{ stripTrailingPeriods( t.name ) }</span>
                                             { t.dayKey !== panel.key && <span className="shrink-0 rounded bg-amber-100 px-1 text-[0.65rem] text-amber-900"> 持ち越し（{ dayLabel( t.dayKey, todayKey ) }） </span> }
                                         </li>
                                     ) ) }
@@ -79,7 +80,7 @@ const DayTaskPanel = ( { panel, todayKey, phase }: Props ) => {
                                     { row.plan.items.map( item => (
                                         <span key={item.role} className={cn( "flex items-center gap-1", item.done && "text-muted-foreground line-through" )}>
                                             { item.done ? <Check className="size-3 text-green-700"/> : <span className="text-[0.65rem] text-muted-foreground">{ ROLE_LABELS[ item.role ] }</span> }
-                                            <span className="truncate">{ item.name }</span>
+                                            <span className="truncate">{ stripTrailingPeriods( item.name ) }</span>
                                         </span>
                                     ) ) }
                                 </div>

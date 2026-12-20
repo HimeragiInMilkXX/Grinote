@@ -14,6 +14,7 @@ import {
   QuestionnaireSubmit,
   QuestionnaireTitle,
 } from "@/components/ui/questionnaire"
+import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { OTHER_EMPTY_ERROR, OTHER_VALUE, TextChoice, useTextChoices } from "./questionnaire-other"
 
 export function QuestionCard({
@@ -92,7 +93,7 @@ function QuestionForm({
         const name = `q${index}`
         return (
           <QuestionnaireItem key={index} name={name} required invalid={answers.invalid(name)}>
-            <QuestionnaireTitle>{question.question}</QuestionnaireTitle>
+            <QuestionnaireTitle>{stripTrailingPeriods(question.question)}</QuestionnaireTitle>
             <QuestionnaireChoices>
               {question.choices.map((choice) => (
                 <QuestionnaireChoice key={choice} value={choice}>

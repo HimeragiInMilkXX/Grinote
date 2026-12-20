@@ -3,6 +3,7 @@ import { Zap } from "lucide-react";
 import { taskMinutes } from "@/lib/timer/suggest";
 import { formatMinutes } from "@/components/project/journey/format";
 import { CalendarCheck, Clock, Repeat, Target } from "lucide-react";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 /** What the panel shows (a tree task, or the snapshot of a 単発タスク). */
 type DetailTask = Pick<TableTaskRow, "task_name" | "description" | "time_limit"> & Partial<Pick<TableTaskRow, "isLoop" | "repetitions_required" | "repetitions_completed">>;
@@ -35,7 +36,7 @@ const OnAirTaskDetail = ( { task, spontaneous = false, parentName, todayPlanned 
             </div>
 
             <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                { task.description?.trim() || "説明はありません。" }
+                { stripTrailingPeriods( task.description?.trim() ) || "説明はありません。" }
             </p>
 
             <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">

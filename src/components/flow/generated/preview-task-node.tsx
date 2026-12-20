@@ -5,6 +5,7 @@ import { Handle, NodeProps, Position } from "@xyflow/react"
 import { Repeat, StickyNote, Check } from 'lucide-react';
 import PlainTextToolTip from "@/components/miscellaneous/plain-text-tooltip";
 import { FieldChangesTable, KindBadge } from "./change-format";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 const BORDER: Record<string, string> = {
     added: "border-2 border-green-500",
@@ -56,12 +57,12 @@ const PreviewTaskNode = ( { data }: NodeProps<TaskNodeType> ) => {
                         { change.kinds.includes( "moved" ) && (
                             <p className="text-[11px]"> 親：<span className="line-through text-gray-500">{ change.fromParent ?? "なし" }</span> → <b>{ change.toParent ?? "なし" }</b> </p>
                         ) }
-                        { change.kinds.includes( "added" ) && data.task.description && <p className="text-[11px]">{data.task.description}</p> }
+                        { change.kinds.includes( "added" ) && data.task.description && <p className="text-[11px]">{stripTrailingPeriods(data.task.description)}</p> }
                         { change.kinds.includes( "deleted" ) && <p className="text-[11px] text-red-700"> このタスクは削除されます </p> }
                         { change.reasons?.map( r => <p key={r} className="text-[11px] text-gray-500">理由：{r}</p> ) }
                     </div>
 
-                ) : <div>{data.task.description ? data.task.description : "説明入っていない"}</div>
+                ) : <div>{data.task.description ? stripTrailingPeriods(data.task.description) : "説明入っていない"}</div>
 
             }
 

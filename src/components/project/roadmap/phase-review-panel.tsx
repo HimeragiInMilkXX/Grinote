@@ -12,6 +12,7 @@ import type { PhaseJudgement } from "@/lib/phases/transition-judge/schema";
 import { JUDGE_CAP } from "@/lib/phases/relevance/config";
 import { EMPTY_PHASE_DRAFT, PhaseFields } from "./phase-fields";
 import { usePhaseAssistant } from "./phase-assistant";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 export function PhaseReviewPanel({ projectId, phase, upcoming, completeRequested, version: initialVersion }: {
     projectId: string;
@@ -129,8 +130,8 @@ export function PhaseReviewPanel({ projectId, phase, upcoming, completeRequested
 
     return (
         <section className="grid gap-4 rounded-xl border bg-card p-4">
-            <h2 className="text-lg font-semibold wrap-anywhere">{phase.title}</h2>
-            <p className="whitespace-pre-wrap text-sm wrap-anywhere">{phase.objective}</p>
+            <h2 className="text-lg font-semibold wrap-anywhere">{stripTrailingPeriods(phase.title)}</h2>
+            <p className="whitespace-pre-wrap text-sm wrap-anywhere">{stripTrailingPeriods(phase.objective)}</p>
             {reviewReflectionFields.map(({ key, label }) => (
                 <label key={key} className="grid gap-1.5 text-sm font-medium">{label}
                     <Textarea maxLength={4000} value={reflection[key]} onChange={event => {
@@ -175,7 +176,7 @@ export function PhaseReviewPanel({ projectId, phase, upcoming, completeRequested
                 {valid && (
                     <div role="status" className={`grid gap-2 rounded-xl border p-3 text-sm ${valid.judgement.accepted ? "border-emerald-500/50" : "border-destructive/50"}`}>
                         <p className="font-semibold">{valid.judgement.accepted ? "AIの判定：この進め方で進められます" : "AIの判定：まだ進められません"}</p>
-                        <p className="whitespace-pre-wrap wrap-anywhere">{valid.judgement.reason}</p>
+                        <p className="whitespace-pre-wrap wrap-anywhere">{stripTrailingPeriods(valid.judgement.reason)}</p>
                         {valid.judgement.missing.length > 0 && <div><p className="font-medium">足りないこと</p><ul className="list-disc pl-5">{valid.judgement.missing.map((item, index) => <li key={index} className="wrap-anywhere">{item}</li>)}</ul></div>}
                         {valid.judgement.suggestions.length > 0 && <div><p className="font-medium">できること</p><ul className="list-disc pl-5">{valid.judgement.suggestions.map((item, index) => <li key={index} className="wrap-anywhere">{item}</li>)}</ul></div>}
                         {valid.judgement.accepted
