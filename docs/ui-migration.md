@@ -1,0 +1,219 @@
+# UI migration guide: `AI Cleaned Design` → `/mvp`
+
+One-time guide and checklist for porting the Figma redesign into this app, slice by slice. Every agent working on a UI slice reads this first and updates Sections 4 and 6 as it goes.
+
+- Figma file: `HFQ8HeSuVQgxRkMZOOKUqj` (`Grinote-AI`)
+- Source page: `AI Cleaned Design` (`2009:8471`)
+- Gap page: `Missing Design` (`2211:472`). It is empty today; it is the place to park designs that still need to be drawn (see Section 6).
+- Other pages in the file (`Prototype Initial`, `Prototype Amended`, `Design`) are older work. Don't use them as a source.
+
+---
+
+## 1. Goal and scope
+
+- Port the `AI Cleaned Design` visual design into the `/mvp` Next.js app one slice at a time (Section 4).
+- **Out of scope for now:** the top / landing page (`/`, `src/app/page.tsx`), and any side-menu page that has no Figma frame. Those go to Section 6 and `Missing Design`; don't invent a design for them.
+- **Behavior stays with `/mvp`.** Server Actions, DB logic, validations, guards, limits and routing in this repo are the source of truth. Figma decides layout, visual styling and UI states only. When the two disagree on behavior (a button Figma lacks, a state Figma doesn't show, a different flow), the code wins until the user decides otherwise in Section 6.
+
+---
+
+## 2. Design system and token strategy
+
+### Figma variables (`Components / Shared`, `2166:4013`)
+
+These are the only variables defined. Read with `get_variable_defs`.
+
+| Variable | Value | Likely role |
+|---|---|---|
+| `teal` | `#00bd9d` | primary action / accent |
+| `dark` | `#33152a` | app background (plum) |
+| `white` | `#ffffff` | text on dark, light surfaces |
+| `selected` | `#3c2033` | selected / active row |
+| `amber` | `#f5ca83` | highlight / warning / reward accent |
+| `panel` | `#562f4a` | cards, panels, sheets |
+
+The "likely role" column is a guess from the names. Confirm it from `get_design_context` on the first frames of Slice 0.
+
+### Token rules
+
+- Most screen frames are **not bound to these variables** yet; they carry raw values. Don't copy raw hex, px or radius values into each page.
+- Map every color, radius, spacing and font size to a **semantic CSS token** in `src/app/globals.css`. Today that file has the default shadcn neutral palette (`:root` light, `.dark` class) mapped through `@theme inline` (`--color-primary`, `--color-card`, `--color-popover`, `--color-sidebar-*`, `--radius-*`, …). Change the values behind these tokens (and add new semantic ones where needed, e.g. `--color-panel`, `--color-selected`, `--color-highlight`) so `src/components/ui/*` picks them up without per-page overrides.
+- Keep the existing non-palette tokens: `--nav-gutter` (space kept for the floating project navigation), the `media-*` tokens of the `@videojs` player, the mini-tools flash keyframes, and the `react-day-picker` animation block.
+- Whether the plum/teal palette replaces the light palette globally is an open decision (Section 6, Q1).
+
+### Shared pieces to build once (Slice 0)
+
+| Piece | Figma | Notes |
+|---|---|---|
+| Typography | — | `Noto_Sans_JP` via `next/font/google` in `src/app/layout.tsx` (`<html lang="ja">`). Keep it; match Figma sizes/weights through tokens. |
+| Diagonal plum background | `Background / ThreeTrapezium` (`2246:7548`, 3928×1128) | Wide (two screens). Decide how it is cropped / scaled on smaller viewports. |
+| Floating pill sidebar | `Navigation / ProjectSidebar` (`2166:4012`) | Live: `src/components/navigation/project-navigation.tsx`. Icon set differs from live (Section 6, Q3). Submenu: `Overlay / Sidebar / FileSubmenu` (`2166:3481`). |
+| Main menu drawer | `Navigation / MainDrawer` (`2204:5930`) | Live: `src/components/navigation/app-menu.tsx` (right `Sheet`: アカウント / プロジェクト / カレンダー + ログアウト), mounted by `app-menu-mount.tsx`. |
+| Assistant trigger | `Button / OpenAssistant` (`2048:2020`, 66×66) | Live: `src/components/assistant/assistant-drawer*.tsx`. |
+| Brand marks | `Asset / Grinote Logo` (`2009:9760`), `Asset / GrinoteLogoMark` (`2246:7538`) in `Assets / Brand` (`2017:1270`) | Static exports are fine (live favicon is `/logo.svg`). |
+
+### Frame size and responsiveness
+
+All Figma screen frames are **1920×1080**. Nothing below 1920px is designed. Behavior at 1440 / 1280 / narrow widths follows the decision in Section 6, Q2. Until it is decided, don't hardcode 1920-based pixel widths.
+
+---
+
+## 3. `/mvp` technical guardrails
+
+Every agent editing UI must keep these:
+
+1. **Stack:** Next.js 16 App Router, React 19 with the React Compiler, Tailwind v4 configured in `src/app/globals.css` (no `tailwind.config`). Read `node_modules/next/dist/docs/` before touching Next APIs (see `AGENTS.md`).
+2. **Component library:** shadcn `base-nova` style on `@base-ui/react`. Restyle the primitives in `src/components/ui/*`; **never swap them for Radix** or another library.
+3. **Dates:** keep the custom `DatePicker` (`src/components/ui/date-picker.tsx`); never `<input type="date">`. Figma: `Popover / Shared / DatePicker` (`2228:7793`).
+4. **Don't break these internals:**
+   - React Flow in `src/components/flow/flow-client.tsx` (and `task-node.tsx`, the `.react-flow__node` rules in `globals.css`).
+   - The Tiptap editor in `src/components/richTextEditor/`.
+   - The Rive canvas in `src/components/rive/rive-character.tsx` (state machine, triggers, `level`).
+   - `MiniToolsLayer` (`src/components/mini-tools/mini-tools-layer.tsx`): `<body>` portal, `z-1000` calculator / `z-1001` timer, and the `MutationObserver` that strips `inert` / `aria-hidden`.
+5. **Copy and flags:**
+   - The UI is Japanese only (`docs/mvp-8-7.md`). Figma text is a guide; keep the live wording unless the user approves a change.
+   - Read-only text hides line-end periods through `src/lib/text/trailing-period.ts`. Keep using it.
+   - Leave `NEXT_ACTION_ENABLED = false` (`src/lib/next-action/config.ts`) and `TUTORIAL_ENABLED = false` (`src/lib/tutorial/config.ts`) as they are unless the user asks.
+6. **Real data, real assets:** dynamic values, Rive character animations (`public/character/rive/…`), character thumbnails and item icons (`public/items/`, generated by `npm run items:icons`) stay wired to real data. Export from Figma only static brand marks and icons. Never ship Figma sample data (e.g. the `Examples / …` frames) as content.
+7. **No silent removals:** never remove, hide or relocate a working button, card, dialog or flow because Figma lacks it. Each one needs the user's explicit answer, logged in Section 6.
+
+---
+
+## 4. Ordered migration slices and mapping table
+
+Status legend: `[ ] pending` · `[~] in progress` · `[x] done`. Tick a slice only after the Section 5 step 7 checks pass.
+
+Overlay lists come from **name matching** in the metadata. Prototype wires haven't been read yet; Section 5 step 3 adds them per slice.
+
+### Slice 0. Foundation and shared shell — `[x] done`
+
+| | |
+|---|---|
+| Code | `src/app/globals.css`, `src/app/layout.tsx`, `src/components/ui/*`, `src/components/navigation/*`, `src/components/assistant/assistant-drawer*.tsx` |
+| Routes | all (shell) |
+| Figma | `Components / Shared` (`2166:4013`): `Background / ThreeTrapezium` `2246:7548`, `Button / PrimaryAction` `2166:4019`, `Button / SecondaryAction` `2166:4021`, `Button / DangerAction` `2228:8692`, `Button / ModalAction` `2204:5813`, `Nav / ReturnPill` `2166:4014`, `Shell / ModalDialog` `2204:5875`, `Dialog / Header` `2204:5814`, `Dialog / Footer` `2204:5819`, `Shell / RightSheet` `2204:5824`, `Shell / ContextMenu` `2204:5886`, `Toast / NotificationStack` `2204:5895`, `Popover / Shared / DatePicker` `2228:7793`, `Popover / Shared / InfoTooltip` `2228:7853`, `Feedback / LoadingSkeletons` `2228:7775`, `Icon / LoadingSpinner` `2246:7549`, `Badge / CountPill` `2204:5831`, `Badge / SidebarNoticeDot` `2204:5846`, `Badge / ProjectStatus` `2204:5833`, `Banner / BlockingNotice` `2204:5847`, `Card / TaskStat` `2228:8694`, `Header / VerdictStatus` `2166:4034`<br>`Components / Navigation` (`2166:3480`): `Navigation / ProjectSidebar` `2166:4012`, `Navigation / MainDrawer` `2204:5930`, `Overlay / Sidebar / FileSubmenu` `2166:3481`<br>`Button / OpenAssistant` `2048:2020`; `Assets / Brand` `2017:1270` |
+| Overlays / states | `Dialog / Shared / UnsavedChangesGuard` `2204:9905`, `Overlay / Shared / LoadingAndToasts` `2204:9937`; `Components / Select Lists` (`2256:7960`): `Row / SelectOption` `2256:7984` and the top-level `Indicator / SelectedBar` frames (`2256:7962`…`2256:8106`, loose on the page outside any section); `Reference / Feedback` `2051:2561` (top-level frame) |
+| Status (2026-12-22) | **Done.** Tokens, `ui/*` restyle, `alert-dialog.tsx`, shared leave guard (`components/miscellaneous/confirm-dialog.tsx`), two-pill sidebar with the Figma SVGs (`public/shell/nav/`), Files submenu + connectors, collapse chevron, main drawer, assistant trigger (`public/shell/open-assistant.svg`), `components/layout/app-background.tsx` (`ThreeTrapezium`, not placed on any page yet: later slices add it), single-theme toaster / loading overlay / spinner, `html.dark`. Checked in the browser at 1920, 1600, 1440, 1280 and a narrow pane: sidebar, submenu, drawer, assistant, leave dialog (both buttons), date picker, tree context menu, background preview. `npx tsc --noEmit` and `npm test` (592) pass. **Not exercised directly:** a toast of each tone (styled via Sonner variables in `ui/sonner.tsx`), `Dialog / Shared / UnsavedChangesGuard` on the phase picker and logout. **Kept for later slices (saved, unused so far):** `public/brand/grinote-logo.svg`, `public/shell/loading-spinner.svg`, `public/shell/background/two-tone-split.svg` (loading screens, Slice 8). **Leftovers (light-styled, belong to their slice):** login "forgot password" link is hard-coded blue (Slice 1); materials toolbar uses yellow/blue/white buttons and the assistant button sits over the materials rail (Slice 4); assistant drawer overlay still blurs the page (Slice 8); the assistant button's circle (`#33152A`) is invisible on the current `#33152A` page background and only reads on Figma's lighter plum pages. |
+| Notes | Palette and theme mode depend on Section 6 Q1; sidebar icon list on Q3. `Card / PhaseScoreCard` `2204:5856`, `Card / TimerOption` `2228:8742` and `Row / AuthErrorReason` `2228:8697` also live in Shared but belong to Slices 7, 6 and 1. |
+
+### Slice 1. Auth and access — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `(auth)/login`, `(auth)/signup`, `(auth)/forgot-password`, `(gate)/reset-password`, `(gate)/verify`, `(gate)/welcome`, plus the `auth/confirm` and `auth/callback` route handlers (they render no page; their states show elsewhere) |
+| Figma | `Screens / Access` (`2017:1265`): Login `2009:8481`, ForgotPassword `2009:8565`, ResetPassword `2009:8636`, SignUp `2009:8711`, SignUp / ConfirmationSent `2045:1384`, InitialUsername `2045:1481` (→ `/welcome`), VerifyGate `2228:7252` (→ `/verify`), CallbackError `2228:7283`, Confirming `2246:7619` |
+| Overlays / states | `Components / Inline States`: `State / AuthValidationErrors` `2246:7683`, `State / VerifyGateCooldownAndAlerts` `2246:7667`; Shared: `Row / AuthErrorReason` `2228:8697` |
+| Notes | Behavior per `docs/account-system.md` (Supabase Auth only, username-or-email login, Google / X OAuth). CallbackError and Confirming have no page route today; ask where they appear. |
+
+### Slice 2. Global pages — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `/dashboard` (project list), `/calendar`, `/account` |
+| Figma | `Screens / Global` (`2017:1266`): ProjectList `2009:9767`, ProjectList / LifecycleAndArchive `2204:6277`, Calendar `2009:13539`, Calendar / DaySelected `2204:6387`, Account `2009:13626`, Account / ExtendedStates `2204:6483` |
+| Overlays / states | `Components / Inline States`: `Toggle / ProjectArchiveAccordion` `2228:8081`, `Banner / AccountCooldown` `2228:8057`, `Banner / PendingEmailVerification` `2228:8067`, `Field / GenderCustomInput` `2228:8070`, `Card / OAuthNoPasswordSetup` `2228:8077`; Shared `Badge / ProjectStatus` `2204:5833` |
+| Notes | Section 6 Q4 (project list). Loading files exist: `dashboard/loading.tsx`, `calendar/loading.tsx`. Calendar rules: `docs/project-settings-and-calendar.md`. Account rules: `docs/account-system.md`. |
+
+### Slice 3. Project core — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/[id]/dashboard`, `/tree`, `/schedule`, `/journey` |
+| Figma | `Screens / Project` (`2017:1268`): Dashboard `2009:9872`, Dashboard / ExtendedStates `2204:6669`, Dashboard / PausedOrCompleted `2246:7638`; Tree / SelectTask `2009:10672`, Tree / Edit `2009:9189`, Tree / ActiveTaskReadOnly `2009:13358`, Tree / ExtendedStates `2204:6821`, Tree / AIPreview `2204:7108`; Schedule `2009:9447`; Journey `2009:9009`, Journey / TaskDetails `2009:13029`, Journey / ExtendedStates `2204:7383`, Journey / Empty `2228:7544`<br>`Components / Journey` (`2009:13016`): Journey record / Compact `2013:7373`, / Selected `2013:7382`, Journey metric `2013:7387`, `Card / JourneySpecialRecord` `2228:7856`, `Slot / JourneyEmpty` `2228:8743`, `State / JourneyEmptyDetails` `2228:8745` |
+| Overlays / states | `Menu / Flow / CanvasAndNodeContextMenus` `2204:9917`, `Dialog / Schedule / CarryOver` `2204:9806`; Dialogs & Sheets: `Dialog / Tree / RequestedUpdateConfirm` `2228:8384`, `Dialog / Tree / NodeMaterialsPicker` `2228:8393`, `Dialog / Tree / DeleteNodeConfirm` `2246:7742`, `Sheet / Schedule / DayDetail` `2228:8447`; Inline States: `Badge / TreeNodeMeta` `2228:8145`, `Badge / ScheduleWarnings` `2228:8154`; Character & Inventory: `Row / CarryOverTask` `2204:6266` |
+| Notes | Section 6 Q5 (dashboard blocks). `Examples / Journey / Editable Records` (`2009:13020`) is sample content for reference only. Tree internals: `docs/materials-and-tree.md`; schedule: `docs/schedule.md`; journey: `docs/journey-system.md`. |
+
+### Slice 4. Materials — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/[id]/materials` |
+| Figma | `Screens / Materials` (`2016:1265`): List `2009:11006`, List / Empty `2050:2833`, List / FirstBatchSaved `2052:2768`, Readonly `2009:11477`, Memo `2009:11618`, Media `2009:11779`, External `2009:11949`, AddNewMaterial `2025:1265`, ExtendedViews `2204:8796`, `Components / Materials` `2009:12958`; examples `2009:12135`, `2009:12268`, `2009:12429`, `2009:12769`, `2050:3418` (reference only)<br>`Flows / Material Queue` (`2046:1491`): ReviewRequired `2046:1492`, ReviewWithoutRejected `2046:1778`, ReadyToSave `2046:2053`, ReadyWithRejected `2053:2752`, Saving `2046:2328`, SavingWithRejected `2053:2962`, PartialFailure `2046:2591`, PartialFailureWithRejected `2053:3172`, RetryReady `2046:2855`, FirstBatch `2046:3119`, SingleSave `2052:2569`; `Components / Material Queue` `2046:1384` (top-level frame)<br>`Flows / Materials Row Actions` (`2050:3754`): Menu Default `2050:3939`, Favourite `2050:3942`, Pinned `2053:2733`, FavouriteAndPinned `2050:3945`, `Dialog / EditMaterial` `2050:3948`, `Dialog / LinkMaterialToTasks` `2050:3963` (+ Selected `2050:3977`), `Dialog / DeleteMaterial` `2050:3991`, Feedback Linked / Saved / Deleted `2050:4001` / `2050:4007` / `2050:4013`, handoff `2050:4100` |
+| Overlays / states | `Components / Materials Overlays` (`2246:7554`): `Row / MenuOption` `2246:7781`, `Popover / RichText / ColorAndHighlight` `2246:7782`, `Popover / RichText / LinkAndFormatMenus` `2246:7791`, `Menu / MediaPlayer / SettingsAndSubmenus` `2246:7827`, `Dialog / MediaPlayer / PlaybackError` `2246:7870`; `Popover / Materials / SortAndFilter` `2204:9840`; `Menu / MaterialRow / BusyState` `2246:7756`; Select Lists: `Select / Materials / Type` `2256:8039`, `Overlay / Materials / Type` `2256:8303`, `Select / Materials / LabelCombobox` `2256:8111`, `Overlay / Materials / LabelCombobox` `2256:8326`; Inline States `Banner / MaterialAndResetStatus` `2228:8231` |
+| Notes | Tiptap editor and `@videojs` player internals stay; restyle only (`src/components/videojs`, `label-combobox.tsx`). Rules: `docs/materials-and-tree.md`. |
+
+### Slice 5. Character, inventory and settings — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/[id]/character`, `project/[id]/settings` |
+| Figma | `Screens / Project`: Character `2009:10005`, Character / FullInventory `2204:7641`, Settings / Basic `2009:10175`, Settings / Goal `2009:10336`, Settings / Action `2009:10514`<br>`Components / Character & Inventory` (`2204:6134`): `Widget / SaturationStrip` `2204:6135`, `Widget / ActiveEffectsBar` `2204:6189`, `Card / LootItemTile` `2204:6196`, `Card / InventoryItemRow` `2204:6248`, `Row / MailboxItemStepper` `2204:6255`, `Row / InventoryHistoryItem` `2204:6261`, `Tabs / InventoryCategoryBar` `2228:7892`, `Sheet / Character / RosterManager` `2228:7989` |
+| Overlays / states | `Overlays / Inventory & Rewards` (`2204:9646`): Mailbox `2204:9648`, FeedConfirmAndResult `2204:9670`, EnhancementUse `2204:9685`, RecipeAndDiscoveryBook `2204:9699`, `Sheet / Inventory / History` `2204:9718`; component dialogs `2228:7907` FeedCustomQuantity, `2228:7920` FeedResult, `2228:7930` DiscoveriesBook, `2228:7948` EnhancementSpecial, `2228:7971` MailboxPickReward<br>Settings: `Dialog / Settings / EditDreamAndStatus` `2204:9792`, `Dialog / Settings / ResetAndDeleteConfirm` `2204:9881`, `Dialog / Settings / PhaseReset` `2228:8289`, `Dialog / Settings / FullReset` `2228:8301`, `Dialog / Settings / StatusChangeConfirm` `2228:8307`, `Dialog / Settings / DeleteProjectConfirm` `2246:7947` |
+| Notes | Rive canvas and `public/items/` icons stay real. Locked / editable settings fields: `docs/project-settings-and-calendar.md`; inventory: `docs/inventory-system.md`. |
+
+### Slice 6. On air, mini-tools and task report — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/[id]/onair`, `/task_report`, `/task_complete` |
+| Figma | `Screens / On Air and Task Report` (`2017:1269`): OnAir `2251:9938`, OnAir / SelectTimer `2009:10807`, OnAir / LinkedMaterialsOpen `2204:8305`, OnAir / PausedAndBreak `2204:8459`, OnAir / MiniToolsActive `2251:9352`; Task Report / Report `2009:13260`, / Evidence `2009:13209`, / Evaluation `2009:13154`, / Analyzing `2204:8619`, / ClarifyAndCounter `2204:8643`, / FailedClaimWithoutAI `2204:8682`; Task / Complete `2009:8807`, / Complete / FullRewards `2204:8713`<br>`Components / Mini-Tools` (`2204:5931`): ShortcutSlotsBar `2204:5932`, FloatingCalculator `2204:5959`, FloatingMiniTimer `2204:6020`, FloatingBubbles `2204:6123`, `Popover / MiniTools / CounterQuickControl` `2228:7885` |
+| Overlays / states | `Dialog / Timer / AbandonAndFinishConfirm` `2204:9869`, `Dialog / TaskReport / EmptySkip` `2204:9855`, `Dialog / Task / RewardBreakdown` `2204:9737`; Timer dialogs `2228:8245` PauseReason, `2246:7892` SessionComplete, `2246:7898` BreakComplete, `2246:7907` ChangeTimer, `2246:7928` StarterComplete; `Dialog / TaskReport / EvidenceDeleteConfirm` `2228:8407`; Select Lists `Select / OnAir / TimerPicker` `2256:7985`, `Overlay / OnAir / TimerPicker` `2256:8256`; Shared `Card / TimerOption` `2228:8742`; Inline States `Strip / OnAirSessionSummary` `2228:8163`, `Gallery / EvidenceUploadGrid` `2228:8199`, `Card / TaskCompleteRemainingSchedule` `2228:8218`, `Card / OnAirSpontaneousMaterials` `2246:7711`, `Banner / TaskReportDraftAndLocks` `2246:7714`; Character & Inventory `Card / RewardBreakdown` `2204:6202`, `Card / LootItemTile` `2204:6196` |
+| Notes | Mini-tools guardrail (Section 3.4). Timer state machine: `docs/work-timer.md`; report: `docs/journey-system.md`; mini-tools: `docs/mini-tools.md`; rewards: `docs/reward-engine.md` (never recompute past rewards in UI). |
+
+### Slice 7. Roadmap, counselling and spontaneous tasks — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/[id]/roadmap`, `/roadmap/review`, `project/[id]/roadmap-counselling`, `project/[id]/spontaneous` |
+| Figma | `Flows / Roadmap` (`2167:4820`): Default `2168:3054`, Empty `2256:7718`, OnePhase `2168:3615`, TwoPhases `2168:3782`, Phase2Focused `2168:3241`, Phase3Focused `2168:3428`, NewPhaseAdded `2168:4136`, FourPhases `2168:4333` / `2168:4530` / `2168:4727`, TwoPhases / Phase2Focused `2168:3959`; Review / Input `2167:4821`, / Judging `2256:7654`, / ResultFail `2167:4908`, / ResultSuccess `2167:5021`; Counselling / InitialDiscuss `2168:4954`, / InitialConfirm `2168:5049`, / AddNew `2168:5159` (+ AIProposal `2168:5268`, Edited `2168:5377`, Checked `2168:5486`, EditedAndChecked `2168:5595`), Phase1–3 Edit / Edited / Checked / EditedAndChecked (`2168:5704`…`2168:7079`)<br>`Components / Roadmap` (`2167:4010`): `Roadmap / Connector / 2px` `2167:4011`, `Reference / RoadmapStatusIconLegend` `2167:4013`, Phase fields scroll 1–3 × 4 states (`2167:4040`…`2167:4678`)<br>`Flows / Spontaneous Task` (`2166:4035`): Form `2166:4036`, Checking `2204:9386`, Clarify `2204:9410`, CheckFail `2166:4114`, CheckSuccess `2166:4188`, Rejected `2228:7509`, SelectTimer `2228:7312` |
+| Overlays / states | `Dialog / Roadmap / SkipAndDeleteConfirm` `2204:9893`, `Dialog / Roadmap / DeletePhaseConfirm` `2228:8349`, `Dialog / Roadmap / ManualSetup` `2228:8355` (+ `Overlay / Roadmap / ManualSetup` `2256:8351`), `Dialog / Roadmap / PhaseExpansion` `2228:8370`; Select Lists `Select / Roadmap / ReviewNextStep` `2256:8011`, `Overlay / Roadmap / ReviewNextStep` `2256:8279`; Inline States `Banner / RoadmapPhaseReadOnly` `2228:8121`, `Row / RoadmapPhaseControls` `2228:8136`, `Banner / RoadmapDailyCaps` `2246:7699`; Shared `Card / PhaseScoreCard` `2204:5856` |
+| Notes | Scoring, judge tokens, daily caps and the counselling page's own `ChatProvider`: `docs/phases.md`. Spontaneous flow: `docs/spontaneous-tasks.md`. |
+
+### Slice 8. Project assistant and system states — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | assistant drawer (mounted in `project/[id]/layout.tsx`), `src/app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`, `project/[id]/(ready)/loading.tsx` |
+| Figma | `Flows / Project Assistant` (`2048:2011`): Default `2048:2024`, Expanded `2048:2053`, ModelPicker `2048:2082`, ModelSelected ×3 `2048:2115` / `2048:2144` / `2048:2173`, Questionnaire `2048:2202` (+ Selected `2048:2231`), ScheduleConfirmation `2048:2261`, ScheduleSelection `2048:2297`, GoalTreeReview `2048:2333`, GoalTreeRevision `2053:2657`, GoalTreeAllowed `2053:2696`, MaterialsProposal `2048:2367`, SettingsProposal `2049:2250`, MemoDraft `2049:2298`, MaterialUpload `2049:2349` (+ Selected `2049:2392`), StructuredResult `2049:2440`, Applied `2048:2399`, Dismissed `2048:2423`, Answered `2048:2447`, Generating `2048:2471`, ReplyInterrupted `2048:2493`; `Page / Project / Assistant / ToolExamples` `2049:2495`; references `2048:2021`, `2048:2520`, `2049:2481`<br>`Screens / System` (`2246:7553`): Error `2246:7555`, NotFound `2246:7581`, Loading / LightLeft `2246:7601`, Loading / DarkRight `2246:7610` |
+| Overlays / states | `Dialog / Assistant / ClearChatConfirm` `2228:8418`, `Dialog / Assistant / SavedChatsManager` `2228:8424`, `Menu / Assistant / OverflowActions` `2228:8505`, `Card / Assistant / ExtendedToolResults` `2228:8512`; Inline States `Card / AssistantReadAndFallbackParts` `2246:7727` |
+| Notes | The ModelPicker frames name specific models; the live list comes from the server's model chain (`docs/ai-assistant.md`). Keep it data-driven. Two loading variants (light-left / dark-right): ask which goes where. |
+
+### Slice 9. New project wizard — `[ ] pending`
+
+| | |
+|---|---|
+| Routes | `project/new/goal` → `/character` → `/details` → `/complete` (order from `project/new/clientActions.ts`) |
+| Figma | `Screens / New Project` (`2017:1267`), same order on the canvas: DefineGoal `2009:8472`, ChooseCharacter `2009:8872`, Details `2009:9135`, Complete `2009:8919` |
+| Overlays / states | `Popover / Shared / DatePicker` `2228:7793`; Shared `Popover / Shared / InfoTooltip` `2228:7853` |
+| Notes | Wizard state is `new_project_atom`; defaults per `docs/mvp-8-7.md`. The step order already matches Figma. |
+
+---
+
+## 5. Mandatory per-slice workflow (agent protocol)
+
+Run these steps for every slice, in order.
+
+1. **Read the docs.** This file, `AGENTS.md`, and the feature docs named in the slice's Notes.
+2. **Fetch Figma one frame at a time.** For each frame ID in the slice, call `get_design_context` and `get_screenshot` on that single node. Never call them on a whole section or page (the page metadata alone is over 1 MB). Use `get_metadata` on one frame when you need its child IDs.
+3. **Follow prototype wires and unwired overlays.** Run `get_interaction_context` (overview mode) on each primary frame and follow `NAVIGATE_TO`, `OPEN_OVERLAY`, `SET_VARIABLE` and `CONDITIONAL` targets. Then check the unwired frames listed under "Overlays / states" for the slice. Add any wired target you find to the slice's table.
+4. **Inspect the live app and code.** Read the route's `page.tsx`, `serverActions.ts`, `clientActions.ts` and components. Open `http://localhost:3000/<route>` in the browser pane (dev server: `npm run dev`). If the page asks you to sign in, ask the user to sign in there; never type credentials yourself.
+5. **Ask before coding.** List every block, button, dialog or state that is missing from Figma, moved, ambiguous, or needs a responsive rule. For each, offer: **Keep & restyle** / **Move to X** / **Remove or hide** / **Add to `Missing Design`**. Wait for answers and log each one in Section 6.
+6. **Implement.** Use the semantic tokens in `globals.css` and the existing `src/components/ui/*` primitives. Change markup and classes, not behavior. Follow Section 3.
+7. **Verify and tick.** Compare in the browser against each Figma screenshot, including dialogs, menus, select lists, empty and error states. Run `npx tsc --noEmit` and `npm test`; both must pass. Then set the slice to `[x]` in Section 4 and note anything left open.
+
+---
+
+## 6. Open decisions / Q&A log
+
+Add one row per decision. Never remove or hide a live element without a row here.
+
+| # | Slice | Question | Decision | Date |
+|---|---|---|---|---|
+| Q1 | 0 | **Theme mode.** Replace the default light palette (`:root`) with plum/teal globally, with no light/dark toggle? What happens to the `.dark` block? | Global plum/teal, single theme. `:root` gets the plum values, `.dark` is made identical, the assistant's own light/dark toggle (`d` key) is removed. Unmigrated pages may show stray white/gray until their slice. | 2026-12-22 |
+| Q2 | 0 | **Responsive target.** Figma is only 1920×1080. Breakpoint rules for 1440px and 1280px laptops, and for narrow viewports (sidebar, drawer, assistant, background crop)? | Fluid scale from 1920 down to 1280 (`clamp`). Below 1024px: compact sidebar pill, full-width drawer, background crops from the left. | 2026-12-22 |
+| Q3 | 0 | **Sidebar mismatch.** Figma has 2 stacked pills (8 icons, no Journey icon, a bottom collapse chevron `^`); live has 1 pill with 9 icons including Journey. Exact icon list and order, and where does Journey live? | Figma order, two pills: Logo (→ dashboard), Dashboard, Schedule, Roadmap, Files (submenu: ジャーニー, マテリアル), Character, Settings / Tree, OnAir, `^`. The chevron collapses the primary pill (state in localStorage). Tooltips, link-pending spinner and red notice dots are kept. | 2026-12-22 |
+| Q4 | 2 | **`ProjectList` (`/dashboard`).** Scrolling with 14+ active projects, placement of `+ 新規プロジェクト`, the `カレンダー` link, the `進行中` badge, and the archive accordion. | TBD | |
+| Q5 | 3 | **`Project / Dashboard`.** What happens to live blocks not on Figma's main frame: `フェーズの進捗` card, `予定` card + `単発タスクを始める`, `連続記録` sub-cards, `ジャーニーを見る` button? | TBD | |
+| Q6 | all | **Missing designs.** Which gaps get drawn on `Missing Design` (`2211:472`) before their slice starts? (Candidates so far: the landing page `/`, side-menu pages without frames: お知らせ, アシスタント, キャラクター, 問い合わせ, サイトトップ from the main drawer, Q7.) | TBD | |
+| Q7 | 0 | **Main drawer items.** Figma's canonical drawer lists アカウント, プロジェクト, お知らせ, アシスタント, キャラクター, 問い合わせ, サイトトップ; live has an avatar header, アカウント / プロジェクト / カレンダー and ログアウト. | Keep the live items in the Figma drawer style. お知らせ, アシスタント, キャラクター, 問い合わせ, サイトトップ are not built; they go to `Missing Design` (Q6). | 2026-12-22 |
+| Q8 | 0 | **Unsaved-changes guard.** Live uses `window.confirm`; Figma has `Dialog / Shared / UnsavedChangesGuard`. | Use the Figma dialog for the shell links, logout and the phase picker. Same rule as today. Browser back/reload keeps the native prompt. Other `window.confirm` sites stay until their slice. | 2026-12-22 |
+| Q9 | 0 | **Phase picker** (`PhaseSelector`, top-center of project pages) is not in any shell frame. | Keep in place, restyle with the select tokens. | 2026-12-22 |
+| Q10 | 0 | **Page-specific Shared pieces** (`Nav / ReturnPill`, `Header / VerdictStatus`, `Card / TaskStat`, `Badge / ProjectStatus`, `Banner / BlockingNotice`, `Badge / CountPill`). | Slice 0 delivers tokens, `ui/*` primitives and the shell only. Each piece is built in the slice that first uses it. | 2026-12-22 |
+
+---
+
+## 7. Reusable slice prompt
+
+Copy, fill in the slice, and send:
+
+> Follow `docs/ui-migration.md`. Next slice: **[Slice # / Name]**. Fetch each relevant Figma frame node ID individually, run `get_interaction_context`, check related unwired dialogs/sheets/inline states, compare to the live page and code, and **ask me questions before coding** about any missing, moved, or unclear parts.

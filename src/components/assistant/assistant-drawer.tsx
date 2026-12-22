@@ -5,8 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { ThemeProvider } from "@/components/assistant/theme-provider"
 import "@/components/assistant/styles/assistant.css"
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer"
-import { Button } from "@/components/ui/button"
-import { Maximize2, Minimize2, Sparkle } from "lucide-react"
+import { Maximize2, Minimize2 } from "lucide-react"
 import { useState } from "react"
 import { cn } from "cn"
 import { atom, useAtom } from "jotai"
@@ -29,7 +28,14 @@ export default function AssistantDrawer( { children }: { children: React.ReactEl
 
         <Drawer swipeDirection="right" onOpenChangeComplete={() => setIsMaximized(false)} open={open} onOpenChange={setOpen}>
             <DrawerTrigger render={
-                <Button variant="outline" className="h-10 p-3 border! shadow rounded-full flex items-center justify-center absolute right-4.5 bottom-4.5"> <Sparkle/> </Button>}/>
+                <button
+                    type="button"
+                    aria-label="アシスタントを開く"
+                    className="absolute right-[clamp(1rem,2vw,2.5rem)] bottom-[clamp(1rem,2vw,2.5rem)] size-[clamp(3rem,3.44vw,4.125rem)] cursor-pointer rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50">
+                    {/* Figma Button / OpenAssistant */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/shell/open-assistant.svg" alt="" aria-hidden className="size-full"/>
+                </button>}/>
             <DrawerContent className={ cn( "transition-all", isMaximized ? "w-1/2" : "" ) }>
                 {
 

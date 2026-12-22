@@ -39,6 +39,17 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-panel: var(--panel);
+  --color-selected: var(--selected);
+  --color-highlight: var(--highlight);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-backdrop: var(--backdrop);
+  --color-teal: var(--grinote-teal);
+  --color-plum: var(--grinote-plum);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -125,77 +136,79 @@
 }
 
 :root {
+  /* Grinote palette (Figma `Components / Shared` variables + raw values used across the shared frames) */
+  --grinote-teal: #00bd9d;
+  --grinote-dark: #33152a;
+  --grinote-panel: #562f4a;
+  --grinote-selected: #3c2033;
+  --grinote-amber: #f5ca83;
+  --grinote-deep: #2c1825;
+  --grinote-line: #48223c;
+  --grinote-danger: #ff5656;
+  --grinote-field: #895a7b;
+  --grinote-warning: #f5c451;
+  --grinote-info: #78c8ff;
+  --grinote-plum: #71385f;
+
+  /* shell geometry: Figma is 1920px wide; scale fluidly down to 1280px, compact below 64rem */
+  --nav-left: clamp(1rem, 4vw, 4.8125rem);
+  --nav-pill: clamp(4.5rem, 6.1vw, 7.3125rem);
+  --nav-item: clamp(2.5rem, min(3.7vw, 6.4vh), 4.4375rem);
   /* space kept free for the floating project navigation (nav left offset + pill width + gap) */
-  --nav-gutter: 6.75rem;
-  @media (width >= 64rem) {
-    --nav-gutter: 10rem;
+  --nav-gutter: calc(var(--nav-left) + var(--nav-pill) + 1.5rem);
+  @media (width < 64rem) {
+    --nav-left: 0.75rem;
+    --nav-pill: 3.75rem;
+    --nav-item: 2.75rem;
   }
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+
+  --background: var(--grinote-dark);
+  --foreground: #ffffff;
+  --card: var(--grinote-panel);
+  --card-foreground: #ffffff;
+  --popover: var(--grinote-dark);
+  --popover-foreground: #ffffff;
+  --primary: var(--grinote-teal);
+  --primary-foreground: #ffffff;
+  --secondary: var(--grinote-deep);
+  --secondary-foreground: rgb(255 255 255 / 0.85);
+  --muted: var(--grinote-panel);
+  --muted-foreground: rgb(255 255 255 / 0.7);
+  --accent: var(--grinote-selected);
+  --accent-foreground: #ffffff;
+  --destructive: var(--grinote-danger);
+  --border: var(--grinote-line);
+  --input: var(--grinote-line);
+  --ring: var(--grinote-teal);
+  --chart-1: var(--grinote-teal);
+  --chart-2: var(--grinote-amber);
+  --chart-3: var(--grinote-info);
+  --chart-4: var(--grinote-field);
+  --chart-5: var(--grinote-danger);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--grinote-panel);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--grinote-teal);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--grinote-selected);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: var(--grinote-line);
+  --sidebar-ring: var(--grinote-teal);
+
+  --panel: var(--grinote-panel);
+  --selected: var(--grinote-selected);
+  --highlight: var(--grinote-amber);
+  --success: var(--grinote-teal);
+  --warning: var(--grinote-warning);
+  --info: var(--grinote-info);
+  --field: var(--grinote-field);
+  --line: var(--grinote-line);
+  --backdrop: rgb(0 0 0 / 0.45);
 }
 
+/* Single plum theme (docs/ui-migration.md Q1): `.dark` carries no separate values. */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -207,6 +220,7 @@
   }
   html {
     @apply font-sans;
+    color-scheme: dark;
   }
 }
 
@@ -225,13 +239,6 @@
       drop-shadow(-1px 0 0 #fff)
       drop-shadow(0 1px 0 #fff)
       drop-shadow(0 -1px 0 #fff);
-
-}
-
-.nav-item::after {
-
-    content: "";
-    @apply absolute aspect-square rounded-full w-[155%] h-[155%] bg-gray-200 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-1;
 
 }
 

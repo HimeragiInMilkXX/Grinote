@@ -1,15 +1,15 @@
 "use client"
 
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon } from "lucide-react"
+import { Spinner } from "@/components/ui/spinner"
 
+/** Toasts follow Figma `Feedback / Notice`: selected-plum surface, 1px tone border, tone-coloured heading. */
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="dark"
       className="toaster group"
       containerAriaLabel="通知"
       icons={{
@@ -26,20 +26,36 @@ const Toaster = ({ ...props }: ToasterProps) => {
           <OctagonXIcon className="size-4" />
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <Spinner className="size-4 text-primary" />
         ),
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
+          "--normal-bg": "var(--selected)",
+          "--normal-text": "#ffffff",
+          "--normal-border": "var(--panel)",
+          "--success-bg": "var(--selected)",
+          "--success-text": "#ffffff",
+          "--success-border": "var(--grinote-teal)",
+          "--warning-bg": "var(--selected)",
+          "--warning-text": "#ffffff",
+          "--warning-border": "var(--grinote-amber)",
+          "--error-bg": "var(--selected)",
+          "--error-text": "#ffffff",
+          "--error-border": "var(--grinote-danger)",
+          "--info-bg": "var(--panel)",
+          "--info-text": "#ffffff",
+          "--info-border": "#ffffff",
+          "--border-radius": "8px",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          title: "font-semibold",
+          success: "[&_[data-title]]:text-primary",
+          warning: "[&_[data-title]]:text-highlight",
+          error: "[&_[data-title]]:text-destructive",
         },
       }}
       {...props}

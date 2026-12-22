@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDiscard } from "@/components/miscellaneous/confirm-dialog";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -36,8 +37,8 @@ export function PhaseSelector({ projectId, phases, initialPhaseId }: { projectId
 
     return (
         <div className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
-            <Select value={cumulative ? null : phase.id} onValueChange={id => {
-                if (!id || (id === phase.id && !cumulative) || (dirty && !window.confirm("保存されていない変更を破棄しますか？"))) return;
+            <Select value={cumulative ? null : phase.id} onValueChange={async id => {
+                if (!id || (id === phase.id && !cumulative) || (dirty && !(await confirmDiscard()))) return;
                 writePhaseCookie(projectId, id);
                 setRemembered(id);
                 const next = new URLSearchParams(query.toString());
@@ -45,7 +46,7 @@ export function PhaseSelector({ projectId, phases, initialPhaseId }: { projectId
                 if (cumulative) next.delete("scope");
                 go(next);
             }}>
-                <SelectTrigger aria-label="表示するフェーズ" className="max-w-[min(55vw,24rem)] rounded-full bg-background">
+                <SelectTrigger aria-label="表示するフェーズ" className="max-w-[min(55vw,24rem)] rounded-full border-transparent bg-panel text-white">
                     <SelectValue><span className="truncate">{cumulative ? "フェーズを選ぶ" : `フェーズ${phase.position}：${phase.title}`}</span></SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false} className="max-w-[80vw]">
@@ -62,8 +63,8 @@ export function PhaseSelector({ projectId, phases, initialPhaseId }: { projectId
                 </SelectContent>
             </Select>
             {away && (
-                <Button size="sm" variant="outline" className="rounded-full bg-background" onClick={() => {
-                    if (dirty && !window.confirm("保存されていない変更を破棄しますか？")) return;
+                <Button size="sm" variant="outline" className="rounded-full" onClick={async () => {
+                    if (dirty && !(await confirmDiscard())) return;
                     writePhaseCookie(projectId, null);
                     setRemembered(undefined);
                     const next = new URLSearchParams(query.toString());

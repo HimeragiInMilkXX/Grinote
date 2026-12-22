@@ -19,9 +19,9 @@ const LoadingOverlay = () => {
     if( !isLoading ) return null;
 
     return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-white/60 backdrop-blur-[2px] animate-in fade-in-0 duration-200" aria-busy="true" aria-live="polite">
-            <div className="flex items-center gap-3 rounded-2xl border bg-card px-5 py-3 text-sm shadow-lg">
-                <Spinner className="size-5"/>
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-backdrop animate-in fade-in-0 duration-200" aria-busy="true" aria-live="polite">
+            <div className="flex flex-col items-center gap-3 rounded-[10px] border border-line bg-popover px-6 py-5 text-[13px] font-medium text-foreground/90">
+                <Spinner className="size-9 text-primary"/>
                 <span>{ typeof isLoading === "string" ? isLoading : "読み込み中…" }</span>
             </div>
         </div>
