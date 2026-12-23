@@ -94,3 +94,56 @@
     }
 
 }
+/* Figma `Editable memo document` on the plum surface: white text, 22px / 1.8 body */
+.tiptap {
+
+    color: #ffffff;
+    font-size: 22px;
+    line-height: 1.8;
+
+    p {
+
+        line-height: 1.8;
+
+    }
+
+    ul, ol {
+
+        padding-left: 1.5rem;
+
+    }
+
+    ul li::marker {
+
+        color: var(--grinote-mint);
+
+    }
+
+    a {
+
+        color: var(--grinote-teal);
+        text-decoration: underline;
+
+    }
+
+    blockquote {
+
+        border-left: 3px solid var(--grinote-field);
+        padding-left: 1rem;
+        color: rgb(255 255 255 / 0.8);
+
+    }
+
+    table td, table th {
+
+        border-color: var(--grinote-field);
+
+    }
+
+    table th {
+
+        background-color: var(--grinote-selected);
+
+    }
+
+}

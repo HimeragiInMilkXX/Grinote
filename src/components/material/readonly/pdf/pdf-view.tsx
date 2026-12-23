@@ -3,11 +3,12 @@
 import { useState, useRef, useEffect } from "react";
 import PdfEditor, { PdfEditorHandle } from "@/components/material/readonly/pdf/pdf-editor";
 import { cn } from "cn";
-import { Button } from "@/components/ui/button";
 import { Download, Save } from "lucide-react";
 import { toast } from "sonner";
+import { MaterialTypeIcon } from "../../material-ui";
+import { toolButtonClass, ViewerToolbar, ViewerViewport } from "../../viewer-parts";
 
-const PdfView = ( { src, className = "", title }: { src: string, className?: string, title?: React.ReactNode } ) => {
+const PdfView = ( { src, name, fill }: { src: string, name: string, fill?: boolean } ) => {
 
     const pdfEditorRef = useRef<PdfEditorHandle>(null);
 
@@ -26,22 +27,21 @@ const PdfView = ( { src, className = "", title }: { src: string, className?: str
     return (
 
         <>
-            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3 shrink-0">
-                { title ?? <h3 className="text-2xl"> マテリアル名 </h3> }
-                <div className={cn( "flex gap-3 items-center", isSaving && 'opacity-80 pointer-events-none' )}>
+            <ViewerToolbar icon={<MaterialTypeIcon type="readonlys"/>} name={name} end={
+                <div className={cn( "flex items-center gap-[9px]", isSaving && 'pointer-events-none opacity-80' )}>
 
-                    <Button className="bg-blue-300! hover:bg-blue-400! cursor-pointer py-3 px-4.5 flex items-center leading-tight" variant="ghost" onClick={() => pdfEditorRef.current?.handleDownload()}> ダウンロード <Download/> </Button>
-                    <Button className="bg-green-300! hover:bg-green-400! cursor-pointer py-3 px-4.5 flex items-center leading-tight" variant="ghost"
+                    <button type="button" className={toolButtonClass} onClick={() => pdfEditorRef.current?.handleDownload()}> <Download className="size-5"/> ダウンロード </button>
+                    <button type="button" className={cn( toolButtonClass, "bg-teal text-white hover:bg-teal hover:brightness-110" )}
                         onClick={ async () => {
                             await pdfEditorRef.current?.handleSave();
                             setSavedOnce(true);
-                        }}> 保存 <Save/> </Button>
+                        }}> <Save className="size-5"/> 保存 </button>
 
                 </div>
-            </div>
-            <div className={cn( className, "flex flex-col gap-3 w-full relative flex-1 min-h-48")}>
-                <PdfEditor ref={pdfEditorRef} src={src} onSavingChange={setIsSaving} className="flex-1 min-h-0"/>
-            </div>
+            }/>
+            <ViewerViewport fill={fill}>
+                <PdfEditor ref={pdfEditorRef} src={src} onSavingChange={setIsSaving} className="absolute inset-0"/>
+            </ViewerViewport>
         </>
 
     )

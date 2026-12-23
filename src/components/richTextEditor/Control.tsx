@@ -55,7 +55,7 @@ export default function Control({
         <Toggle
             pressed={isPressed}
             onPressedChange={onChange}
-            className={`${className} p-1.5`}
+            className={`size-9 min-w-9 rounded-none bg-transparent p-0 text-white hover:bg-surface-control hover:text-white data-pressed:bg-surface-control data-pressed:shadow-[inset_0_-2px_0_var(--primary)] ${className}`}
             title={title}
             type="button"
         >

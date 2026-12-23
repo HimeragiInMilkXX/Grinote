@@ -1,22 +1,23 @@
 "use client"
 
 import EmbeddedBrowser from "@/components/material/external/embedded-browser"
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "cn"
 import { SquareArrowOutUpRight } from "lucide-react"
+import { MaterialTypeIcon } from "../material-ui"
+import { ViewerToolbar, ViewerViewport } from "../viewer-parts"
 
-const ExternalView = ( { src, className = "", title }: { src: string, className?: string, title?: React.ReactNode } ) => {
+/** Figma `Content / External`: the URL bar with the teal open button, and the embedded page below it. */
+const ExternalView = ( { src, fill }: { src: string, fill?: boolean } ) => {
 
     return (
 
         <>
-            <div className="w-full flex justify-between px-3 items-center sticky top-0 z-2 bg-white py-6 border-b gap-3 shrink-0">
-                { title ?? <h3 className="text-2xl"> マテリアル名 </h3> }
-                <a className={cn( buttonVariants({variant: "ghost"}), "bg-green-300! py-3 px-4.5" )} href={src} target="_blank"> 別タブに開く <SquareArrowOutUpRight/> </a>
-            </div>
-            <div className={cn( className, "flex flex-col gap-3 w-full flex-1 min-h-0" )}>
-                <EmbeddedBrowser src={src} className="flex-1"/>
-            </div>
+            <ViewerToolbar icon={<MaterialTypeIcon type="externals"/>} name={src} nameClassName="font-normal text-muted-foreground"
+                end={
+                    <a className="flex h-[46px] items-center justify-center gap-3 bg-teal px-6 text-[clamp(.95rem,.99vw,1.1875rem)] font-semibold whitespace-nowrap text-white outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring" href={src} target="_blank"> <SquareArrowOutUpRight className="size-5"/> 別タブに開く </a>
+                }/>
+            <ViewerViewport fill={fill} className="bg-white">
+                <EmbeddedBrowser src={src} className="absolute inset-0"/>
+            </ViewerViewport>
         </>
 
     )

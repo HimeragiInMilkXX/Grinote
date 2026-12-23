@@ -116,6 +116,18 @@ const PdfEditor = ( { ref, src, className = "", onSavingChange }: PdfEditorProps
 
                             i18n: { defaultLocale: "ja" },
 
+                            // plum / teal like the rest of the app (Figma `PDF viewport`)
+                            theme: {
+                                preference: "dark",
+                                dark: {
+                                    background: { app: "#3c2033", surface: "#562f4a", surfaceAlt: "#3c2033", elevated: "#33152a", input: "#3c2033" },
+                                    foreground: { primary: "#ffffff", secondary: "#e6d9e1", muted: "#cacaca" },
+                                    border: { default: "#48223c", subtle: "#48223c", strong: "#895a7b" },
+                                    accent: { primary: "#00bd9d", primaryHover: "#00a88b", primaryActive: "#00967c", primaryLight: "#00bd9d33", primaryForeground: "#33152a" },
+                                    interactive: { hover: "#895a7b59", active: "#895a7b8f", selected: "#895a7b6b", focus: "#00bd9d", focusRing: "#00bd9d66" },
+                                },
+                            },
+
                             documentManager: {
                                 initialDocuments: [
                                     {

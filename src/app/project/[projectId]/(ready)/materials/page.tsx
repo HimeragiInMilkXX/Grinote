@@ -1,16 +1,14 @@
 import MaterialTabs from "@/components/material/material-tabs"
+import { getProject } from "@/lib/projects"
 
 const ProjectPageMaterial = async ( { params }: PageProps<"/project/[projectId]/materials"> ) => {
 
     const { projectId } = await params;
 
-    return (
+    // the layout already loaded (and authorised) the project; this only needs its name for the breadcrumb
+    const project = await getProject( projectId );
 
-        <div className="h-dvh w-full pl-(--nav-gutter) pr-2">
-            <MaterialTabs project_id={projectId}/>
-        </div>
-
-    )
+    return <MaterialTabs project_id={projectId} project_name={project.name}/>
 
 }
 

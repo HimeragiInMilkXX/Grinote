@@ -72,15 +72,15 @@ const MaterialEditPanel = ( { ref, material, reloadList }: { ref: RefObject<Mate
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="flex flex-col gap-4.5">
+            <DialogContent showCloseButton={false} className="flex flex-col gap-2.5 bg-popover p-[18px] ring-0 border border-field sm:max-w-[520px]">
 
                 <DialogHeader>
-                    <DialogTitle>マテリアル編集</DialogTitle>
+                    <DialogTitle className="text-[22px] leading-[33px] font-bold">マテリアル編集</DialogTitle>
                 </DialogHeader>
 
                 <FormProvider {...form}>
 
-                    <MaterialEditForm onSubmit={onSubmit} projectId={material.project_id}/>
+                    <MaterialEditForm onSubmit={onSubmit} onCancel={() => setOpen( false )} projectId={material.project_id}/>
 
                 </FormProvider>
 

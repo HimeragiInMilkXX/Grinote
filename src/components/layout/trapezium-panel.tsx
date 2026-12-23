@@ -9,6 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 export const TRAPEZIUM_SHAPES = {
     narrow: { bottom: 56.15, top: 67.5 },
     wide: { bottom: 52.3, top: 64.7 },
+    /** materials frames (Figma `Rectangle 27`, 555.5px wide at x = 1364: same 239.67px slant as the other shapes) */
+    materials: { bottom: 71.04, top: 83.52 },
 } as const;
 
 export type TrapeziumShape = keyof typeof TRAPEZIUM_SHAPES;

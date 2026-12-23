@@ -34,9 +34,11 @@ export interface RichTextEditorProps {
     heightClass?: string;
     /** Called whenever the user (or an inserted AI draft) changes the document; not called when `content` is loaded */
     onChange?: () => void;
+    /** Shown at the right end of the toolbar strip (save button, status, editor mode) */
+    toolbarEnd?: React.ReactNode;
 }
 
-const RichTextEditor = ({ ref, classes = "", content, material_id, heightClass = "h-[80vh]", onChange }: RichTextEditorProps) => {
+const RichTextEditor = ({ ref, classes = "", content, material_id, heightClass = "h-[80vh]", onChange, toolbarEnd }: RichTextEditorProps) => {
 
     // latest callback without re-creating the editor
     const onChangeRef = useRef( onChange )
@@ -61,7 +63,7 @@ const RichTextEditor = ({ ref, classes = "", content, material_id, heightClass =
         ],
         editorProps: {
             attributes: {
-                class: "bg-white box-border p-4 w-full min-h-full outline-none", 
+                class: "box-border w-full min-h-full outline-none text-white", 
                 style: "scrollbar-width: none"
             }
         },
@@ -100,15 +102,19 @@ const RichTextEditor = ({ ref, classes = "", content, material_id, heightClass =
         isReady: () => !!editor && !editor.isDestroyed,
     }), [editor])
 
+    // Figma `Viewer toolbar` + `Editable memo document`: the tools on a `subtle` strip, the document on a `subtle` surface 18px below
     return (
-        <div className={`border-2 ${classes}`}>
+        <div className={`flex flex-col gap-[18px] ${classes}`}>
             {/* Toolbar Container */}
-            <div className="flex flex-wrap items-center gap-1 bg-slate-50 border-b">
-                {editor && <ToolbarContents editor={editor} material_id={material_id} />}
+            <div className="flex min-h-[54px] shrink-0 items-center justify-between gap-4 bg-surface-subtle pr-3.5 pl-4">
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                    {editor && <ToolbarContents editor={editor} material_id={material_id} />}
+                </div>
+                { toolbarEnd && <div className="flex shrink-0 items-center gap-3">{ toolbarEnd }</div> }
             </div>
 
             {/* Main Editor Surface using Tiptap's built-in EditorContent component */}
-            <div className={`${heightClass} bg-white overflow-y-scroll rounded-lg editor p-4.5`}>
+            <div className={`${heightClass} editor overflow-y-scroll bg-surface-subtle px-[clamp(1.25rem,3.75vw,4.5rem)] pt-10 pb-7`}>
                 <EditorContent editor={editor} className="h-full" />
             </div>
         </div>

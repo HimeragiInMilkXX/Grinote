@@ -1,8 +1,8 @@
 function Separator() {
 
     return (
-        <div className="flex items-center mx-3" aria-hidden="true">
-            <div className="h-[80%] border border-gray-400/75" />
+        <div className="flex h-9 items-center mx-2" aria-hidden="true">
+            <div className="h-6 border-l border-field" />
         </div>
     );
 

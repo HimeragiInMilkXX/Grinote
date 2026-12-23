@@ -7,7 +7,7 @@ const EmbeddedBrowser = ( { className = '', src }: { className?: string, src: st
         
             src={src}
             title="埋め込みブラウザ"
-            className={`${className} w-full h-full min-h-0 border-none pb-3 overflow-hidden`}
+            className={`${className} w-full h-full min-h-0 border-none overflow-hidden`}
 
         />
     )

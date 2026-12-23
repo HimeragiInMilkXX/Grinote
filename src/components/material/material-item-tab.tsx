@@ -4,12 +4,12 @@ import { TabsContent } from "../ui/tabs"
 import { cn } from "cn"
 import MaterialViewer from "./material-viewer";
 
-const MaterialItemTab = ( { className = '', project_id, material_id }: { className?: string, project_id: string, material_id: number } ) => {
+/** One opened material (kept mounted, so switching tabs doesn't drop memo edits). */
+const MaterialItemTab = ( { className = '', project_id, project_name, material_id }: { className?: string, project_id: string, project_name: string, material_id: number } ) => {
 
     return (
-        // Memo-only materials scroll inside the tab; other types fill it with the resizable split (see MaterialSplit), so the tab stops scrolling.
-        <TabsContent keepMounted value={String(material_id)} className={cn(className, "px-6 pb-6 rounded-xl shadow border flex flex-col gap-3 relative w-full max-w-full min-h-0 overflow-scroll scrollbar-none has-[[data-slot=material-split]]:h-full has-[[data-slot=material-split]]:overflow-hidden")}>
-            <MaterialViewer project_id={project_id} material_id={material_id} className="flex-1" />
+        <TabsContent keepMounted value={String(material_id)} className={cn( className, "min-h-0" )}>
+            <MaterialViewer project_id={project_id} project_name={project_name} material_id={material_id} layout="page" />
         </TabsContent>
     )
 }

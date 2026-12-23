@@ -25,12 +25,14 @@ type Option = { value: string; text: string; create?: boolean }
  * Label / category field of the material forms: pick the project's existing labels or 未分類,
  * or type a new one (it is offered as 「xxx」を追加, and typing alone already sets it).
  */
-export default function LabelCombobox( { projectId, value, onChange, id, invalid }: {
+export default function LabelCombobox( { projectId, value, onChange, id, invalid, className }: {
   projectId: string
   value: string
   onChange: ( value: string ) => void
   id?: string
   invalid?: boolean
+  /** classes of the field (restyle only) */
+  className?: string
 } ) {
 
   const version = useAtomValue( materialListVersionAtom )
@@ -89,7 +91,7 @@ export default function LabelCombobox( { projectId, value, onChange, id, invalid
 
       } }
     >
-      <ComboboxInput id={id} placeholder="ラベルを選ぶか、新しく入力" aria-invalid={invalid} autoComplete="off"/>
+      <ComboboxInput id={id} className={className} placeholder="ラベルを選ぶか、新しく入力" aria-invalid={invalid} autoComplete="off"/>
       <ComboboxContent>
         <ComboboxEmpty> 候補がありません </ComboboxEmpty>
         <ComboboxList>

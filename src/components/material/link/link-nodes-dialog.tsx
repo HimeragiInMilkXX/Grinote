@@ -25,12 +25,12 @@ export const NodeChecklist = ( { nodes, selected, onToggle, className = "" }: { 
         : ordered;
 
     return (
-        <div className={cn( "flex flex-col gap-2", className )}>
-            <Input placeholder="タスクを検索" value={query} onChange={e => setQuery( e.target.value )} />
-            <div className="max-h-[50vh] overflow-y-auto flex flex-col border rounded-md p-1.5">
+        <div className={cn( "flex flex-col gap-2.5", className )}>
+            <Input placeholder="タスクを検索" value={query} onChange={e => setQuery( e.target.value )} className="h-auto rounded-[5px] border-0 bg-selected p-2.5 text-[14px] leading-[21px] font-medium text-white placeholder:text-white/40 md:text-[14px]" />
+            <div className="max-h-[50vh] overflow-y-auto flex flex-col gap-2.5">
                 { visible.length === 0 && <p className="text-sm text-muted-foreground p-3"> タスクがありません </p> }
                 { visible.map( n => (
-                    <label key={n.id} className="flex items-center gap-2 py-1 px-1.5 rounded hover:bg-muted cursor-pointer text-sm" style={{ paddingLeft: query ? 6 : 6 + n.depth * 16 }}>
+                    <label key={n.id} className="flex cursor-pointer items-center gap-2 rounded-[5px] bg-selected p-2.5 text-[14px] leading-[21px] font-medium text-white hover:bg-field/50" style={{ paddingLeft: query ? 10 : 10 + n.depth * 16 }}>
                         <Checkbox checked={selected.has( n.id )} onCheckedChange={checked => onToggle( n.id, !!checked )} />
                         { n.isCompleted && <CheckCircle2 size={14} className="text-green-600 shrink-0"/> }
                         <span className="truncate">{ n.task_name }</span>
@@ -97,15 +97,15 @@ const LinkNodesDialog = ( { project_id, material_id, material_name, open, onOpen
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex flex-col gap-4">
-                <DialogHeader>
-                    <DialogTitle> タスクにリンク </DialogTitle>
-                    <DialogDescription> { material_name ? `「${material_name}」を` : "" }リンクするタスクを選んでください（{selected.size}件選択中） </DialogDescription>
+            <DialogContent showCloseButton={false} className="flex flex-col gap-2.5 border border-field bg-popover p-[18px] ring-0 sm:max-w-[520px]">
+                <DialogHeader className="gap-2.5">
+                    <DialogTitle className="text-[22px] leading-[33px] font-bold"> タスクにリンク </DialogTitle>
+                    <DialogDescription className="text-[15px] leading-[23px] font-normal text-white"> { material_name ? `「${material_name}」を` : "" }リンクするタスクを選んでください（{selected.size}件選択中） </DialogDescription>
                 </DialogHeader>
                 { loading ? <p className="text-sm text-muted-foreground"> 読み込み中… </p> : <NodeChecklist nodes={nodes} selected={selected} onToggle={toggle} /> }
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange( false )}> キャンセル </Button>
-                    <Button onClick={save} disabled={saving || loading}> 保存 </Button>
+                <DialogFooter className="flex-row justify-end gap-[9px]">
+                    <Button variant="ghost" onClick={() => onOpenChange( false )} className="h-9 rounded-lg px-2.5 text-[14px] font-semibold text-white"> キャンセル </Button>
+                    <Button onClick={save} disabled={saving || loading} className="h-9 rounded-lg bg-teal px-2.5 text-[14px] font-semibold text-white hover:brightness-110"> 保存 </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

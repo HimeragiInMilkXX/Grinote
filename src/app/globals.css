@@ -51,6 +51,24 @@
   --color-teal: var(--grinote-teal);
   --color-plum: var(--grinote-plum);
   --color-deep: var(--grinote-deep);
+  --color-amber: var(--grinote-amber);
+  --color-dark: var(--grinote-dark);
+  --color-surface-panel: var(--surface-panel88);
+  --color-surface-dark: var(--surface-dark72);
+  --color-surface-control: var(--surface-control);
+  --color-surface-selected: var(--surface-selected86);
+  --color-surface-row: var(--surface-row);
+  --color-surface-bookmark: var(--surface-bookmark);
+  --color-surface-bookmark-active: var(--surface-bookmark-active);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-tool: var(--surface-tool);
+  --color-mint: var(--grinote-mint);
+  --color-rose: var(--grinote-rose);
+  --color-lavender: var(--grinote-lavender);
+  --color-mint-tint: var(--surface-minttint);
+  --color-rose-tint: var(--surface-rosetint);
+  --color-lavender-tint: var(--surface-lavendertint);
+  --color-amber-tint: var(--surface-ambertint);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -205,6 +223,24 @@
   --field: var(--grinote-field);
   --line: var(--grinote-line);
   --backdrop: rgb(0 0 0 / 0.45);
+
+  /* Figma translucent surfaces and material type colours (Page / Project / Materials) */
+  --surface-panel88: #562f4ae0;
+  --surface-dark72: #33152ab8;
+  --surface-control: #895a7b6b;
+  --surface-selected86: #3c2033db;
+  --surface-row: #895a7b45;
+  --surface-bookmark: #3c2033f0;
+  --surface-bookmark-active: #895a7bdb;
+  --surface-subtle: #895a7b38;
+  --surface-tool: #895a7b59;
+  --grinote-mint: #60ddc5;
+  --grinote-rose: #f3a3b8;
+  --grinote-lavender: #c4b4f6;
+  --surface-minttint: #60ddc521;
+  --surface-rosetint: #f3a3b821;
+  --surface-lavendertint: #c4b4f624;
+  --surface-ambertint: #f5ca8321;
 }
 
 /* Single plum theme (docs/ui-migration.md Q1): `.dark` carries no separate values. */

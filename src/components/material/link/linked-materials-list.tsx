@@ -7,7 +7,7 @@ import { useState } from "react"
 import MaterialViewer from "../material-viewer"
 import { useAtomValue } from "jotai"
 import { memoUnsavedAtom } from "@/atoms/material_atoms"
-import { UNSAVED_MEMO_CONFIRM } from "../memo/use-unsaved-memo"
+import { confirmDialog } from "@/components/miscellaneous/confirm-dialog"
 
 /**
  * Clickable list of materials. By default clicking opens the material (with its memo) in a
@@ -19,8 +19,14 @@ const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクさ
     const [ openId, setOpenId ] = useState<number | null>( null );
     const unsavedMemoIds = useAtomValue( memoUnsavedAtom );
 
-    const closeSheet = () => {
-        if( openId !== null && unsavedMemoIds.includes( openId ) && !window.confirm( UNSAVED_MEMO_CONFIRM ) ) return;
+    const closeSheet = async () => {
+        if( openId !== null && unsavedMemoIds.includes( openId ) && !await confirmDialog( {
+            title: "保存されていないメモの変更があります",
+            description: "閉じると、メモの編集内容が失われます",
+            confirmLabel: "破棄して閉じる",
+            cancelLabel: "編集に戻る",
+            destructive: true,
+        } ) ) return;
         setOpenId( null );
     }
 
@@ -36,8 +42,8 @@ const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクさ
                                     className="w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded hover:bg-muted cursor-pointer">
                                     <FileText size={14} className="shrink-0" style={{ color: m.color }}/>
                                     <span className="truncate grow"> { m.name } </span>
-                                    { m.pinned_at && <Pin size={12} className="fill-blue-500 text-blue-500 shrink-0"/> }
-                                    { m.is_favourite && <Heart size={12} className="fill-red-500 text-red-500 shrink-0"/> }
+                                    { m.pinned_at && <Pin size={12} className="shrink-0 rotate-45 fill-teal text-teal"/> }
+                                    { m.is_favourite && <Heart size={12} className="shrink-0 fill-rose text-rose"/> }
                                     <span className="text-xs text-muted-foreground shrink-0"> { materialTypeCaptions[m.type] } </span>
                                 </button>
                             </li>
