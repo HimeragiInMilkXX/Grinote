@@ -42,6 +42,10 @@ export async function startOAuth( provider: OAuthProvider, mode: "signin" | "lin
 }
 
 type OAuthButtonsProps = {
+    /** `button`: full-width text buttons (account page). `tile`: the auth screens' 36px icon tiles after a caption. */
+    variant?: "button" | "tile";
+    /** Caption before the tiles (`tile` only), e.g. 「ほかのログイン方法」. */
+    caption?: string;
     mode?: "signin" | "link";
     next?: string;
     from?: string;
@@ -50,7 +54,7 @@ type OAuthButtonsProps = {
     className?: string;
 };
 
-export default function OAuthButtons( { mode = "signin", next = "/dashboard", from, providers = OAUTH_PROVIDERS, label = p => `${p}で続ける`, className }: OAuthButtonsProps ) {
+export default function OAuthButtons( { variant = "button", caption, mode = "signin", next = "/dashboard", from, providers = OAUTH_PROVIDERS, label = p => `${p}で続ける`, className }: OAuthButtonsProps ) {
 
     const [ pending, setPending ] = useState<OAuthProvider | null>( null );
 
@@ -70,6 +74,33 @@ export default function OAuthButtons( { mode = "signin", next = "/dashboard", fr
         }
 
     }
+
+    if( variant === "tile" ) return (
+
+        <div className={cn( "flex items-center justify-end gap-4", className )}>
+            { caption && <span className="text-[clamp(0.75rem,0.73vw,0.875rem)] text-white/37"> {caption} </span> }
+            { providers.map( provider => {
+
+                const Icon = PROVIDER_ICONS[ provider ];
+                const text = label( PROVIDER_LABELS[ provider ] );
+                return (
+                    <button
+                        key={provider}
+                        type="button"
+                        aria-label={text}
+                        title={text}
+                        disabled={pending !== null}
+                        onClick={() => onClick( provider )}
+                        className="flex size-9 cursor-pointer items-center justify-center bg-background text-white outline-none transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        { pending === provider ? <Spinner className="size-5 text-primary"/> : <Icon className="size-[1.4rem]"/> }
+                    </button>
+                );
+
+            } ) }
+        </div>
+
+    );
 
     return (
 

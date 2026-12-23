@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useSetAtom } from "jotai";
-import { LogOut, X } from "lucide-react";
+import { CalendarDays, FolderOpen, LogOut, User } from "lucide-react";
 import { logout } from "@/app/(auth)/actions";
 import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer";
 import { confirmDiscard } from "@/components/miscellaneous/confirm-dialog";
@@ -12,13 +11,12 @@ import { confirmLeave, useHasUnsavedChanges } from "@/hooks/use-has-unsaved-chan
 import type { ProfileSummary } from "@/lib/account/types";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
-import { Spinner } from "../ui/spinner";
+import MainDrawer, { type DrawerItem } from "./main-drawer";
 
 const ITEMS = [
-    { href: "/account", label: "アカウント" },
-    { href: "/dashboard", label: "プロジェクト" },
-    { href: "/calendar", label: "カレンダー" },
+    { href: "/account", label: "アカウント", icon: User },
+    { href: "/dashboard", label: "プロジェクト", icon: FolderOpen },
+    { href: "/calendar", label: "カレンダー", icon: CalendarDays },
 ] as const;
 
 /** First letter for the avatar fallback. */
@@ -28,7 +26,7 @@ export function initialOf( name: string | null | undefined ): string {
 
 }
 
-/** Top-right hamburger + right drawer (Figma `Navigation / MainDrawer`): アカウント / プロジェクト / カレンダー, ログアウト. */
+/** Top-right hamburger + right drawer (Figma `Panel / MainDrawer`): アカウント / プロジェクト / カレンダー, profile and ログアウト at the bottom. */
 export default function AppMenu( { profile, className }: { profile: ProfileSummary; className?: string } ) {
 
     const pathname = usePathname();
@@ -54,6 +52,18 @@ export default function AppMenu( { profile, className }: { profile: ProfileSumma
 
     }
 
+    const items: DrawerItem[] = [
+        ...ITEMS.map( item => ( {
+            key: item.href,
+            label: item.label,
+            icon: item.icon,
+            href: item.href,
+            active: pathname === item.href || pathname.startsWith( item.href + "/" ),
+            onNavigate: ( e: { preventDefault(): void } ) => confirmLeave( hasUnsavedChanges, e, () => { setOpen( false ); router.push( item.href ); } ),
+        } ) ),
+        { key: "logout", label: "ログアウト", icon: LogOut, onClick: onLogout, busy: loggingOut },
+    ];
+
     return (
 
         <>
@@ -68,61 +78,23 @@ export default function AppMenu( { profile, className }: { profile: ProfileSumma
                 <span className="h-[18%] rounded-full bg-white"/>
             </button>
 
-            <Sheet open={open} onOpenChange={onOpenChange}>
-                <SheetContent side="right" showCloseButton={false} className="w-full gap-7 border-line px-10 pt-12 pb-10 sm:max-w-[clamp(20rem,24.2vw,29.0625rem)]">
-
-                    <div className="flex items-center justify-between">
-                        <SheetTitle className="text-2xl font-semibold">メニュー</SheetTitle>
-                        <SheetClose aria-label="閉じる" className="flex size-9 cursor-pointer items-center justify-center rounded-lg outline-none transition-colors hover:bg-selected focus-visible:ring-3 focus-visible:ring-ring/50">
-                            <X className="size-[22px]"/>
-                        </SheetClose>
-                    </div>
-
-                    <div className="flex items-center gap-3 px-4">
+            <MainDrawer
+                open={open}
+                onOpenChange={onOpenChange}
+                items={items}
+                footer={
+                    <div className="flex items-center justify-end gap-3">
+                        <div className="min-w-0 text-right">
+                            <p className="truncate font-medium"> { profile.username ?? "メニュー" } </p>
+                            <p className="truncate text-sm text-white/70"> {profile.email} </p>
+                        </div>
                         <Avatar size="lg">
                             { profile.avatarUrl && <AvatarImage src={profile.avatarUrl} alt="" referrerPolicy="no-referrer"/> }
                             <AvatarFallback> { initialOf( profile.username ?? profile.email ) } </AvatarFallback>
                         </Avatar>
-                        <div className="min-w-0">
-                            <p className="truncate font-medium"> { profile.username ?? "メニュー" } </p>
-                            <SheetDescription className="truncate"> { profile.email } </SheetDescription>
-                        </div>
                     </div>
-
-                    <nav className="flex-1">
-                        <ul className="flex flex-col gap-2">
-                            { ITEMS.map( item => {
-
-                                const active = pathname === item.href || pathname.startsWith( item.href + "/" );
-                                return (
-                                    <li key={item.href}>
-                                        <Link
-                                            href={item.href}
-                                            aria-current={active ? "page" : undefined}
-                                            className={cn( "flex items-center rounded-[10px] px-4 py-3.5 text-[22px] font-medium outline-none transition-colors hover:bg-selected focus-visible:ring-3 focus-visible:ring-ring/50", active && "bg-selected" )}
-                                            onNavigate={e => { if( confirmLeave( hasUnsavedChanges, e, () => { setOpen( false ); router.push( item.href ); } ) ) setOpen( false ); }}
-                                        >
-                                            {item.label}
-                                        </Link>
-                                    </li>
-                                );
-
-                            } ) }
-                        </ul>
-                    </nav>
-
-                    <button
-                        type="button"
-                        onClick={onLogout}
-                        disabled={loggingOut}
-                        className="flex cursor-pointer items-center gap-3 rounded-[10px] px-4 py-3.5 text-[22px] font-medium text-white/85 outline-none transition-colors hover:bg-selected hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-                    >
-                        { loggingOut ? <Spinner className="size-5"/> : <LogOut className="size-5"/> }
-                        ログアウト
-                    </button>
-
-                </SheetContent>
-            </Sheet>
+                }
+            />
         </>
 
     );

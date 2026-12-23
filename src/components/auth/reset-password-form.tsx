@@ -7,9 +7,9 @@ import { updatePassword } from "@/app/(gate)/actions";
 import { formatDateTimeJa } from "@/lib/account/rules";
 import { newPasswordSchema, type NewPasswordValues } from "@/lib/account/schemas";
 import { Button, buttonVariants } from "../ui/button";
-import { FieldError, FieldGroup } from "../ui/field";
+import { FieldGroup } from "../ui/field";
 import FormTextField from "./form-text-field";
-import { AuthCard, AuthErrorNotice } from "./auth-card";
+import { AuthNotice, AuthPage } from "./auth-shell";
 import { PASSWORD_HINT } from "./signup-form";
 
 export default function ResetPasswordForm( { lockedUntil }: { lockedUntil: string | null } ) {
@@ -30,26 +30,27 @@ export default function ResetPasswordForm( { lockedUntil }: { lockedUntil: strin
 
     if( lockedUntil ) return (
 
-        <AuthCard title="パスワードの再設定" footer={ <Link href="/dashboard" className={buttonVariants( { variant: "outline" } )}> ダッシュボードへ </Link> }>
-            <AuthErrorNotice message={`パスワードは7日に1回まで変更できます。次に変更できるのは ${formatDateTimeJa( lockedUntil )} です。`}/>
-        </AuthCard>
+        <AuthPage title="パスワードの再設定">
+            <AuthNotice tone="error"> {`パスワードは7日に1回まで変更できます。次に変更できるのは ${formatDateTimeJa( lockedUntil )} です。`} </AuthNotice>
+            <Link href="/dashboard" className={buttonVariants( { variant: "secondary", size: "auth" } )}> ダッシュボードへ </Link>
+        </AuthPage>
 
     );
 
     return (
 
-        <AuthCard title="パスワードの再設定" description="新しいパスワードを入力してください（変更は7日に1回まで）">
+        <AuthPage title="パスワードの再設定" description="新しいパスワードを入力してください（変更は7日に1回まで）">
 
-            <form onSubmit={form.handleSubmit( onSubmit )}>
-                <FieldGroup>
-                    <FormTextField control={form.control} name="password" id="reset-password" label="新しいパスワード" type="password" placeholder="新しいパスワードを入力" autoComplete="new-password" description={PASSWORD_HINT} hintMode="tooltip"/>
-                    <FormTextField control={form.control} name="confirmPassword" id="reset-confirm" label="新しいパスワード（確認）" type="password" placeholder="もう一度新しいパスワードを入力" autoComplete="new-password"/>
-                    { errors.root && <FieldError errors={[ errors.root ]}/> }
-                    <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "変更中..." : "パスワードを変更" } </Button>
+            <form onSubmit={form.handleSubmit( onSubmit )} className="w-full">
+                <FieldGroup className="gap-[clamp(1rem,1.25vw,1.5rem)]">
+                    <FormTextField appearance="auth" control={form.control} name="password" id="reset-password" label="新しいパスワード" type="password" placeholder="新しいパスワードを入力" autoComplete="new-password" description={PASSWORD_HINT} hintMode="tooltip"/>
+                    <FormTextField appearance="auth" control={form.control} name="confirmPassword" id="reset-confirm" label="新しいパスワード（確認）" type="password" placeholder="もう一度新しいパスワードを入力" autoComplete="new-password"/>
+                    { errors.root && <AuthNotice tone="error"> {errors.root.message} </AuthNotice> }
+                    <Button type="submit" size="auth" disabled={isSubmitting}> { isSubmitting ? "変更中..." : "パスワードを変更" } </Button>
                 </FieldGroup>
             </form>
 
-        </AuthCard>
+        </AuthPage>
 
     );
 

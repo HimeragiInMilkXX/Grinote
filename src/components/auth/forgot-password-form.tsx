@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { requestPasswordReset } from "@/app/(auth)/actions";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "@/lib/account/schemas";
 import { Button } from "../ui/button";
-import { FieldError, FieldGroup } from "../ui/field";
+import { FieldGroup } from "../ui/field";
 import FormTextField from "./form-text-field";
-import { AuthCard, AuthInfoNotice } from "./auth-card";
+import { AuthLink, AuthNotice, AuthPage } from "./auth-shell";
 
 export default function ForgotPasswordForm() {
 
@@ -32,23 +31,22 @@ export default function ForgotPasswordForm() {
 
     return (
 
-        <AuthCard
+        <AuthPage
             title="パスワードの再設定"
             description="登録したユーザー名またはメールアドレス宛てに、再設定用のリンクを送ります（パスワードの変更は7日に1回まで）"
-            footer={ <Link href="/login" className="text-center text-blue-600 underline underline-offset-3"> ログイン画面に戻る </Link> }
+            footer={ <AuthLink href="/login"> ログイン画面に戻る </AuthLink> }
         >
 
-            { sent && <AuthInfoNotice> {sent} </AuthInfoNotice> }
-
-            <form onSubmit={form.handleSubmit( onSubmit )}>
-                <FieldGroup>
-                    <FormTextField control={form.control} name="identifier" id="forgot-identifier" label="ユーザー名またはメールアドレス" autoComplete="username"/>
-                    { errors.root && <FieldError errors={[ errors.root ]}/> }
-                    <Button type="submit" className="w-full" disabled={isSubmitting}> { isSubmitting ? "送信中..." : "再設定メールを送る" } </Button>
+            <form onSubmit={form.handleSubmit( onSubmit )} className="w-full">
+                <FieldGroup className="gap-[clamp(1rem,1.25vw,1.5rem)]">
+                    <FormTextField appearance="auth" control={form.control} name="identifier" id="forgot-identifier" label="ユーザー名またはメールアドレス" autoComplete="username"/>
+                    { sent && <AuthNotice> {sent} </AuthNotice> }
+                    { errors.root && <AuthNotice tone="error"> {errors.root.message} </AuthNotice> }
+                    <Button type="submit" size="auth" disabled={isSubmitting}> { isSubmitting ? "送信中..." : "再設定メールを送る" } </Button>
                 </FieldGroup>
             </form>
 
-        </AuthCard>
+        </AuthPage>
 
     );
 
