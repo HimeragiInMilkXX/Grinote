@@ -1,4 +1,3 @@
-import PageShell from '@/components/layout/page-shell';
 import CharacterTrainingDisplay from '@/components/project/character/training/character-training-display';
 import { getProject } from '@/lib/projects';
 import { loadCharacterCatalog } from '@/lib/character/roster-data';
@@ -19,11 +18,7 @@ const ProjectPageCharacter = async ( { params }: PageProps<"/project/[projectId]
     ] );
     if (openRecord.error) throw new Error(openRecord.error.message);
 
-    return (
-        <PageShell size="xl" className="gap-6">
-            <CharacterTrainingDisplay project={project} initialView={view} catalog={catalog} hasOpenTask={Boolean(openRecord.data?.length)}/>
-        </PageShell>
-    )
+    return <CharacterTrainingDisplay project={project} initialView={view} catalog={catalog} hasOpenTask={Boolean(openRecord.data?.length)}/>
 }
 
 export default ProjectPageCharacter

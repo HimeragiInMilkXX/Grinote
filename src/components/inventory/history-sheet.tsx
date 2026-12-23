@@ -1,8 +1,7 @@
 "use client";
 
-import { format } from "date-fns";
-import { History } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { format, isToday, isYesterday } from "date-fns";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ENHANCEMENT_BY_KEY, itemName, RECIPE_BY_KEY, stockKindOf } from "@/lib/inventory/catalog";
 import type { InventoryEventRow } from "@/lib/inventory/data";
 import type { ResolvedGrant } from "@/lib/inventory/loot";
@@ -47,26 +46,34 @@ function describe( e: InventoryEventRow ): string {
 
 }
 
-/** Every inventory change, newest first. */
+/** 今日 21:40 / 昨日 19:02 / 12/3 08:15 */
+function when( iso: string ): string {
+
+    const date = new Date( iso );
+    if( isToday( date ) ) return `今日 ${format( date, "HH:mm" )}`;
+    if( isYesterday( date ) ) return `昨日 ${format( date, "HH:mm" )}`;
+    return format( date, "M/d HH:mm" );
+
+}
+
+/** Figma `Sheet / Inventory / History`: every inventory change, newest first. */
 export function HistorySheet( { open, onOpenChange, history }: { open: boolean; onOpenChange: ( open: boolean ) => void; history: InventoryEventRow[] } ) {
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md">
-                <SheetHeader>
-                    <SheetTitle className="flex items-center gap-2"><History className="size-5"/> アイテム履歴</SheetTitle>
-                    <SheetDescription>報酬・食事・強化アイテム・郵便箱の記録（新しい順、最新{history.length}件）</SheetDescription>
+            <SheetContent className="w-full gap-3.5 px-5 py-6 sm:max-w-[440px]">
+                <SheetHeader className="p-0 pr-9">
+                    <SheetTitle className="text-base font-semibold">インベントリ履歴</SheetTitle>
                 </SheetHeader>
-                <ol className="flex flex-col gap-2 overflow-y-auto px-4 pb-6">
-                    { history.length === 0 && <li className="text-sm text-muted-foreground">まだ記録はありません。</li> }
+                <ol className="flex flex-col gap-2.5 overflow-y-auto">
+                    { history.length === 0 && <li className="text-xs text-white/60">まだ記録はありません。</li> }
                     { history.map( e => (
-                        <li key={e.id} className="flex flex-col gap-0.5 rounded-lg border p-2.5 text-sm">
-                            <span className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span className="font-semibold text-foreground">{KIND_LABEL[e.kind]}</span>
-                                <span>{format( new Date( e.created_at ), "yyyy/MM/dd HH:mm" )}</span>
+                        <li key={e.id} className="flex items-center justify-between gap-3 rounded-lg bg-selected px-3.5 py-3">
+                            <span className="flex min-w-0 flex-col gap-1">
+                                <span className="text-[13px] font-semibold break-words text-white">{KIND_LABEL[e.kind]}：{describe( e )}</span>
+                                <span className="text-[11px] text-white/55">{when( e.created_at )}</span>
                             </span>
-                            <span>{describe( e )}</span>
-                            { e.xp > 0 && <span className="text-xs font-semibold text-emerald-700">+{e.xp} XP</span> }
+                            { e.xp > 0 && <span className="shrink-0 text-sm font-bold text-teal">+{e.xp} XP</span> }
                         </li>
                     ) ) }
                 </ol>

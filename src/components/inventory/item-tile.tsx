@@ -58,7 +58,7 @@ export function ItemTile( { kind, itemKey, name, quantity, max, locked, badge, t
 }
 
 export const PREFERENCE_BADGE = {
-    preferred: { text: "好物", className: "bg-pink-100 text-pink-700" },
-    neutral: { text: "ふつう", className: "bg-slate-100 text-slate-600" },
-    disliked: { text: "苦手", className: "bg-sky-100 text-sky-700" },
+    preferred: { text: "好物", className: "bg-teal/20 text-teal" },
+    neutral: { text: "ふつう", className: "bg-white/10 text-white/70" },
+    disliked: { text: "苦手", className: "bg-rose/20 text-rose" },
 } as const;

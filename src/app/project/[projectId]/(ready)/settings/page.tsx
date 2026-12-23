@@ -1,15 +1,14 @@
-import PageShell from '@/components/layout/page-shell';
-import ProjectSettingsPanel from '@/components/project/settings/project-settings-panel';
-import { ProjectLifecyclePanel } from '@/components/project/settings/project-lifecycle-panel';
+import SettingsScreen from '@/components/project/settings/settings-screen';
+import { SETTINGS_TABS, type SettingsTab } from '@/components/project/settings/settings-tabs';
 import { loadPhaseOptions } from '@/lib/phases/data';
-import { createClient } from '@/utils/supabase/server';
-import ProjectDangerZone from '@/components/project/settings/project-danger-zone';
+import { loadStreakRecord } from '@/lib/projects/streak-record';
+import { createClient, requireUser } from '@/utils/supabase/server';
 import { getProject } from '@/lib/projects';
 import { getActiveTask, getPendingReport } from '../onair/serverActions';
 
-const ProjectPageSettings = async ( { params }: PageProps<"/project/[projectId]/settings"> ) => {
+const ProjectPageSettings = async ( { params, searchParams }: PageProps<"/project/[projectId]/settings"> ) => {
 
-    const { projectId } = await params;
+    const [ { projectId }, query ] = await Promise.all( [ params, searchParams ] );
 
     const [ project, activeTask, pendingReport ]: [ Project, Awaited<ReturnType<typeof getActiveTask>>, Awaited<ReturnType<typeof getPendingReport>> ] = await Promise.all( [
         getProject( projectId ),
@@ -21,18 +20,28 @@ const ProjectPageSettings = async ( { params }: PageProps<"/project/[projectId]/
     const hasActiveTask = activeTask != null || pendingReport != null;
 
     const supabase = await createClient();
-    const [phases, evidenceQueue] = await Promise.all([
-        loadPhaseOptions(supabase, projectId),
-        supabase.rpc("pending_reset_evidence", { p_project_id: projectId }),
-    ]);
+    const user = await requireUser( supabase );
+
+    const [ phases, evidenceQueue, streak ] = await Promise.all( [
+        loadPhaseOptions( supabase, projectId ),
+        supabase.rpc( "pending_reset_evidence", { p_project_id: projectId } ),
+        loadStreakRecord( supabase, project, user.id ),
+    ] );
+
+    const requested = Array.isArray( query.tab ) ? query.tab[ 0 ] : query.tab;
+    const initialTab: SettingsTab = SETTINGS_TABS.find( tab => tab === requested ) ?? "basic";
+
     return (
-        <PageShell size="sm" className="gap-6">
-            <ProjectLifecyclePanel project={project} hasActiveTask={hasActiveTask} hasActivePhase={phases.some(phase => phase.status === "active")}/>
-            <ProjectSettingsPanel project={project} hasActiveTask={hasActiveTask}/>
-            <ProjectDangerZone projectId={project.id} projectName={project.name} hasActiveTask={hasActiveTask} phases={phases}
-                resetReady={!evidenceQueue.error}
-                cleanupPending={Boolean(evidenceQueue?.data?.length)}/>
-        </PageShell>
+        <SettingsScreen
+            project={project}
+            hasActiveTask={hasActiveTask}
+            hasActivePhase={phases.some( phase => phase.status === "active" )}
+            phases={phases}
+            resetReady={!evidenceQueue.error}
+            cleanupPending={Boolean( evidenceQueue?.data?.length )}
+            streak={streak}
+            initialTab={initialTab}
+        />
     )
 }
 

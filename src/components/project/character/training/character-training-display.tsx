@@ -4,30 +4,35 @@ import RiveCharacter, { RiveCharacterHandle } from '@/components/rive/rive-chara
 import { useEffect, useRef, useState } from 'react'
 import { useSetAtom } from 'jotai';
 import { toast } from 'sonner';
-import { BookOpen, Compass, Flame, History, Inbox, ListChecks } from 'lucide-react';
+import { BookOpen, Compass, History, Mail, Users } from 'lucide-react';
 import CharacterXPBar, { CharacterXPBarHandle } from '../character-xp-bar';
 import CharacterGrowthStep from '../character-growth-step';
-import { Button } from '@/components/ui/button';
+import TrapeziumPanel, { ProjectScene } from '@/components/layout/trapezium-panel';
 import { useTutorialStep } from '@/hooks/useTutorialStep';
+import { useDoubleClickSkip } from '@/hooks/use-double-click-skip';
 import { inventoryVersionAtom } from '@/atoms/inventory_atoms';
-import { activeCharacterOf } from '@/lib/character/roster';
+import { activeCharacterOf, CHARACTER_LEVEL_CAP } from '@/lib/character/roster';
+import { watermarkOffset } from '@/lib/character/roster-geometry';
+import { buildLevelCurve, DEFAULT_RIVE_STAGE_LEVELS, getLevelState } from '@/lib/character/level';
 import { consumeEnhancement, feedItem, getInventoryView } from '@/lib/inventory/actions';
 import type { InventoryView } from '@/lib/inventory/data';
-import { activeEffects, discoveryNameFor, enhancementBlock } from '@/lib/inventory/effects';
-import { DISCOVERIES, ENHANCEMENTS, FOOD_CATEGORIES, FOODS, INGREDIENTS, RARITY_LABEL, RECIPES, recipesUsing, type FoodCategory } from '@/lib/inventory/catalog';
-import { INVENTORY_CONFIG } from '@/lib/inventory/config';
-import { previewNextUnit, recommendedRecipe, type FeedRequest } from '@/lib/inventory/feeding';
-import { INVENTORY_ERROR_MESSAGES } from '@/lib/inventory/errors';
-import { PREFERENCE_LABEL, preferenceOf, quantityOf } from '@/lib/inventory/state';
-import { ItemTile, PREFERENCE_BADGE } from '@/components/inventory/item-tile';
-import { SaturationStrip } from '@/components/inventory/saturation-strip';
-import { ActiveEffects } from '@/components/inventory/active-effects';
+import type { FoodCategory } from '@/lib/inventory/catalog';
+import type { FeedRequest } from '@/lib/inventory/feeding';
 import { FeedDialog, QuantityDialog, type FeedTarget } from '@/components/inventory/feed-dialogs';
 import { EnhancementDialog } from '@/components/inventory/enhancement-dialog';
 import { DiscoveriesDialog, RecipeBookDialog } from '@/components/inventory/book-dialogs';
 import { HistorySheet } from '@/components/inventory/history-sheet';
 import { MailboxDialog } from '@/components/inventory/mailbox-dialog';
-import CharacterRosterPanel from '../character-roster-panel';
+import { cn } from '@/lib/utils';
+import CharacterRosterManager from './character-roster-manager';
+import ResourcePanel from './resource-panel';
+
+/** The 1920×1080 artwork: the watermark's right end (x = 1302px) and top (y = 204px). */
+const WATERMARK_RIGHT_VW = 67.8;
+const WATERMARK_TOP_DVH = 18.9;
+
+const SECTION_HEADING = "self-end text-[clamp(1.1rem,1.25vw,1.5rem)] leading-[1.2] font-extralight whitespace-nowrap text-white";
+const HEADER_BUTTON = "relative flex h-[clamp(2.25rem,min(4.54dvh,3.2vw),3.0625rem)] shrink-0 cursor-pointer items-center justify-center gap-[clamp(.4rem,.52vw,.625rem)] bg-surface-row text-[clamp(.8rem,.83vw,1rem)] text-white outline-none transition-colors hover:bg-surface-control focus-visible:ring-2 focus-visible:ring-teal";
 
 const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask }: {
     project: Project;
@@ -54,7 +59,10 @@ const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask 
     const [ feedTarget, setFeedTarget ] = useState<FeedTarget | null>( null );
     const [ customRequest, setCustomRequest ] = useState<Omit<FeedRequest, "quantity"> | null>( null );
     const [ enhancementKey, setEnhancementKey ] = useState<string | null>( null );
-    const [ panel, setPanel ] = useState<"recipes" | "discoveries" | "history" | "mailbox" | null>( null );
+    const [ panel, setPanel ] = useState<"recipes" | "discoveries" | "history" | "mailbox" | "roster" | null>( null );
+
+    // two quick clicks anywhere skip a running XP / level-up animation (docs/ui-migration.md Q105)
+    useDoubleClickSkip( animating, () => characterXPBarRef.current?.skip() );
 
     const oneTimeRef = useRef(0);
 
@@ -73,7 +81,6 @@ const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask 
     }, [project.id])
 
     const { state, prefs } = view;
-    const now = new Date( view.now );
 
     function applyRosterView(next: InventoryView) {
         const nextActive = activeCharacterOf(next.roster);
@@ -152,140 +159,129 @@ const CharacterTrainingDisplay = ( { project, initialView, catalog, hasOpenTask 
 
     const onMouseDown = () => riveCharacterRef.current?.react( Math.random() < 0.5 ? "happy" : "encouraged" );
 
-    const effects = activeEffects( state );
+    // 現時点の数値: from the saved XP of the active character
+    const levelState = getLevelState( Number( activeCharacter.growth_xp ) || 0, buildLevelCurve( activeCharacter.characters.growth_step ) );
+    const capped = levelState.level >= CHARACTER_LEVEL_CAP;
+    const xpToNext = Math.max( 0, Math.ceil( levelState.xpForNextLevel - levelState.xpIntoLevel ) );
+    const stageLevels = ( activeCharacter.characters.rive_stage_levels?.length ? [ ...activeCharacter.characters.rive_stage_levels ] : [ ...DEFAULT_RIVE_STAGE_LEVELS ] ).sort( ( a, b ) => a - b );
+    const nextStageLevel = stageLevels.find( lv => lv > levelState.level );
+
+    const catalogName = activeCharacter.characters.name;
+    const slotIndex = Math.max( 0, ( activeCharacter.slot || 1 ) - 1 );
+    const offset = watermarkOffset( slotIndex );
 
     return (
-      <>
-        <CharacterRosterPanel view={view} catalog={catalog} hasOpenTask={hasOpenTask} busy={busy}
-            setBusy={setBusy} onChanged={applyRosterView}/>
-        <div className='flex flex-col gap-6 lg:flex-row lg:items-start'>
+      <ProjectScene>
 
-            {/* character */}
-            <section className='flex flex-col gap-3 lg:w-[25vw] lg:shrink-0'>
-                <RiveCharacter key={`rive-${activeCharacter.id}`} character={activeCharacter.characters} level={level} animating={animating} skipToken={skipToken}
-                    ref={riveCharacterRef} className="h-full cursor-pointer" onMouseDown={onMouseDown}/>
+        {/* the catalog name, big and faint; it follows the glowing piece (Figma "AXIOS") */}
+        <p aria-hidden
+            className="pointer-events-none absolute z-0 leading-[1.21] font-black tracking-[.03em] whitespace-nowrap text-white/14 select-none transition-[translate] duration-350 ease-out [text-shadow:.73vw_.63vw_.21vw_#00000014] motion-reduce:transition-none"
+            style={{
+                left: `${WATERMARK_RIGHT_VW}vw`,
+                top: `${WATERMARK_TOP_DVH}dvh`,
+                fontSize: `min(11.25vw, ${45 / Math.max( 1, [ ...catalogName ].length )}vw)`,
+                translate: `calc(-100% + ${offset.x}vw) ${offset.y}dvh`,
+            }}>
+            {catalogName}
+        </p>
 
-                <h2 className='font-bold text-2xl text-center'> { activeCharacter.given_name } - { activeCharacter.characters.name } </h2>
+        {/* left: the character with level, growth stages */}
+        <section aria-label="キャラクター" className="absolute inset-y-0 left-[14.1vw] z-1 flex w-[37.8vw] flex-col items-center justify-center">
 
-                <CharacterXPBar key={`xp-${activeCharacter.id}`} ref={characterXPBarRef} growth_step={activeCharacter.characters.growth_step} initTotalXp={Number(activeCharacter.growth_xp)}
+            <RiveCharacter key={`rive-${activeCharacter.id}`} character={activeCharacter.characters} level={level} animating={animating} skipToken={skipToken}
+                ref={riveCharacterRef} className="size-[min(52dvh,37.8vw)] -my-[2dvh] cursor-pointer" onMouseDown={onMouseDown}/>
+
+            <h2 className="mt-[3.8dvh] text-center text-[clamp(1.75rem,3.33vw,4rem)] leading-tight font-normal text-white">
+                {catalogName} ー <span className="font-black text-teal">{ activeCharacter.given_name }</span>
+            </h2>
+
+            <div className="mt-[3.9dvh] w-[min(30.9vw,60dvh)]">
+                <CharacterXPBar key={`xp-${activeCharacter.id}`} ref={characterXPBarRef} appearance="figma" growth_step={activeCharacter.characters.growth_step} initTotalXp={Number(activeCharacter.growth_xp)}
                     onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}
                     onLevelUp={() => riveCharacterRef.current?.fireSuccess()}/>
-                <CharacterGrowthStep growth_step={activeCharacter.characters.growth_step}/>
+            </div>
 
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2">
-                        <Flame className="size-5 text-orange-500"/>
-                        <span className="flex flex-col"><span className="text-xs text-muted-foreground">連続日数</span><b>{view.streak.effective}日{ view.streak.bonus > 0 && <span className="ml-1 text-xs font-normal text-emerald-700">（+{view.streak.bonus} 回復）</span> }</b></span>
-                    </div>
-                    <div className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2">
-                        <ListChecks className="size-5 text-sky-600"/>
-                        <span className="flex flex-col"><span className="text-xs text-muted-foreground">今日の連続タスク</span><b>{view.dailyStreak}</b></span>
-                    </div>
-                </div>
-            </section>
+            <CharacterGrowthStep className="mt-[3.7dvh]" growth_step={activeCharacter.characters.growth_step}/>
 
-            {/* inventory */}
-            <section className='flex min-w-0 grow flex-col gap-4'>
+        </section>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="mr-auto text-xl font-bold">アイテム</h2>
-                    <Button variant="outline" onClick={() => setPanel( "recipes" )}><BookOpen/> レシピ帳 <span className="text-muted-foreground">{state.recipes.length}/{RECIPES.length}</span></Button>
-                    <Button variant="outline" onClick={() => setPanel( "discoveries" )}><Compass/> 発見 <span className="text-muted-foreground">{state.discoveries.length}/{DISCOVERIES.length}</span></Button>
-                    <Button variant="outline" onClick={() => setPanel( "history" )}><History/> 履歴</Button>
-                    <Button variant={ view.mailbox.length ? "default" : "outline" } className="relative" onClick={() => setPanel( "mailbox" )}>
-                        <Inbox/> 郵便箱
-                        { view.mailbox.length > 0 && <span className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-red-600 text-[11px] text-white">{view.mailbox.length}</span> }
-                    </Button>
-                </div>
+        {/* right: the diagonal panel */}
+        <TrapeziumPanel shape="wide" contentClassName="flex flex-col items-end gap-[3.9dvh] pt-[13.2dvh] pr-[5vw] pb-[3dvh] pl-[2.9vw]">
 
-                <SaturationStrip state={state} now={now}/>
+            <header className="flex flex-col items-end gap-[3dvh]">
 
-                { effects.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                        <h3 className="text-sm font-semibold">発動中の効果</h3>
-                        <ActiveEffects effects={effects}/>
-                    </div>
-                )}
+                <h1 className="text-[clamp(1.75rem,2.5vw,3rem)] leading-tight font-medium whitespace-nowrap text-white">
+                    <span className="text-teal">{ activeCharacter.given_name }</span>・育成
+                </h1>
 
-                <div className="flex flex-col gap-1.5">
-                    <h3 className="text-sm font-semibold">基本の食べ物 <span className="font-normal text-muted-foreground">（{FOODS.reduce( ( s, f ) => s + quantityOf( state, f.key ), 0 )}個）</span></h3>
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                        { FOODS.map( f => {
-                            const pref = preferenceOf( prefs, f.key );
-                            const unit = previewNextUnit( state, { kind: "food", key: f.key }, prefs );
-                            const recipe = recommendedRecipe( state, f.key, prefs );
-                            return (
-                                <ItemTile key={f.key} kind="food" itemKey={f.key} name={f.name} quantity={quantityOf( state, f.key )}
-                                    badge={PREFERENCE_BADGE[pref]} onClick={() => setFeedTarget( { kind: "food", key: f.key } )}
-                                    tooltip={<>
-                                        <b>{f.name}（{PREFERENCE_LABEL[pref]}）</b>
-                                        <span>{FOOD_CATEGORIES[f.category].icon} {FOOD_CATEGORIES[f.category].name} ・ 効率 {100 - state.saturation[f.category].value}%</span>
-                                        <span>次の1個: +{unit?.xp ?? 0} XP{ unit?.effectUsed ? `（効果で${PREFERENCE_LABEL[unit.preference!]}扱い）` : "" }</span>
-                                        { recipe && <span>おすすめ: {recipe.name}にすると +{previewNextUnit( state, { kind: "recipe", key: recipe.key }, prefs )?.xp} XP</span> }
-                                        <span className="opacity-70">クリックで詳細・食べさせる</span>
-                                    </>}/>
-                            );
-                        } ) }
-                    </div>
+                <div className="flex max-w-full flex-wrap items-start justify-end gap-[clamp(.5rem,.99vw,1.2rem)]">
+
+                    <button type="button" className={cn( HEADER_BUTTON, "px-[clamp(.75rem,1.45vw,1.75rem)]" )} onClick={() => setPanel( "recipes" )}>
+                        <BookOpen aria-hidden className="size-[clamp(1.1rem,1.25vw,1.5rem)]"/> レシピ帳
+                    </button>
+
+                    <button type="button" className={cn( HEADER_BUTTON, "px-[clamp(.75rem,1.45vw,1.75rem)]" )} onClick={() => setPanel( "discoveries" )}>
+                        <Compass aria-hidden className="size-[clamp(1.1rem,1.25vw,1.5rem)]"/> 発見
+                    </button>
+
+                    <button type="button" aria-label="アイテム履歴" title="アイテム履歴" className={cn( HEADER_BUTTON, "aspect-square" )} onClick={() => setPanel( "history" )}>
+                        <History aria-hidden className="size-[clamp(1.1rem,1.35vw,1.6rem)]"/>
+                    </button>
+
+                    <button type="button" aria-label={`郵便箱${view.mailbox.length ? `（${view.mailbox.length}件）` : ""}`} title="郵便箱" className={cn( HEADER_BUTTON, "aspect-square" )} onClick={() => setPanel( "mailbox" )}>
+                        <Mail aria-hidden className="size-[clamp(1.1rem,1.35vw,1.6rem)]"/>
+                        { view.mailbox.length > 0 && <span className="absolute -top-[3px] -right-[11px] flex min-w-4 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-bold text-white">{view.mailbox.length}</span> }
+                    </button>
+
+                    <button type="button" aria-label="仲間" title="仲間" className={cn( HEADER_BUTTON, "aspect-square" )} onClick={() => setPanel( "roster" )}>
+                        <Users aria-hidden className="size-[clamp(1.1rem,1.35vw,1.6rem)]"/>
+                    </button>
+
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                    <h3 className="text-sm font-semibold">補助食材 <span className="font-normal text-muted-foreground">（{INGREDIENTS.reduce( ( s, i ) => s + quantityOf( state, i.key ), 0 )}個）</span></h3>
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                        { INGREDIENTS.map( ing => {
-                            const recipes = recipesUsing( ing.key );
-                            return (
-                                <ItemTile key={ing.key} kind="ingredient" itemKey={ing.key} name={ing.name} quantity={quantityOf( state, ing.key )}
-                                    onClick={() => setFeedTarget( { kind: "ingredient", key: ing.key } )}
-                                    tooltip={<>
-                                        <b>{ing.name}</b>
-                                        <span>そのままだと +{INVENTORY_CONFIG.ingredientXp} XP のみ</span>
-                                        <span>レシピ: {recipes.map( r => state.recipes.includes( r.key ) ? r.name : "？？？" ).join( "、" )}</span>
-                                        <span className="opacity-70">レシピと組み合わせるのがおすすめ</span>
-                                    </>}/>
-                            );
-                        } ) }
-                    </div>
-                </div>
+            </header>
 
-                <div className="flex flex-col gap-1.5">
-                    <h3 className="text-sm font-semibold">強化アイテム <span className="font-normal text-muted-foreground">（{ENHANCEMENTS.reduce( ( s, e ) => s + quantityOf( state, e.key ), 0 )}個）</span></h3>
-                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                        { ENHANCEMENTS.map( e => {
-                            const locked = !state.discoveries.includes( e.discovery );
-                            const block = enhancementBlock( state, e.key, view.streak, { ignoreStock: true } );
-                            return (
-                                <ItemTile key={e.key} kind="enhancement" itemKey={e.key} name={e.name} quantity={quantityOf( state, e.key )} max={e.maxHold}
-                                    locked={locked} badge={ e.rarity === "rare" ? { text: "レア", className: "bg-amber-100 text-amber-800" } : null }
-                                    onClick={() => setEnhancementKey( e.key )}
-                                    tooltip={<>
-                                        <b>{e.name}（{RARITY_LABEL[e.rarity]}）</b>
-                                        <span>{e.description}</span>
-                                        { e.effect.kind === "streak_restore" && view.restoreAmounts[e.key] > 0 && <span>今使うと連続日数 +{view.restoreAmounts[e.key]}日</span> }
-                                        { locked ? <span>必要な発見: {discoveryNameFor( e )}（未発見）</span>
-                                            : block ? <span>{INVENTORY_ERROR_MESSAGES[block]}</span> : <span className="opacity-70">クリックで使う</span> }
-                                    </>}/>
-                            );
-                        } ) }
-                    </div>
+            <section aria-label="現時点の数値" className="flex w-full flex-col items-end gap-[3.4dvh]">
+
+                <h2 className={SECTION_HEADING}>ー 現時点の数値</h2>
+
+                <div className="flex w-full gap-[1vw]">
+
+                    <p className="flex h-[5.65dvh] min-h-12 flex-1 items-center justify-center bg-surface-row px-2 text-center text-[clamp(.75rem,.83vw,1rem)] text-white">
+                        { capped ? <span>レベル<span className="font-semibold text-teal">上限</span></span> : <span>次のレベルまで：<span className="font-semibold text-teal">{xpToNext}XP</span></span> }
+                    </p>
+
+                    <p className="flex h-[5.65dvh] min-h-12 flex-1 items-center justify-center bg-surface-row px-2 text-center text-[clamp(.75rem,.83vw,1rem)] text-white">
+                        { nextStageLevel === undefined
+                            ? <span className="font-semibold text-teal">最終形態</span>
+                            : <span>進化まで：<span className="font-semibold text-teal">{nextStageLevel - levelState.level}レベル</span></span> }
+                    </p>
+
                 </div>
 
             </section>
 
-            <FeedDialog target={feedTarget} state={state} prefs={prefs} busy={busy}
-                onClose={() => setFeedTarget( null )} onFeed={feed}
-                onCustom={req => { setFeedTarget( null ); setPanel( null ); setCustomRequest( req ); }}/>
-            <QuantityDialog request={customRequest} state={state} prefs={prefs} busy={busy} onClose={() => setCustomRequest( null )} onFeed={feed}/>
-            <EnhancementDialog itemKey={enhancementKey} state={state} streak={view.streak} restoreAmounts={view.restoreAmounts} busy={busy}
-                onClose={() => setEnhancementKey( null )} onUse={useItem}/>
-            <RecipeBookDialog open={panel === "recipes"} onOpenChange={o => setPanel( o ? "recipes" : null )} state={state} prefs={prefs} busy={busy}
-                onFeed={feed} onCustom={req => { setPanel( null ); setCustomRequest( req ); }}/>
-            <DiscoveriesDialog open={panel === "discoveries"} onOpenChange={o => setPanel( o ? "discoveries" : null )} state={state}/>
-            <HistorySheet open={panel === "history"} onOpenChange={o => setPanel( o ? "history" : null )} history={view.history}/>
-            <MailboxDialog projectId={project.id} open={panel === "mailbox"} onOpenChange={o => setPanel( o ? "mailbox" : null )}
-                items={view.mailbox} state={state} prefs={prefs} onClaimed={setView}/>
-        </div>
-      </>
+            <ResourcePanel view={view} onFeed={setFeedTarget} onEnhancement={setEnhancementKey}/>
+
+        </TrapeziumPanel>
+
+        <CharacterRosterManager view={view} catalog={catalog} hasOpenTask={hasOpenTask} busy={busy} setBusy={setBusy} onChanged={applyRosterView}
+            sheetOpen={panel === "roster"} onSheetOpenChange={open => setPanel( open ? "roster" : null )}/>
+
+        <FeedDialog target={feedTarget} state={state} prefs={prefs} busy={busy}
+            onClose={() => setFeedTarget( null )} onFeed={feed}
+            onCustom={req => { setFeedTarget( null ); setPanel( null ); setCustomRequest( req ); }}/>
+        <QuantityDialog request={customRequest} state={state} prefs={prefs} busy={busy} onClose={() => setCustomRequest( null )} onFeed={feed}/>
+        <EnhancementDialog itemKey={enhancementKey} state={state} streak={view.streak} restoreAmounts={view.restoreAmounts} busy={busy}
+            onClose={() => setEnhancementKey( null )} onUse={useItem}/>
+        <RecipeBookDialog open={panel === "recipes"} onOpenChange={o => setPanel( o ? "recipes" : null )} state={state} prefs={prefs} busy={busy}
+            onFeed={feed} onCustom={req => { setPanel( null ); setCustomRequest( req ); }}/>
+        <DiscoveriesDialog open={panel === "discoveries"} onOpenChange={o => setPanel( o ? "discoveries" : null )} state={state}/>
+        <HistorySheet open={panel === "history"} onOpenChange={o => setPanel( o ? "history" : null )} history={view.history}/>
+        <MailboxDialog projectId={project.id} open={panel === "mailbox"} onOpenChange={o => setPanel( o ? "mailbox" : null )}
+            items={view.mailbox} state={state} prefs={prefs} onClaimed={setView}/>
+
+      </ProjectScene>
     )
 
 }

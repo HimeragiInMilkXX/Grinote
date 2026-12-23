@@ -11,6 +11,8 @@ export const TRAPEZIUM_SHAPES = {
     wide: { bottom: 52.3, top: 64.7 },
     /** materials frames (Figma `Rectangle 27`, 555.5px wide at x = 1364: same 239.67px slant as the other shapes) */
     materials: { bottom: 71.04, top: 83.52 },
+    /** settings frames (Figma `Rectangle 27`, 674px wide at x = 1246: its slanted edge ends at x ≈ 1421 at the top) */
+    settings: { bottom: 64.9, top: 74.0 },
 } as const;
 
 export type TrapeziumShape = keyof typeof TRAPEZIUM_SHAPES;

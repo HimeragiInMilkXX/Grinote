@@ -28,6 +28,8 @@ const buttonVariants = cva(
         cta: "h-[clamp(2.75rem,2.9vw,3.5rem)] min-w-[clamp(8rem,11vw,13.1875rem)] gap-2 rounded-none px-6 text-[clamp(1rem,1.25vw,1.5rem)] font-bold",
         /* auth / gate screens (Figma Button / Register etc.: 580x50, 12px radius at 1920) */
         auth: "h-[clamp(2.75rem,2.6vw,3.125rem)] w-full gap-2 rounded-xl px-6 text-[clamp(1.125rem,1.25vw,1.5rem)] font-semibold",
+        /* compact modal / sheet / row action (Figma Button / ModalAction: r=8, padding 9/18, 13px) */
+        modal: "h-[34px] gap-1.5 rounded-lg px-[18px] text-[13px] font-semibold",
         icon: "size-8",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

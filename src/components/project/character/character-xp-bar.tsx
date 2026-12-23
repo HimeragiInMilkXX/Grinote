@@ -24,6 +24,8 @@ type CharacterXPBarProps = {
     onAnimatingChange?: ( animating: boolean ) => void;
     /** The user pressed スキップ. */
     onSkip?: () => void;
+    /** `figma`: "Lv.N" + a plain bar (no numbers, no skip button; the page skips by double click). */
+    appearance?: "default" | "figma";
 
 }
 
@@ -44,7 +46,7 @@ export const lvAtom = atom(0);
 /** Seconds a full bar takes to fill. */
 const FULL_BAR_SECONDS = 1;
 
-const CharacterXPBar = ( { ref, initTotalXp, growth_step, onLevelUp, onDisplayLevelChange, onAnimatingChange, onSkip }: CharacterXPBarProps ) => {
+const CharacterXPBar = ( { ref, initTotalXp, growth_step, onLevelUp, onDisplayLevelChange, onAnimatingChange, onSkip, appearance = "default" }: CharacterXPBarProps ) => {
 
     const { curve, gainXp, setTotalXp, state } = useCharacterLevel( initTotalXp, growth_step );
 
@@ -131,6 +133,22 @@ const CharacterXPBar = ( { ref, initTotalXp, growth_step, onLevelUp, onDisplayLe
     useImperativeHandle( ref, () => ( { playXpGain, setTotalXp: snapTo, skip } ) )
 
     const capped = displayLv >= CHARACTER_LEVEL_CAP;
+
+    if( appearance === "figma" ) {
+
+        const percent = capped ? 100 : progress;
+
+        // Figma `XP`: Lv.N in 32px and an 18px white track with a teal fill; the exact numbers are in the tooltip
+        return (
+            <div className="flex w-full items-center gap-[1.2vw]" title={ capped ? "レベル上限" : `${Math.floor( displayXp.into )} / ${displayXp.need} XP` }>
+                <span className="text-[clamp(1.1rem,1.67vw,2rem)] leading-none whitespace-nowrap text-white tabular-nums">Lv.{Math.min( displayLv, CHARACTER_LEVEL_CAP )}</span>
+                <div role="progressbar" aria-label="経験値" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round( percent )} className="h-[clamp(.75rem,1.7dvh,1.125rem)] flex-1 overflow-hidden rounded-full bg-white">
+                    <div className="h-full rounded-full bg-teal" style={{ width: `${percent}%` }}/>
+                </div>
+            </div>
+        );
+
+    }
 
     return (
         <div className="flex items-center gap-2 w-full">

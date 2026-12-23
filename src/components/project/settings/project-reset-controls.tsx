@@ -4,15 +4,16 @@ import { previewProjectReset, resetProject, retryProjectResetEvidence, type Rese
 import { projectSettingsDirtyAtom } from "@/atoms/project_settings_atoms";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { planPhaseReset } from "@/lib/phases/reset";
 import { phaseHref, phaseStatusLabel, type PhaseOption } from "@/lib/phases/roadmap";
 import { useAtomValue } from "jotai";
+import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { ActionRow, PANEL_BUTTON } from "./settings-parts";
 
 type Props = {
     projectId: string;
@@ -23,6 +24,10 @@ type Props = {
     cleanupPending: boolean;
 };
 
+/**
+ * The two resets of the action tab (フェーズの最初に戻す, プロジェクトを完全にリセット), their dialog
+ * (Figma `PhaseReset` / `FullReset`) and the cleanup banner (Figma `Banner / MaterialAndResetStatus`, ResetCleanupPending).
+ */
 export default function ProjectResetControls({ projectId, projectName, phases, hasOpenTask, ready, cleanupPending }: Props) {
     const router = useRouter();
     const settingsDirty = useAtomValue(projectSettingsDirtyAtom);
@@ -100,75 +105,75 @@ export default function ProjectResetControls({ projectId, projectName, phases, h
 
     return (
         <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm">
-                    <p className="font-medium">フェーズの最初に戻す</p>
-                    <p className="text-muted-foreground">選んだフェーズのツリーを残し、その時点からやり直します。</p>
+
+            { pending && (
+                <div role="status" className="flex flex-col items-start gap-2 rounded-lg border border-amber/65 bg-selected p-3">
+                    <p className="text-[13px] font-semibold text-amber">リセット済みの証拠ファイルの削除が残っています</p>
+                    <p className="text-[11px] text-white/80">時間をおいて再試行できます</p>
+                    <Button size="modal" variant="secondary" disabled={busy} onClick={async () => {
+                        setBusy(true);
+                        try {
+                            const result = await retryProjectResetEvidence(projectId);
+                            setPending(result.pending);
+                            if (result.pending) toast.error("削除が残っています。時間をおいてもう一度お試しください。");
+                            else toast.success("証拠ファイルを削除しました。");
+                        } catch {
+                            toast.error("削除の状況を確認できませんでした。");
+                        } finally { setBusy(false); }
+                    }}>削除を再試行</Button>
                 </div>
-                <Button variant="outline" disabled={unavailable || eligible.length === 0} onClick={() => open("phase")}>フェーズを選ぶ</Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm">
-                    <p className="font-medium">プロジェクトを完全にリセット</p>
-                    <p className="text-muted-foreground">マテリアルと設定を残し、ロードマップの作成からやり直します。</p>
-                </div>
-                <Button variant="outline" disabled={unavailable} onClick={() => open("full")}>完全リセット</Button>
-            </div>
-            {settingsDirty && <p className="text-xs text-muted-foreground">設定を保存してからリセットしてください。</p>}
-            {!ready && <p className="text-xs text-muted-foreground">現在、リセットは利用できません。</p>}
-            {pending && <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm">リセット済みの証拠ファイルの削除が残っています。</p>
-                <Button variant="outline" size="sm" disabled={busy} onClick={async () => {
-                    setBusy(true);
-                    try {
-                        const result = await retryProjectResetEvidence(projectId);
-                        setPending(result.pending);
-                        if (result.pending) toast.error("削除が残っています。時間をおいてもう一度お試しください。");
-                        else toast.success("証拠ファイルを削除しました。");
-                    } catch {
-                        toast.error("削除の状況を確認できませんでした。");
-                    } finally { setBusy(false); }
-                }}>削除を再試行</Button>
-            </div>}
+            ) }
+
+            <ActionRow title="フェーズの最初に戻す" description="選んだフェーズのツリーを残し、その時点からやり直します。">
+                <Button variant="destructive" className={PANEL_BUTTON} disabled={unavailable || eligible.length === 0} onClick={() => open("phase")}><RotateCcw/> フェーズを選ぶ</Button>
+            </ActionRow>
+
+            <ActionRow title="プロジェクトを完全にリセット" description="マテリアルと設定を残し、ロードマップの作成からやり直します。">
+                <Button variant="destructive" className={PANEL_BUTTON} disabled={unavailable} onClick={() => open("full")}><RotateCcw/> 完全リセット</Button>
+            </ActionRow>
+
+            { settingsDirty && <p className="text-sm text-white/70">設定を保存してからリセットしてください。</p> }
+            { !ready && <p className="text-sm text-white/70">現在、リセットは利用できません。</p> }
+
             <Dialog open={mode !== null} onOpenChange={open => { if (!open && !busy) setMode(null); }}>
-                <DialogContent>
+                <DialogContent className={mode === "full" ? "sm:max-w-[520px]" : "sm:max-w-[540px]"}>
                     <DialogHeader>
-                        <DialogTitle>{mode === "full" ? "プロジェクトを完全にリセット" : "フェーズの最初に戻す"}</DialogTitle>
-                        <DialogDescription>{mode === "full"
-                            ? "記録とアイテムを削除します。最初の仲間はLv.1に戻り、ほかの仲間は削除されます。"
-                            : "選んだフェーズの進捗を消去します。以降に進めたフェーズは予定に戻り、仲間と解放の履歴は残ります。"}</DialogDescription>
+                        <DialogTitle className={mode === "full" ? "text-destructive" : undefined}>{mode === "full" ? "プロジェクトを完全にリセット" : "フェーズの最初に戻す"}</DialogTitle>
+                        <DialogDescription className="text-xs leading-relaxed text-white/85">{mode === "full"
+                            ? <>マテリアルと設定を残し、ロードマップの作成からやり直します<br/>記録とアイテムを削除します　最初の仲間はLv.1に戻り、ほかの仲間は削除されます</>
+                            : <>選んだフェーズの進捗を消去します<br/>以降に進めたフェーズは予定に戻り、仲間と解放の履歴は残ります</>}</DialogDescription>
                     </DialogHeader>
-                    {mode === "phase" && <Field>
-                        <FieldLabel htmlFor="reset-phase-picker">戻すフェーズ</FieldLabel>
+                    {mode === "phase" && <div className="grid gap-1.5">
+                        <label htmlFor="reset-phase-picker" className="text-xs font-medium text-white/85">戻すフェーズ</label>
                         <Select value={phaseId} disabled={busy} onValueChange={id => { setPhaseId(id); clearPreview(); }}>
-                            <SelectTrigger id="reset-phase-picker" className="max-w-full">
+                            <SelectTrigger id="reset-phase-picker" className="h-10 w-full max-w-full">
                                 <SelectValue>{eligible.find(phase => phase.id === phaseId)?.title ?? "選択してください"}</SelectValue>
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>
                                 {eligible.map(phase => <SelectItem key={phase.id} value={phase.id}>{phase.title}（{phaseStatusLabel(phase)}）</SelectItem>)}
                             </SelectContent>
                         </Select>
-                    </Field>}
+                    </div>}
                     <form className="flex flex-col gap-3" onSubmit={event => { event.preventDefault(); void (preview ? execute() : review()); }}>
-                        {preview && <div className="space-y-2 rounded-lg border p-3 text-sm" aria-live="polite">
-                            <p>対象 {preview.phase_count}フェーズ ・ 削除される記録 {preview.record_count}件</p>
+                        {preview && <div className="flex flex-col gap-1 rounded-lg bg-selected px-3 py-2.5 text-xs" aria-live="polite">
+                            <p className="font-medium text-white/90">対象 {preview.phase_count}フェーズ ・ 削除される記録 {preview.record_count}件</p>
                             {mode === "phase" && <>
-                                <ul className="list-disc pl-5">{affected.map(phase => <li key={phase.id}>{phase.title}</li>)}</ul>
-                                <p>対象タスクの獲得XP：{preview.task_xp.toLocaleString("ja-JP")} XP</p>
+                                <ul className="list-disc pl-5 text-white/75">{affected.map(phase => <li key={phase.id}>{phase.title}</li>)}</ul>
+                                <p className="font-semibold text-amber">対象タスクの獲得XP：{preview.task_xp.toLocaleString("ja-JP")} XP</p>
                             </>}
                             {blocked && <p className="text-destructive">付与先を確認できない旧記録が{preview.unattributed_count}件あるため、このフェーズからはリセットできません。</p>}
                         </div>}
-                        {preview && !blocked && <Field>
-                            <FieldLabel htmlFor="reset-confirm-name">確認のため「{projectName}」と入力してください</FieldLabel>
+                        {preview && !blocked && <div className="grid gap-1.5">
+                            <label htmlFor="reset-confirm-name" className="text-xs font-medium text-white/85">確認のため「{projectName}」と入力してください</label>
                             <Input id="reset-confirm-name" value={confirmedName} onChange={event => setConfirmedName(event.target.value)}
-                                autoComplete="off" disabled={busy} required/>
-                        </Field>}
-                        {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
-                        <DialogFooter>
-                            <Button type="button" variant="outline" disabled={busy} onClick={() => setMode(null)}>キャンセル</Button>
-                            {preview ? <Button type="submit" variant="destructive"
+                                disabled={busy} required className="h-10 rounded-[5px] border-0 bg-selected text-[13px]"/>
+                        </div>}
+                        {message && <p role="alert" className="text-xs text-destructive">{message}</p>}
+                        <DialogFooter className="gap-2.5">
+                            <Button type="button" size="modal" variant="secondary" disabled={busy} onClick={() => setMode(null)}>キャンセル</Button>
+                            {preview ? <Button type="submit" size="modal" variant="destructive"
                                 disabled={busy || blocked || unavailable || confirmedName.trim() !== projectName.trim()}>リセットする</Button>
-                                : <Button type="submit" disabled={busy || !scope || unavailable}>リセット内容を確認</Button>}
+                                : <Button type="submit" size="modal" disabled={busy || !scope || unavailable}>リセット内容を確認</Button>}
                         </DialogFooter>
                     </form>
                 </DialogContent>
