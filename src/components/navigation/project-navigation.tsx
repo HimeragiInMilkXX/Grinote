@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { useAtomValue } from "jotai/react";
 import { inventoryVersionAtom } from "@/atoms/inventory_atoms";
+import { projectNavHiddenAtom } from "@/atoms/navigation_atoms";
 import { getNavStatus } from "@/lib/navigation/actions";
 import { confirmLeave, useHasUnsavedChanges } from "@/hooks/use-has-unsaved-changes";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ const ProjectNavigation = ( { projectId, roadmapNotice }: Props ) => {
     const pathname = usePathname();
     const router = useRouter();
     const base = `/project/${projectId}`;
+    const navHidden = useAtomValue( projectNavHiddenAtom );
 
     // open task (a finished task with a pending report counts: on-air leads to the report)
     // and unclaimed mailbox rewards, in one server round trip
@@ -158,6 +160,9 @@ const ProjectNavigation = ( { projectId, roadmapNotice }: Props ) => {
         </li>
 
     );
+
+    // some pages (paused project, tree in select mode) hide the whole sidebar
+    if( navHidden ) return null;
 
     return (
         <>

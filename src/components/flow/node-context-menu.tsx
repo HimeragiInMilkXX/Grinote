@@ -1,30 +1,31 @@
 "use client"
 
-import { Button } from "../ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { cn } from "@/lib/utils";
+import { MENU_CLASS, MENU_ITEM } from "./flow-context-menu";
 
 interface NodeContextMenuProps {
 
     x: number;
     y: number;
+    /** タスクを編集 */
     startViewing: () => void;
     deleteNode: () => void;
-    duplicateNode: (e: React.MouseEvent) => void;
+    duplicateNode: ( e: React.MouseEvent ) => void;
+    /** マテリアルを紐づけ (saved nodes only) */
+    linkMaterials: () => void;
+    canLinkMaterials: boolean;
 
 }
 
-const NodeContextMenu = ( { x, y, startViewing, deleteNode, duplicateNode }: NodeContextMenuProps ) => {
+/** Figma `Menu / Flow / CanvasAndNodeContextMenus` (node): edit, duplicate, link materials, delete. */
+const NodeContextMenu = ( { x, y, startViewing, deleteNode, duplicateNode, linkMaterials, canLinkMaterials }: NodeContextMenuProps ) => {
     return (
-        <Card style={{ left: x, top: y }} className="relative w-50 z-5 shadow-xl">
-            <CardHeader>
-                <CardTitle>タスク操作</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-1.5">
-                <Button variant="ghost" className="justify-start" onClick={startViewing}> 編集 </Button>
-                <Button variant="ghost" className="justify-start" onClick={deleteNode}> 削除 </Button>
-                <Button variant="ghost" className="justify-start" onClick={duplicateNode}> 複製 </Button>
-            </CardContent>
-        </Card>
+        <div role="menu" aria-label="タスク操作" style={{ left: x, top: y }} className={MENU_CLASS}>
+            <button role="menuitem" className={MENU_ITEM} onClick={startViewing}> タスクを編集 </button>
+            <button role="menuitem" className={MENU_ITEM} onClick={duplicateNode}> 複製する </button>
+            <button role="menuitem" className={cn( MENU_ITEM, !canLinkMaterials && "cursor-not-allowed opacity-45 hover:bg-transparent" )} onClick={linkMaterials} disabled={!canLinkMaterials} title={ canLinkMaterials ? undefined : "ツリーを保存してからリンクできます" }> マテリアルを紐づけ </button>
+            <button role="menuitem" className={cn( MENU_ITEM, "text-destructive" )} onClick={deleteNode}> 削除する </button>
+        </div>
     )
 }
 

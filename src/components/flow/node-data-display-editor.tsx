@@ -1,31 +1,32 @@
 "use client"
 
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../ui/card"
-
 import { DurationField } from "@/components/ui/duration-field";
 import z from "zod/v4";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { TaskNodeType } from "@/types/flow";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldDescription } from "../ui/field";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Checkbox } from "../ui/checkbox";
-import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { GripVertical } from "lucide-react";
 import { isLoadingAtom } from "../miscellaneous/loading-overlay";
 import { useSetAtom } from "jotai/react";
 import NodeMaterialsPicker from "./node-materials-picker";
-
+import { MetaChip, PANEL_BUTTON_DANGER, PANEL_BUTTON_DARK, PANEL_BUTTON_TEAL, PANEL_INPUT, PanelField, PanelSection, TaskPanelShell } from "./task-panel-parts";
+import { taskMinutes } from "@/lib/timer/suggest";
+import { formatMinutes } from "@/components/project/journey/format";
+import { Repeat, Timer } from "lucide-react";
 
 interface Props {
 
     selectedNode: TaskNodeType;
-    onPointerDown: (event: React.PointerEvent) => void;
     requiresSaveAction: () => void;
     project_id: string;
+    /** the user chose タスクを編集 in the menu: open straight in edit mode */
+    startEditing?: boolean;
+    /** 削除: the parent confirms and removes the node */
+    onDelete: () => void;
 
 }
 
@@ -54,7 +55,10 @@ export const nodeDetailsFormSchema = z.object({
 
 })
 
-const NodeDataDisplayEditor = ( { selectedNode, onPointerDown, requiresSaveAction, project_id }: Props ) => {
+const COLOR_INPUT = "h-8 w-24 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none disabled:opacity-60";
+
+/** Figma `Page / Project / Tree / Edit` panel: the details of the selected node (編集 turns the fields on, 保存 applies them to the canvas). */
+const NodeDataDisplayEditor = ( { selectedNode, requiresSaveAction, project_id, startEditing = false, onDelete }: Props ) => {
 
     const form = useForm({
 
@@ -82,7 +86,8 @@ const NodeDataDisplayEditor = ( { selectedNode, onPointerDown, requiresSaveActio
 
     })
 
-    const [ isEditing, setIsEditing ] = useState<boolean>(true)
+    const [ isEditing, setIsEditing ] = useState<boolean>( startEditing )
+    const [ linkedCount, setLinkedCount ] = useState<number | null>( null )
     const setIsLoading = useSetAtom(isLoadingAtom);
     const { isSubmitting } = form.formState;
 
@@ -99,12 +104,12 @@ const NodeDataDisplayEditor = ( { selectedNode, onPointerDown, requiresSaveActio
 
                 label: data.task_name,
                 task: {
-                    
+
                     ...data,
                     repetitions_completed: selectedNode.data.task.repetitions_completed ?? 0,
                     isRoot: selectedNode.data.task.isRoot ?? false,
                     isCompleted: selectedNode.data.task.isCompleted ?? false
-                
+
                 }
 
             }
@@ -119,199 +124,175 @@ const NodeDataDisplayEditor = ( { selectedNode, onPointerDown, requiresSaveActio
 
     useEffect( ( ) => {
 
-        setIsEditing( true );
+        setIsEditing( startEditing );
         form.reset( selectedNode.data.task );
         form.setValues( selectedNode.data.task )
 
-    }, [ selectedNode ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ selectedNode, startEditing ])
+
+    const task = selectedNode.data.task;
+    const minutes = task.isAction ? taskMinutes( task.time_limit ) : 0;
+
+    const chips = (
+        <>
+            { linkedCount !== null && <MetaChip title="紐づけたマテリアル">📎 {linkedCount}</MetaChip> }
+            { task.isAction && task.isLoop && <MetaChip tone="teal" title="繰り返しの進み具合"><Repeat className="size-3"/> {task.repetitions_completed ?? 0} / {task.repetitions_required}</MetaChip> }
+            { minutes > 0 && <MetaChip title="目安の時間"><Timer className="size-3"/> 目安 {formatMinutes( minutes, "0分" )}</MetaChip> }
+        </>
+    );
 
     return (
-        <Card className="min-w-100 shadow-xl opacity-80 [*]:select-none relative p-0">
-            <CardHeader onPointerDown={onPointerDown} className="relative cursor-grab active:cursor-grabbing pt-4 flex items-center">
-                <GripVertical className="select-none pointer-events-none stroke-gray-600! top-0.5 relative"/>
-                <CardTitle className="text-3xl">タスク詳細</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <form id="node-details-form" onSubmit={form.handleSubmit(onSubmit)}>
+        <TaskPanelShell
+            title="タスク詳細"
+            chips={chips}
+            footer={ isEditing
+                ? (
+                    <>
+                        <button type="button" className={PANEL_BUTTON_DARK} onClick={() => { form.reset( selectedNode.data.task ); setIsEditing( false ); }}> 取消 </button>
+                        <button type="submit" form="node-details-form" className={PANEL_BUTTON_TEAL} disabled={isSubmitting}> { isSubmitting ? "送信中..." : "保存" } </button>
+                    </>
+                )
+                : (
+                    <>
+                        <button type="button" className={PANEL_BUTTON_TEAL} onClick={() => setIsEditing( true )}> 編集 </button>
+                        <button type="button" className={PANEL_BUTTON_DANGER} onClick={onDelete}> 削除 </button>
+                    </>
+                )}
+        >
 
-                    <FieldGroup>
+            <form id="node-details-form" onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-[clamp(.5rem,1.6dvh,1.25rem)]">
 
-                        {/* Task Name */}
-                        <Controller
-                            name="task_name"
-                            disabled={!isEditing}
-                            control={form.control}
-                            render={ ( { field, fieldState } ) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="node-details-form-task-name"> タスクネーム </FieldLabel>
-                                    <Input { ...field } id="node-details-form-task-name" aria-invalid={fieldState.invalid} placeholder="ちょっとだけでも、これを達成するぞ！" autoComplete="off" />
-                                    { fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
-                        />
+                {/* Task Name */}
+                <Controller
+                    name="task_name"
+                    disabled={!isEditing}
+                    control={form.control}
+                    render={ ( { field, fieldState } ) => (
+                        <PanelField label="タスクネーム" htmlFor="node-details-form-task-name" error={fieldState.error?.message}>
+                            <Input { ...field } id="node-details-form-task-name" className={PANEL_INPUT} aria-invalid={fieldState.invalid} placeholder="ちょっとだけでも、これを達成するぞ！" autoComplete="off" />
+                        </PanelField>
+                    )}
+                />
 
-                        {/* Bg Color */}
-                        <Controller
-                            name="bg_color"
-                            control={form.control}
-                            disabled={!isEditing}
-                            render={ ( { field, fieldState } ) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="node-details-form-bg-color"> ノード色 </FieldLabel>
-                                    <Input { ...field } id="node-details-form-bg-color" type="color" aria-invalid={fieldState.invalid} placeholder="かっこいいのを選ぼう！" autoComplete="off" />
-                                    { fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
-                        />
+                {/* Bg Color */}
+                <Controller
+                    name="bg_color"
+                    control={form.control}
+                    disabled={!isEditing}
+                    render={ ( { field, fieldState } ) => (
+                        <PanelField label="ノード色" htmlFor="node-details-form-bg-color" error={fieldState.error?.message}>
+                            <Input { ...field } id="node-details-form-bg-color" type="color" className={COLOR_INPUT} aria-invalid={fieldState.invalid} placeholder="かっこいいのを選ぼう！" autoComplete="off" />
+                        </PanelField>
+                    )}
+                />
 
-                        {/* Text Color */}
-                        <Controller
-                            name="text_color"
-                            control={form.control}
-                            disabled={!isEditing}
-                            render={ ( { field, fieldState } ) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="node-details-form-text-color"> テキスト色 </FieldLabel>
-                                    <Input { ...field } id="node-details-form-text-color" type="color" aria-invalid={fieldState.invalid} placeholder="かっこいいのを選ぼう！" autoComplete="off" />
-                                    { fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
-                        />
+                {/* Text Color */}
+                <Controller
+                    name="text_color"
+                    control={form.control}
+                    disabled={!isEditing}
+                    render={ ( { field, fieldState } ) => (
+                        <PanelField label="テキスト色" htmlFor="node-details-form-text-color" error={fieldState.error?.message}>
+                            <Input { ...field } id="node-details-form-text-color" type="color" className={COLOR_INPUT} aria-invalid={fieldState.invalid} placeholder="かっこいいのを選ぼう！" autoComplete="off" />
+                        </PanelField>
+                    )}
+                />
 
-                        {/* Description */}
-                        <Controller
-                            name="description"
-                            control={form.control}
-                            disabled={!isEditing}
-                            render={ ( { field, fieldState } ) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="node-details-form-description"> 説明（選択） </FieldLabel>
-                                    <Textarea className="max-h-[16vh]" {...field} id="node-details-form-description" aria-invalid={fieldState.invalid} placeholder="説明入れたほうがわかりやすい！" autoComplete="off" />
-                                    { fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
-                        />
+                {/* Description */}
+                <Controller
+                    name="description"
+                    control={form.control}
+                    disabled={!isEditing}
+                    render={ ( { field, fieldState } ) => (
+                        <PanelField label="説明（選択）" htmlFor="node-details-form-description" error={fieldState.error?.message}>
+                            <Textarea { ...field } id="node-details-form-description" className={`${PANEL_INPUT} max-h-[16vh] min-h-[clamp(4rem,9dvh,6rem)] resize-none`} aria-invalid={fieldState.invalid} placeholder="説明入れたほうがわかりやすい！" autoComplete="off" />
+                        </PanelField>
+                    )}
+                />
 
-                        <div className="flex gap-3 items-center justify-start">
-                            <h3 className={`${!isAction && 'opacity-65'} text-2xl font-medium`}> 行動詳細 </h3>
-
-                            <Controller
-                                name="isAction"
-                                control={form.control}
+                <PanelSection dim={!isAction} addon={
+                    <Controller
+                        name="isAction"
+                        control={form.control}
+                        disabled={!isEditing}
+                        render={ ( { field } ) => (
+                            <Checkbox
+                                id="node-details-form-is-action"
+                                aria-label="行動にする"
                                 disabled={!isEditing}
-                                render={ ( { field } ) => (
-
-                                        <Checkbox
-
-                                            id="node-details-form-is-action"
-                                            disabled={!isEditing}
-                                            className="select-none border-black/50"
-                                            checked={ field.value }
-                                            onCheckedChange={field.onChange}
-
-                                        />
-
-                                )}
+                                className="select-none border-white/70"
+                                checked={ field.value }
+                                onCheckedChange={field.onChange}
                             />
+                        )}
+                    />
+                }> 実行設定 </PanelSection>
 
-                        </div>
+                {/* Time Limit */}
+                <Controller
+                    name="time_limit"
+                    control={form.control}
+                    disabled={!isEditing}
+                    render={({ field, fieldState }) => (
+                        <PanelField label="時間制限" htmlFor="node-details-form-time-limit" error={fieldState.error?.message}>
+                            <p className="text-[0.7rem] text-white/60">＊設定しないなら無制限　＊参考値なので実際は柔軟にやりましょう</p>
+                            <DurationField
+                                id="node-details-form-time-limit"
+                                value={field.value}
+                                onChange={field.onChange}
+                                maxHours={10}
+                                disabled={!isEditing || !isAction}
+                                aria-invalid={fieldState.invalid}
+                                className="mt-1 justify-end"
+                            />
+                        </PanelField>
+                    )}
+                />
 
-                        {/* Time Limit */}
-                        <Controller
-                            name="time_limit"
-                            control={form.control}
-                            disabled={!isEditing}
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <FieldLabel htmlFor="node-details-form-time-limit"> 時間制限 </FieldLabel>
-                                    <FieldDescription> ＊設定しないなら無制限 </FieldDescription>
-                                    <FieldDescription> ＊参考値なので実際は柔軟にやりましょう </FieldDescription>
-                                    <DurationField
-                                        id="node-details-form-time-limit"
-                                        value={field.value}
-                                        onChange={field.onChange}
-                                        maxHours={10}
-                                        disabled={!isEditing || !isAction}
-                                        aria-invalid={fieldState.invalid}
-                                    />
-                                    {fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
-                        />
-
-                        {/* Repetition Related */}
-                        <Controller
-                            name="repetitions_required"
-                            control={form.control}
-                            disabled={!isEditing}
-                            render={ ( { field, fieldState } ) => (
-                                <Field data-invalid={fieldState.invalid}>
-                                    <div className="flex gap-3 items-center justify-end">
-
-                                        { /* isLoop */ }
-                                        <Controller
-                                            name="isLoop"
-                                            control={form.control}
-                                            disabled={!isEditing}
-                                            render={({ field }) => (
-
-                                                    <Checkbox
-
-                                                        id="node-details-form-isLoop"
-                                                        disabled={!isEditing || !isAction}
-                                                        className="select-none border-black/50"
-                                                        checked={ field.value }
-                                                        onCheckedChange={field.onChange}
-
-                                                    />
-
-                                            )}
+                {/* Repetition Related */}
+                <Controller
+                    name="repetitions_required"
+                    control={form.control}
+                    disabled={!isEditing}
+                    render={ ( { field, fieldState } ) => (
+                        <PanelField
+                            label="繰り返す回数"
+                            htmlFor="node-details-form-reptitions-required"
+                            error={fieldState.error?.message}
+                            labelAddon={
+                                <Controller
+                                    name="isLoop"
+                                    control={form.control}
+                                    disabled={!isEditing}
+                                    render={({ field: loop }) => (
+                                        <Checkbox
+                                            id="node-details-form-isLoop"
+                                            aria-label="繰り返しにする"
+                                            disabled={!isEditing || !isAction}
+                                            className="select-none border-white/70"
+                                            checked={ loop.value }
+                                            onCheckedChange={loop.onChange}
                                         />
-
-                                        <FieldLabel htmlFor="node-details-form-repetitions-required"> 繰り返す回数 </FieldLabel>
-
-                                    </div>
-                                    <Input { ...field } value={field.value == null ? "" : String(field.value)} disabled={!isLoop || !isEditing || !isAction} id="node-details-form-reptitions-required" type="number" step={1} aria-invalid={fieldState.invalid} placeholder="練習なら毎日ちょっとでもやらないと！" autoComplete="off" />
-                                    { fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
                                     )}
-                                </Field>
-                            )}
-                        />
+                                />
+                            }
+                        >
+                            <Input { ...field } value={field.value == null ? "" : String(field.value)} disabled={!isLoop || !isEditing || !isAction} id="node-details-form-reptitions-required" type="number" step={1} className={PANEL_INPUT} aria-invalid={fieldState.invalid} placeholder="練習なら毎日ちょっとでもやらないと！" autoComplete="off" />
+                        </PanelField>
+                    )}
+                />
 
-                    </FieldGroup>
+            </form>
 
-                </form>
-                {/* the root goal can't hold materials */}
-                { !selectedNode.data.task.isRoot && (
-                    <div className="mt-6 border-t pt-3">
-                        <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} />
-                    </div>
-                ) }
-            </CardContent>
-            <CardFooter className="flex gap-1.5 items-center">
-                <Button className="basis-0 grow bg-red-300 text-black hover:bg-red-400" type="button" disabled={!isEditing}　onClick={() => setIsEditing(false)}> 取消 </Button>
-                {
-                    (!isEditing) ?
-                        <Button type="button" className="basis-0 grow bg-blue-500 hover:bg-blue-600"   onClick={(event) => {
-                            event.preventDefault()
-                            event.stopPropagation()
-                            setIsEditing(true)
-                        }}> 編集 </Button>
-                        : <Button type="submit" form="node-details-form" className="basis-0 grow bg-green-500 hover:bg-green-600"> { isSubmitting ? "送信中..." : "保存" } </Button>
-                }
-            </CardFooter>
-        </Card>
+            {/* the root goal can't hold materials */}
+            { !task.isRoot && (
+                <div className="mt-[1.4dvh] border-t border-deep pt-3">
+                    <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} taskName={task.task_name} onLinkedCount={setLinkedCount}/>
+                </div>
+            ) }
+
+        </TaskPanelShell>
     )
 }
 

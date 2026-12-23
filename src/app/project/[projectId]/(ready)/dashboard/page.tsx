@@ -1,37 +1,23 @@
-import PageShell from '@/components/layout/page-shell';
-import ProjectDashboardProgressPanel from '@/components/project/dashboard/project-dashboard-progress-panel';
-import ProjectDashboardJourneyLink from '@/components/project/dashboard/project-dashboard-journey-link';
+import CarryOverDialog from '@/components/project/schedule/carry-over-dialog';
 import ProjectDashboardNextAction from '@/components/project/dashboard/project-dashboard-next-action';
-import ProjectDashboardSchedule, { type DashboardScheduleDay } from '@/components/project/dashboard/project-dashboard-schedule';
+import ProjectDashboardView from '@/components/project/dashboard/project-dashboard-view';
+import ProjectPausedView from '@/components/project/dashboard/project-paused-view';
 import { dayCountsOf, loadScheduleView, type ScheduleView } from '@/lib/schedule/data';
 import { entriesForDay, overdueEntries } from '@/lib/schedule/days';
-import CarryOverDialog from '@/components/project/schedule/carry-over-dialog';
 import { isPending } from '@/lib/schedule/rules';
 import { getProject } from '@/lib/projects';
 import { loadNextActionSummary } from '@/lib/next-action/data';
 import { NEXT_ACTION_ENABLED } from '@/lib/next-action/config';
 import { OnAirRecord } from '@/types/records';
-import ProjectDashboardCharacter from '@/components/project/character/project-dashboard-character';
 import { createClient, requireUser } from '@/utils/supabase/server';
-import ProjectDashboardStreaks from '@/components/project/dashboard/project-dashboard-streaks';
 import { loadInventorySummary } from '@/lib/inventory/data';
 import { getActiveTask, getPendingReport } from '../onair/serverActions';
 import { canStartSpontaneous } from '@/lib/spontaneous/gate';
-
-/** How many later days with unfinished entries the dashboard card lists. */
-import ProjectDashboardPhase from '@/components/project/dashboard/project-dashboard-phase';
-import { projectBlockedMessage } from '@/lib/phases/lifecycle';
-import { loadRoadmap } from '@/lib/phases/data';
-
-const UPCOMING_DAYS = 2;
-
-function upcomingDays( view: ScheduleView ): DashboardScheduleDay[] {
-
-    const keys = [ ...new Set( view.entries.filter( e => e.state === "open" && e.dayKey > view.todayKey ).map( e => e.dayKey ) ) ].sort().slice( 0, UPCOMING_DAYS );
-
-    return keys.map( key => ( { key, entries: entriesForDay( view.entries, key, view.todayKey ).filter( isPending ) } ) );
-
-}
+import { buildLevelCurve, getLevelState } from '@/lib/character/level';
+import { CHARACTER_LEVEL_CAP } from '@/lib/character/roster';
+import { REWARD_DAY_TIMEZONE } from '@/lib/rewards/config';
+import { addDaysToKey, dateKeyInZone, isoWeekdayOfKey } from '@/lib/rewards/streaks';
+import { getWeekProgress } from './serverActions';
 
 const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]/dashboard"> ) => {
 
@@ -39,10 +25,16 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
 
     const project: Project = await getProject( projectId );
 
+    // a paused, completed or archived project shows its own page instead of the dashboard
+    if( project.status !== "active" ) return <ProjectPausedView projectId={projectId} name={project.name} status={project.status} version={project.roadmap_version}/>;
+
     const supabase = await createClient();
     const user = await requireUser( supabase );
 
-    const [ activeTask, pendingReport, nextAction, schedule, inventory ]: [ OnAirRecord | null, { id: number } | null, Awaited<ReturnType<typeof loadNextActionSummary>>, ScheduleView | null, Awaited<ReturnType<typeof loadInventorySummary>> ] = await Promise.all( [
+    const todayKey = dateKeyInZone( new Date(), REWARD_DAY_TIMEZONE );
+    const weekStartKey = addDaysToKey( todayKey, -( isoWeekdayOfKey( todayKey ) - 1 ) );
+
+    const [ activeTask, pendingReport, nextAction, schedule, inventory, initialDays ]: [ OnAirRecord | null, { id: number } | null, Awaited<ReturnType<typeof loadNextActionSummary>>, ScheduleView | null, Awaited<ReturnType<typeof loadInventorySummary>>, Awaited<ReturnType<typeof getWeekProgress>> ] = await Promise.all( [
         getActiveTask( projectId ),
         getPendingReport( projectId ),
         loadNextActionSummary( supabase, projectId ),
@@ -50,23 +42,41 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
         loadScheduleView( supabase, projectId ).catch( e => { console.error( "[schedule] dashboard", e instanceof Error ? e.message : e ); return null; } ),
         // never throws (null when the inventory can't be read)
         loadInventorySummary( supabase, projectId, user.id ),
+        getWeekProgress( projectId, weekStartKey ),
     ] );
 
-    const roadmap = await loadRoadmap(supabase, projectId);
+    const character = project.activeCharacter;
+    const level = Number( character.level ) || 1;
+    const xpProgress = level >= CHARACTER_LEVEL_CAP ? 1 : getLevelState( Number( character.growth_xp ) || 0, buildLevelCurve( character.characters?.growth_step ) ).progress;
 
+    const todayAll = schedule ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ) : [];
+    const todayPending = todayAll.filter( isPending ).length;
+    const blocked = !!activeTask || !!pendingReport;
     // 単発タスク: only when today's plan is done and no task or report is open
-    const todayPending = schedule ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( isPending ).length : null;
-    const spontaneousOk = project.status === "active" && todayPending !== null && canStartSpontaneous( { todayPending, hasOpenRecord: !!activeTask || !!pendingReport } );
+    const spontaneousOk = !!schedule && canStartSpontaneous( { todayPending, hasOpenRecord: blocked } );
+
+    const counts = schedule ? dayCountsOf( schedule ) : {};
+    const pendingByDay = Object.fromEntries( Object.entries( counts ).map( ( [ key, c ] ) => [ key, c.pending ] ) );
 
     return (
-        <PageShell size="xl">
-            {project.status !== "active" && <p className="rounded-xl border bg-muted p-3 text-sm">{projectBlockedMessage[project.status]}</p> }
-            {/* xl: character | next action + schedule | streaks + week + journey. lg: the third column goes under the character */}
-            <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-            <ProjectDashboardCharacter activeTask={activeTask} project={project}/>
-            <div className="flex min-w-0 flex-col gap-3">
-                <ProjectDashboardPhase supabase={supabase} projectId={projectId} phases={roadmap.phases}/>
-                { NEXT_ACTION_ENABLED && <ProjectDashboardNextAction
+        <>
+            <ProjectDashboardView
+                project={project}
+                activeTask={activeTask}
+                characterName={character.characters?.name ?? ""}
+                givenName={character.given_name}
+                level={level}
+                xpProgress={xpProgress}
+                streak={inventory?.streak ?? null}
+                dailyStreak={inventory?.dailyStreak ?? 0}
+                todayKey={todayKey}
+                startDayKey={dateKeyInZone( new Date( project.created_at ), REWARD_DAY_TIMEZONE )}
+                initialDays={initialDays}
+                pendingByDay={pendingByDay}
+                todayEntries={ todayAll.filter( e => e.state === "open" || e.state === "done" ) }
+                blocked={blocked}
+                canStartSpontaneous={spontaneousOk}
+                extra={ NEXT_ACTION_ENABLED ? <ProjectDashboardNextAction
                     projectId={projectId}
                     saved={nextAction.saved}
                     hasDraft={nextAction.hasDraft}
@@ -74,28 +84,10 @@ const ProjectPageDashboard = async ( { params }: PageProps<"/project/[projectId]
                     todayKey={nextAction.todayKey}
                     hasActiveTask={!!activeTask}
                     hasPendingReport={!!pendingReport}
-                    scheduleGate={nextAction.scheduleGate}/> }
-                { project.status === "active" && schedule && (
-                    <CarryOverDialog projectId={projectId} todayKey={schedule.todayKey} goalKey={schedule.goalKey} entries={ overdueEntries( schedule.entries ) }/>
-                ) }
-                { project.status === "active" && schedule && (
-                    <ProjectDashboardSchedule
-                        projectId={projectId}
-                        todayKey={schedule.todayKey}
-                        today={ entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( isPending ) }
-                        upcoming={ upcomingDays( schedule ) }
-                        hasActiveTask={!!activeTask}
-                        hasPendingReport={!!pendingReport}
-                        canStartSpontaneous={spontaneousOk}/>
-                ) }
-            </div>
-            <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 xl:col-start-auto">
-                { inventory && <ProjectDashboardStreaks projectId={projectId} streak={inventory.streak} dailyStreak={inventory.dailyStreak} unclaimed={inventory.unclaimed}/> }
-                <ProjectDashboardProgressPanel project={project} scheduleCounts={ schedule ? dayCountsOf( schedule ) : {} }/>
-                <ProjectDashboardJourneyLink projectId={projectId} pendingReportId={pendingReport?.id ?? null}/>
-            </div>
-            </div>
-        </PageShell>
+                    scheduleGate={nextAction.scheduleGate}/> : null }
+            />
+            { schedule && <CarryOverDialog projectId={projectId} todayKey={schedule.todayKey} goalKey={schedule.goalKey} entries={ overdueEntries( schedule.entries ) }/> }
+        </>
     )
 }
 

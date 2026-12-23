@@ -8,15 +8,15 @@ import { stripTrailingPeriods } from "@/lib/text/trailing-period";
  * 「ミニツール」 line of a journey entry (MVP 8.9): the counter value with what the user said it
  * counted, the calculator use and the mini-timer runs. Renders nothing when no tool was used.
  */
-export default function JourneyMiniTools( { usage, clarifications }: { usage: MiniToolsUsage | null; clarifications: readonly ClarificationEntry[] } ) {
+export default function JourneyMiniTools( { usage, clarifications, blockClassName = "flex flex-col gap-2" }: { usage: MiniToolsUsage | null; clarifications: readonly ClarificationEntry[]; blockClassName?: string } ) {
 
     if( !hasMiniToolsUsage( usage ) ) return null;
 
     const purpose = counterPurposeOf( clarifications );
 
     return (
-        <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">ミニツール</h3>
+        <section className={`flex flex-col gap-2 ${blockClassName}`}>
+            <h3 className="text-[clamp(.95rem,1.05vw,1.25rem)] font-medium">ミニツール</h3>
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
                 { usage.counter > 0 && (
                     <li className="inline-flex items-center gap-1.5">

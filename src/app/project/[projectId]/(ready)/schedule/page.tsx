@@ -1,10 +1,10 @@
 import PageShell from "@/components/layout/page-shell";
-import ScheduleBoard from "@/components/project/schedule/schedule-board";
+import ScheduleScreen from "@/components/project/schedule/schedule-screen";
 import { describeScheduleError } from "@/lib/schedule/errors";
 import { loadScheduleView, scheduleWeeksOf } from "@/lib/schedule/data";
 import { createClient } from "@/utils/supabase/server";
-import { CalendarDays } from "lucide-react";
 import { PhaseSetupLink } from "@/components/project/roadmap/phase-view";
+import { fetchGraph } from "../tree/serverActions";
 
 const ProjectSchedulePage = async ( { params }: PageProps<"/project/[projectId]/schedule"> ) => {
 
@@ -23,17 +23,17 @@ const ProjectSchedulePage = async ( { params }: PageProps<"/project/[projectId]/
 
     if( !loadError && !view ) return <PageShell size="md"><PhaseSetupLink projectId={projectId}/></PageShell>;
 
-    return (
-        <PageShell size="xl">
-                <div className="flex flex-col gap-1">
-                    <h1 className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-6"/> スケジュール </h1>
-                    <p className="text-sm text-muted-foreground"> これからの日に、ゴールツリーのタスクを自分で割り当てます。AIに手伝ってもらいたいときはアシスタントに頼んでください。 </p>
-                </div>
-                { view
-                    ? <ScheduleBoard initialView={view} { ...scheduleWeeksOf( view ) }/>
-                    : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"> { loadError } </p> }
+    if( !view ) return (
+        <PageShell size="md">
+            <h1 className="text-xl font-semibold">スケジュール</h1>
+            <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground"> { loadError } </p>
         </PageShell>
     );
+
+    // the goal tree of the same phase, shown read-only beside the week
+    const { nodes, edges } = await fetchGraph( projectId );
+
+    return <ScheduleScreen initialView={view} { ...scheduleWeeksOf( view ) } nodes={nodes} edges={edges}/>;
 
 };
 

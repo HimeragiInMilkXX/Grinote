@@ -2,7 +2,7 @@
 
 import type { TaskNodeType } from "@/types/flow"
 import { Handle, NodeProps, Position, useNodeId } from "@xyflow/react"
-import { Repeat, StickyNote, Check } from 'lucide-react';
+import { Repeat, StickyNote, Check, RadioTower } from 'lucide-react';
 import PlainTextToolTip from "../miscellaneous/plain-text-tooltip";
 import { useAtomValue } from "jotai";
 import { activeTaskNodeIdAtom, hasActiveTaskAtom } from "./flow-client";
@@ -23,10 +23,8 @@ const HIGHLIGHT_BADGE = {
     practice: "bg-sky-400 text-sky-950",
 } as const;
 
-// an outline, so it can sit together with the next-action ring (box-shadow) on the same node;
-// with a ring (2px offset + 3px) it goes outside of it
-const scheduleOutline = ( withRing: boolean ) => `outline-3 outline-violet-400 ${withRing ? "outline-offset-[7px]" : "outline-offset-2"}`;
-const SCHEDULE_BADGE = "bg-violet-400 text-violet-950";
+// Figma `Badge / TodaySchedule`: a purple pill on the top edge of the node
+const SCHEDULE_BADGE = "bg-violet-500 text-white";
 
 const scheduleBadgeText = ( h: ScheduleHighlight ) =>
     `今日${h.count > 1 ? ` ×${h.count}` : ""}`;
@@ -45,12 +43,13 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
             children={
 
                 <div
-                    className={`task-node p-3 rounded-[3px] w-max min-w-36 max-w-60 text-center hover:shadow-sm border border-gray-700 ${data.task.isCompleted && '*:pointer-events-none opacity-30'} ${nextActionRole ? HIGHLIGHT_RING[ nextActionRole ] : ''} ${scheduled ? scheduleOutline( !!nextActionRole ) : ''}`}
-                    style={{ backgroundColor: data.task.bg_color ?? "#fff", color: data.task.text_color ?? "#000" }}
+                    className={`task-node p-3 w-max min-w-36 max-w-60 text-center border-2 border-[#562f4a] shadow-[4px_4px_4px_0_#00000040] ${data.task.isCompleted && '*:pointer-events-none opacity-30'} ${nextActionRole ? HIGHLIGHT_RING[ nextActionRole ] : ''}`}
+                    // nodes without their own colours use the Figma plum node
+                    style={{ backgroundColor: data.task.bg_color ?? "#33152a", color: data.task.text_color ?? "#ffffff" }}
                     >
                     <div className="rounded-[3px]">
                         { !data.task.isRoot && <Handle type="target" position={Position.Left} id="target" />}
-                        <div className="font-normal text-[12px] leading-[18px] break-words line-clamp-3" title={data.task.task_name}>{data.task.task_name}</div>
+                        <div className="font-medium text-[13px] leading-[18px] break-words line-clamp-3" title={data.task.task_name}>{data.task.task_name}</div>
                         <Handle type="source" position={Position.Right} id="source" />
                     </div>
                     { nextActionRole && (
@@ -59,14 +58,12 @@ const TaskNode =( { data, draggable: isEditing }: NodeProps<TaskNodeType> ) => {
                         </span>
                     ) }
                     { scheduled && (
-                        <span className={`pointer-events-none absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-px text-[9px] font-bold whitespace-nowrap shadow-sm ${SCHEDULE_BADGE}`}>
+                        <span className={`pointer-events-none absolute -top-2.5 right-4 rounded-full px-2 py-px text-[10px] font-bold whitespace-nowrap shadow-sm ${SCHEDULE_BADGE}`}>
                             { scheduleBadgeText( scheduled ) }
                         </span>
                     ) }
                     { isRunning && (
-                        <span className="pointer-events-none absolute -top-3 right-0 rounded-full bg-rose-500 px-1.5 py-px text-[9px] font-bold whitespace-nowrap text-white shadow-sm">
-                            実行中
-                        </span>
+                        <RadioTower role="img" aria-label="実行中" className="action-attached-icon pointer-events-none absolute -top-4 right-6 stroke-rose-500!" size={22} strokeWidth={2.5}/>
                     ) }
                     { data.task.isCompleted && <Check className="action-attached-icon absolute -left-2.25 -top-2.25 stroke-green-600!" size={24} strokeWidth={4}/> }
                     { data.task.isLoop && <Repeat className="action-attached-icon absolute -right-1.75 -top-2 stroke-black!" size={16} strokeWidth={2.5}/> }

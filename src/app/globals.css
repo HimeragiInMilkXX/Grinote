@@ -225,11 +225,23 @@
   }
 }
 
+/* Figma tree: teal border for the selected node, small light handles, thin dark edges on the plum canvas */
 .react-flow__node.selected .task-node {
 
-  @apply ring-[0.5px];
+  border-color: var(--grinote-teal);
 
 }
+
+.react-flow__node .react-flow__handle {
+
+  width: 10px;
+  height: 10px;
+  border: 0;
+  background: #cacaca;
+
+}
+
+.react-flow__node:focus-visible .task-node { outline: 2px solid var(--grinote-teal); outline-offset: 2px; }
 
 .react-flow__node .task-node { @apply transition-all }
 

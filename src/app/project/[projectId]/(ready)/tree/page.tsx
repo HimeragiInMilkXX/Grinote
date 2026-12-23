@@ -48,12 +48,8 @@ export default async function ProjectPageTree({ searchParams, params }: PageProp
     return (
         <>
             <PhaseContext page="tree" phaseId={phase.id}/>
-            <div className="pointer-events-none absolute top-14 left-1/2 z-10 flex max-w-[55vw] -translate-x-1/2 flex-col items-center gap-1 text-center">
-                <h1 className="truncate rounded-full bg-background/90 px-3 py-1 text-sm font-semibold max-w-full">{title}</h1>
-                {readOnly && <p className="rounded-md border bg-background px-3 py-1 text-xs">{notice ?? "閲覧のみ"}</p>}
-            </div>
             <ReactFlowProvider key={phase.id}>
-                <FlowClient phaseId={phase.id} readOnly={readOnly} hasActiveTask={nodeTaskOpen}
+                <FlowClient phaseId={phase.id} readOnly={readOnly} hasActiveTask={nodeTaskOpen} title={title} notice={ readOnly ? ( notice ?? "閲覧のみ" ) : notice } pendingReportId={pendingReport?.id ?? null}
                     spontaneousOpen={spontaneousOpen} canStartSpontaneous={spontaneousGate?.canStart}
                     activeNodeId={activeTask?.node_id ?? pendingReport?.node_id ?? null}
                     saveGraphToNodes={saveGraphToNodes}

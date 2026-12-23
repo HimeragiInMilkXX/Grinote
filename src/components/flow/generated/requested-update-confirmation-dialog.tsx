@@ -1,7 +1,5 @@
 "use client"
 
-import { Button } from "../../ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/dialog"
 import PreviewClient from "./preview-client";
 import { ReactFlowProvider } from "@xyflow/react";
 import { useSetAtom } from "jotai";
@@ -9,6 +7,8 @@ import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer
 import { buildPreviewGraph, type ApplyResult, type Graph } from "@/lib/tree/tree-changes";
 import { getLayoutedElements } from "@/app/project/[projectId]/(ready)/tree/clientActions";
 import { ChangeList, DiffCountBadges, KindBadge } from "./change-format";
+import TrapeziumPanel from "@/components/layout/trapezium-panel";
+import { PANEL_BUTTON_DANGER, PANEL_BUTTON_TEAL, TaskPanelShell } from "../task-panel-parts";
 
 type Props = {
 
@@ -23,11 +23,18 @@ type Props = {
 
 }
 
+/**
+ * The AI's tree proposal as its own full-screen view, laid out like `Tree / Edit`: the preview graph on the canvas (hover a node for its
+ * data) and, on the trapezium, the list of suggested edits with a fixed 適用 / 破棄 pair. Nothing is applied before 適用, and the
+ * applied tree still has to be saved.
+ */
 const RequestedUpdateConfirmationPanel = ( { isOpen, onConfirm, onDecline, getPreview, goal, warnings = [] }: Props ) => {
 
     const setAssistantDrawerOpen = useSetAtom(assistantDrawerOpenAtom);
 
-    const preview = isOpen ? getPreview() : null;
+    if( !isOpen ) return null;
+
+    const preview = getPreview();
     const result = preview?.result;
     const hasErrors = !!result && result.errors.length > 0;
 
@@ -40,64 +47,74 @@ const RequestedUpdateConfirmationPanel = ( { isOpen, onConfirm, onDecline, getPr
     const allWarnings = [ ...warnings, ...( result?.warnings ?? [] ) ];
 
     return (
-        <Dialog open={isOpen}>
-            <DialogContent className="max-w-none! w-[80vw]" showCloseButton={false}>
-                <DialogHeader>
-                    <DialogTitle> AIの変更案がまだ反映されていません </DialogTitle>
-                    <DialogDescription>
-                        { goal ? `${goal}：` : "" }内容を確認して、適用するか破棄してください。適用後もツリーを保存するまで反映されません。
-                    </DialogDescription>
-                </DialogHeader>
+        <div role="dialog" aria-modal="true" aria-label="AIの変更案のプレビュー" className="fixed inset-0 z-30 overflow-hidden bg-plum text-white">
 
-                <div className="flex gap-4 min-h-0">
+            {/* the preview graph, beside the trapezium */}
+            <div className="absolute inset-y-0 left-0 right-[40%]">
+                { previewGraph && (
+                    <ReactFlowProvider>
+                        <PreviewClient initialNodes={previewGraph.nodes} initialEdges={previewGraph.edges}/>
+                    </ReactFlowProvider>
+                ) }
+            </div>
 
-                    <div className="flex-1 min-w-0 rounded-md border">
-                        { previewGraph && (
-                            <ReactFlowProvider>
-                                <PreviewClient initialNodes={previewGraph.nodes} initialEdges={previewGraph.edges}/>
-                            </ReactFlowProvider>
-                        ) }
-                    </div>
+            <h1 className="pointer-events-none absolute top-[5.2%] left-[34%] z-10 -translate-x-1/2 text-center text-[clamp(1.1rem,1.25vw,1.5rem)] font-medium whitespace-nowrap">
+                AIの変更案を確認しよう！
+            </h1>
 
-                    <aside className="w-80 shrink-0 flex flex-col gap-3 max-h-[60vh] overflow-y-auto text-sm">
+            <TrapeziumPanel shape="narrow" contentClassName="min-h-0">
 
-                        <div className="flex flex-wrap gap-1.5">
+                <TaskPanelShell
+                    title="AIの提案"
+                    footer={
+                        <>
+                            <button type="button" className={PANEL_BUTTON_DANGER} onClick={onDecline}> 破棄 </button>
+                            <button type="button" className={PANEL_BUTTON_TEAL} disabled={hasErrors} onClick={() => { onConfirm(); setAssistantDrawerOpen(false) }}> 適用 </button>
+                        </>
+                    }
+                >
+
+                    <div className="flex flex-col items-end gap-3 text-sm">
+
+                        { goal && <p className="text-base font-medium wrap-anywhere">{goal}</p> }
+
+                        <p className="text-xs text-white/65">
+                            内容を確認して、適用するか破棄してください。適用後もツリーを保存するまで反映されません。
+                        </p>
+
+                        <div className="flex flex-wrap justify-end gap-1.5">
                             <KindBadge kind="added"/> <KindBadge kind="updated"/> <KindBadge kind="moved"/> <KindBadge kind="deleted"/>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[11px] text-white/65">
                             ノードにカーソルを合わせると変更前後の内容を確認できます。緑の線は新しい接続、赤い点線は解除される接続です。
                         </p>
 
                         { result && <div className="flex items-center gap-2"><span className="text-xs font-medium">変更</span><DiffCountBadges diff={result.diff}/></div> }
-                        { result && <ChangeList diff={result.diff}/> }
+                        { result && <div className="w-full text-left"><ChangeList diff={result.diff}/></div> }
 
                         { allWarnings.length > 0 && (
-                            <ul className="list-disc rounded-md bg-amber-50 py-2 pr-2 pl-6 text-xs text-amber-900">
+                            <ul className="w-full list-disc rounded-md bg-highlight/15 py-2 pr-2 pl-6 text-left text-xs text-highlight">
                                 { allWarnings.map( w => <li key={w}>{w}</li> ) }
                             </ul>
                         ) }
 
                         { hasErrors && (
-                            <div className="rounded-md bg-red-50 p-2 text-xs text-red-800">
-                                <p className="font-medium mb-1"> 現在のツリーにはこの変更案を適用できません： </p>
+                            <div className="w-full rounded-md bg-destructive/15 p-2 text-left text-xs text-destructive">
+                                <p className="mb-1 font-medium"> 現在のツリーにはこの変更案を適用できません： </p>
                                 <ul className="list-disc pl-5"> { result!.errors.map( e => <li key={e}>{e}</li> ) } </ul>
+                                <button type="button" className="mt-2 cursor-pointer rounded bg-selected px-3 py-1.5 text-white outline-none hover:bg-selected/70 focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => { onDecline(); setAssistantDrawerOpen(true) }}>
+                                    破棄してAIに修正を依頼
+                                </button>
                             </div>
                         ) }
 
-                    </aside>
-                </div>
+                    </div>
 
-                <div className="flex gap-3 items-center">
+                </TaskPanelShell>
 
-                    <Button disabled={hasErrors} onClick={() => { onConfirm(); setAssistantDrawerOpen(false) }} variant="secondary" className="bg-green-300! hover:bg-green-400! cursor-pointer"> 適用 </Button>
-                    <Button onClick={onDecline} variant="secondary" className="bg-red-300! hover:bg-red-400! cursor-pointer"> 破棄 </Button>
-                    { hasErrors && (
-                        <Button onClick={() => { onDecline(); setAssistantDrawerOpen(true) }} variant="outline" className="cursor-pointer"> 破棄してAIに修正を依頼 </Button>
-                    ) }
+            </TrapeziumPanel>
 
-                </div>
-            </DialogContent>
-        </Dialog>
+        </div>
     )
 }
 

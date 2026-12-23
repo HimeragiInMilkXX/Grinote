@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FLOW_ARIA_LABELS } from "./aria-labels";
-import { ReactFlow, addEdge, Node, Edge, Connection, OnConnect, applyNodeChanges, applyEdgeChanges, Background, useReactFlow, ConnectionLineType, getOutgoers, EdgeMouseHandler, Panel, OnConnectStartParams, NodeMouseHandler, ReactFlowJsonObject, ReactFlowInstance, useNodesInitialized, NodeChange, EdgeChange, OnConnectEnd, IsValidConnection } from "@xyflow/react";
+import { ReactFlow, addEdge, Node, Edge, Connection, OnConnect, applyNodeChanges, applyEdgeChanges, Background, BackgroundVariant, useReactFlow, ConnectionLineType, getOutgoers, EdgeMouseHandler, Panel, OnConnectStartParams, NodeMouseHandler, ReactFlowJsonObject, ReactFlowInstance, useNodesInitialized, NodeChange, EdgeChange, OnConnectEnd, IsValidConnection } from "@xyflow/react";
 import useUndoable from "use-undoable";
 
 import '@xyflow/react/dist/style.css';
@@ -10,14 +10,10 @@ import TaskNode from "@/components/flow/task-node";
 import { TaskNodeType } from "@/types/flow";
 import FlowContextMenu from "@/components/flow/flow-context-menu";
 import NodeContextMenu from "@/components/flow/node-context-menu";
-import { motion, useDragControls } from "motion/react";
 import NodeDataDisplayEditor from "@/components/flow/node-data-display-editor";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Zap } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Plus, Redo2, Save, SquarePen, Trash2, Undo2, X, Zap } from "lucide-react";
 import NodeDataConfirmPanel from "@/components/flow/node-data-confirm-panel";
 import { getLayoutedElements } from "@/app/project/[projectId]/(ready)/tree/clientActions";
 import { toast } from "sonner";
@@ -42,6 +38,18 @@ import { getScheduleView } from "@/lib/schedule/actions";
 import { todayHighlights } from "@/lib/schedule/days";
 import type { ScheduleHighlight } from "@/lib/schedule/types";
 import { ActiveEffectsBadges } from "@/components/inventory/active-effects-badges";
+import TrapeziumPanel from "@/components/layout/trapezium-panel";
+import HideProjectNav from "@/components/navigation/hide-project-nav";
+import { appMenuHiddenAtom } from "@/components/navigation/app-menu";
+import { confirmDialog } from "@/components/miscellaneous/confirm-dialog";
+import { NodeMaterialsDialog } from "@/components/flow/node-materials-picker";
+import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer";
+import { getNodeDeleteImpact } from "@/app/project/[projectId]/(ready)/tree/serverActions";
+import { cn } from "@/lib/utils";
+
+// Where the tree may sit, as fractions of the canvas: the trapezium takes ~44% of the right side while a task is open and ~28%
+// while it is parked (1/3 outside the window); the sidebar takes the left side except in select mode.
+const fitRect = ( panelOpen: boolean, navVisible: boolean ) => ( { left: navVisible ? 0.11 : 0.05, right: panelOpen ? 0.55 : 0.71, top: 0.09, bottom: 0.85 } );
 
 const nodeTypes = {
     taskNode: TaskNode
@@ -71,6 +79,11 @@ interface FlowClientProps {
     nextActionHighlights?: Record<string, PlanItemRole>
     /** nodes with pending schedule entries today (highlighted) */
     scheduleHighlights?: Record<string, ScheduleHighlight>
+    /** page title (read by screen readers) and the phase / read-only notice under the heading */
+    title: string
+    notice?: string | null
+    /** record id of a finished task whose report is still pending */
+    pendingReportId?: number | null
 
 }
 
@@ -105,8 +118,8 @@ const createTaskNode = ( position: { x: number, y: number }, isLoop: boolean, is
         data: { label: name, task: {
 
             task_name: name,
-            bg_color: "#FFFFFF",
-            text_color: "#000000",
+            bg_color: "#33152A",
+            text_color: "#FFFFFF",
             description: "",
             time_limit: { hours: 0, minutes: 2, seconds: 0 },
             isLoop: isLoop,
@@ -124,36 +137,14 @@ const createTaskNode = ( position: { x: number, y: number }, isLoop: boolean, is
 
 }
 
-/** Floating panel that can be dragged by its header (the child must call `onPointerDown` from the header). */
-const DraggablePanel = ( { children }: { children: ( onPointerDown: ( e: React.PointerEvent ) => void ) => React.ReactNode } ) => {
+/** Boxed message at the bottom of the canvas (Figma `行動中は閲覧のみです`). */
+const BottomNotice = ( { tone = "default", children }: { tone?: "default" | "danger"; children: React.ReactNode } ) => (
+    <div className={cn( "pointer-events-auto flex flex-col items-center gap-2 bg-[#33152a]/80 px-6 py-3 text-center shadow-[4px_4px_4px_#00000040]", tone === "danger" ? "text-[clamp(1rem,1.25vw,1.5rem)] text-destructive" : "text-[clamp(.9rem,1vw,1.2rem)] text-white" )}>
+        {children}
+    </div>
+);
 
-    const dragControls = useDragControls();
-
-    return (
-        <motion.div
-            drag
-            dragControls={dragControls}
-            dragListener={false}
-            dragMomentum={false}
-            className="nodrag">
-            { children( e => dragControls.start(e) ) }
-        </motion.div>
-    )
-
-}
-
-/** Card shown in the bottom-center of the canvas. */
-const FlowNotice = ( { children }: { children: React.ReactNode } ) => (
-    <Panel position='bottom-center'>
-        <Card>
-            <CardContent className='flex flex-col gap-3'>
-                {children}
-            </CardContent>
-        </Card>
-    </Panel>
-)
-
-function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, canStartSpontaneous = false, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, phaseId, isInitialEditMode = true, nextActionHighlights, scheduleHighlights }: FlowClientProps ) {
+function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, canStartSpontaneous = false, activeNodeId = null, initialNodes, initialEdges, saveGraphToNodes, project_id, phaseId, isInitialEditMode = true, nextActionHighlights, scheduleHighlights, title, notice = null, pendingReportId = null }: FlowClientProps ) {
 
     // For onboarding
     const advanceTutorial = useTutorialStep( project_id );
@@ -202,8 +193,19 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
 
     const canEdit = !readOnly && !hasActiveTask && isEditMode;
 
+    // Figma `Tree / SelectTask`: picking a task hides the sidebar and the menu button
+    const pickMode = !isEditMode && !readOnly && !hasActiveTask;
+    const setAppMenuHidden = useSetAtom( appMenuHiddenAtom );
+    useEffect( () => {
+        setAppMenuHidden( pickMode );
+        return () => setAppMenuHidden( false );
+    }, [ pickMode, setAppMenuHidden ] );
+
+    // the assistant (AIにツリーを提案してもらう)
+    const setAssistantOpen = useSetAtom( assistantDrawerOpenAtom );
+
     // Helper functions for the graph
-    const { screenToFlowPosition, fitView } = useReactFlow();
+    const { screenToFlowPosition, fitView, getNodesBounds, setViewport } = useReactFlow();
 
 
     // Ref of the ReactFlow Div Element
@@ -255,6 +257,9 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
     const [ showNodeMenu, setShowNodeMenu ] = useState<boolean>(false);
     const [ menuPosition, setMenuPosition ] = useState<{ x: number, y: number }>();
     const [ showEditor, setShowEditor ] = useState<boolean>( false )
+    // タスクを編集 (menu) opens the panel straight in edit mode; a click only shows the details
+    const [ editIntent, setEditIntent ] = useState<boolean>( false )
+    const [ materialsDialogOpen, setMaterialsDialogOpen ] = useState<boolean>( false )
 
     // Close All Menus
     const closeAllMenus = () => {
@@ -494,6 +499,7 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
 
         setSelectedNode( node )
 
+        setEditIntent( false )
         setShowEditor( true )
 
     }
@@ -594,6 +600,33 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
         refocusToClient()
 
     };
+
+    /** The toolbar's ＋: a new action task in the middle of the visible canvas. */
+    const addTaskAtCenter = () => {
+
+        if( !canEdit ) return;
+
+        const rect = reactFlowRef.current?.getBoundingClientRect();
+        const point = { clientX: ( rect?.left ?? 0 ) + ( rect?.width ?? window.innerWidth ) * 0.45, clientY: ( rect?.top ?? 0 ) + ( rect?.height ?? window.innerHeight ) * 0.5 };
+
+        insertNewTask( { ...point, preventDefault() {}, stopPropagation() {} } as unknown as React.MouseEvent, false, true );
+
+    }
+
+    const toggleMode = () => {
+
+        if( readOnly || hasActiveTask ) return;
+        setIsEditMode( mode => !mode );
+
+    }
+
+    const askAssistantForTree = () => {
+
+        // the chat input can't be prefilled, so the drawer just opens: the user asks for the tree there
+        closeAllMenus();
+        setAssistantOpen( true );
+
+    }
 
     const layoutNodes = () => {
 
@@ -717,14 +750,46 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
     // Node Menu Options
     const startViewing = () => {
 
+        setEditIntent( true );
         setShowEditor(true);
         setShowNodeMenu( false );
 
     }
 
-    const deleteNode = () => {
+    /** Deleting asks first when the node is already saved (its links and evidence files go with it once the tree is saved). */
+    const deleteNode = async () => {
 
         if( hasActiveTask || !selectedNode ) return;
+
+        const node = selectedNode;
+        let impact: Awaited<ReturnType<typeof getNodeDeleteImpact>> | null = null;
+        setShowMenu( false );
+        setShowNodeMenu( false );
+
+        try { impact = await getNodeDeleteImpact( project_id, node.id ); } catch { /* ask without numbers */ }
+
+        // a node that was never saved just disappears
+        if( !impact || impact.saved ) {
+
+            const ok = await confirmDialog( {
+                title: `「${node.data.task.task_name}」を削除しますか？`,
+                description: impact
+                    ? `このタスクノードを削除します。保存すると、紐づけられたマテリアルリンク（${impact.materialLinks}件）と、過去の証拠ファイル（${impact.evidenceFiles}件）も削除されます。保存後は元に戻せません。`
+                    : "このタスクノードを削除します。保存すると、紐づけられたマテリアルリンクと過去の証拠ファイルも削除されます。保存後は元に戻せません。",
+                confirmLabel: "削除する",
+                cancelLabel: "キャンセル",
+                destructive: true,
+            } );
+
+            if( !ok ) return;
+
+        }
+
+        removeSelectedNode( node );
+
+    }
+
+    const removeSelectedNode = ( selectedNode: TaskNodeType ) => {
 
         setElements( current => ({
 
@@ -782,7 +847,7 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
 
         // Reject switching if not yet saved
         if( !isEditMode && requiresSaveAction ) {
-            alert("編集内容をまず保存してください")
+            toast.error("編集内容をまず保存してください", { position: "top-left" })
             setIsEditMode( true );
         }
 
@@ -831,8 +896,44 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
 
     }
 
+    // the panel (trapezium) is always there: parked 1/3 outside the window until a task is picked
+    const panelOpen = !hasActiveTask && showEditor && !!selectedNode;
+    const [ shownNode, setShownNode ] = useState<TaskNodeType | null>( null );
+    useEffect( () => { if( panelOpen ) setShownNode( selectedNode ); }, [ panelOpen, selectedNode ] );
+
+    // keep the whole tree visible beside the open panel (and use the free width again once it is parked)
+    const placedOnce = useRef( false );
+    useEffect( () => {
+
+        const el = reactFlowRef.current;
+        if( !nodesInitialized || !el || elements.nodes.length === 0 ) return;
+
+        const { width, height } = el.getBoundingClientRect();
+        const rect = fitRect( panelOpen, !pickMode );
+        const area = { x: rect.left * width, y: rect.top * height, w: ( rect.right - rect.left ) * width, h: ( rect.bottom - rect.top ) * height };
+        const bounds = getNodesBounds( elements.nodes );
+        if( bounds.width === 0 || bounds.height === 0 ) return;
+
+        const zoom = Math.min( 1.2, Math.max( 0.3, Math.min( area.w / bounds.width, area.h / bounds.height ) ) );
+        void setViewport(
+            { zoom, x: area.x + ( area.w - bounds.width * zoom ) / 2 - bounds.x * zoom, y: area.y + ( area.h - bounds.height * zoom ) / 2 - bounds.y * zoom },
+            { duration: placedOnce.current ? 350 : 0 },
+        );
+        placedOnce.current = true;
+
+    // only when the panel opens / closes or the nodes were measured: the user's own panning and zooming are left alone
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ panelOpen, pickMode, nodesInitialized ] );
+
+    const modeHeading = isEditMode ? "目標を細分化しよう！" : "タスクを選びましょう！";
+    const cannotToggle = readOnly || hasActiveTask;
+
     return (
-        <div className='w-full h-screen'>
+        <div className='relative h-dvh w-full overflow-hidden bg-plum'>
+
+            <h1 className="sr-only">{title}</h1>
+
+            <HideProjectNav hidden={pickMode}/>
 
             { (!nodesInitialized && elements.nodes.length !== 0) && <FlowProcessLoading/> }
 
@@ -842,6 +943,7 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
                 onInit={setRfInstance}
                 ref={reactFlowRef}
                 nodeTypes={nodeTypes}
+                style={{ backgroundColor: "var(--color-plum)", "--xy-edge-stroke-default": "#2c1825", "--xy-edge-stroke-width-default": 1.2 } as React.CSSProperties}
 
                 nodes={elements.nodes}
                 edges={elements.edges}
@@ -874,109 +976,172 @@ function FlowClient( { hasActiveTask, readOnly = false, spontaneousOpen = null, 
 
             >
 
-                <Background />
+                <Background variant={BackgroundVariant.Lines} gap={16} color="rgb(255 255 255 / 0.045)" lineWidth={1} />
 
                 {/* Menu */}
                 { (menuPosition && isEditMode) &&  <>
 
-                    { showMenu && <FlowContextMenu x={menuPosition.x} y={menuPosition.y} insertNewTask={insertNewTask} layoutNodes={layoutNodes} saveGraph={saveGraph} insertByInput={insertByInput}/> }
-                    { showNodeMenu && <NodeContextMenu x={menuPosition.x} y={menuPosition.y} startViewing={startViewing} deleteNode={deleteNode} duplicateNode={duplicateNode}/> }
+                    { showMenu && <FlowContextMenu x={menuPosition.x} y={menuPosition.y} insertNewTask={insertNewTask} layoutNodes={layoutNodes} saveGraph={saveGraph} insertByInput={insertByInput} askAssistant={askAssistantForTree}/> }
+                    { showNodeMenu && <NodeContextMenu x={menuPosition.x} y={menuPosition.y} startViewing={startViewing} deleteNode={deleteNode} duplicateNode={duplicateNode}
+                        linkMaterials={() => { setShowNodeMenu( false ); setMaterialsDialogOpen( true ); }} canLinkMaterials={ !!selectedNode && !selectedNode.data.task.isRoot }/> }
 
                 </>}
 
-                {/* Editor (edit mode) / confirm panel (pick mode) */}
-                <Panel position='top-right'>
-
-                    { !hasActiveTask && ( ( showEditor && selectedNode ) ?
-
-                        <DraggablePanel>
-                            { onPointerDown => isEditMode
-                                ? <NodeDataDisplayEditor project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} requiresSaveAction={() => setRequiresSaveAction(true)}/>
-                                : <NodeDataConfirmPanel project_id={project_id} selectedNode={selectedNode} onPointerDown={onPointerDown} spontaneousOpen={spontaneousOpen} readOnly={readOnly}/> }
-                        </DraggablePanel>
-
-                        : !readOnly && <div className="flex flex-col items-end gap-2">
-                            <p className='text-2xl'> { isEditMode ? "右クリックから始めましょう！" : "今日はどれにしますか？" } </p>
-                            { !isEditMode && canStartSpontaneous && (
-                                <Button variant="outline" nativeButton={false} render={ <Link href={`/project/${project_id}/spontaneous`}/> }>
-                                    <Zap/> 単発タスクを始める
-                                </Button>
-                            ) }
-                            { !isEditMode && spontaneousOpen && (
-                                <Button variant="outline" nativeButton={false} render={ <Link href={ spontaneousOpen === "running" ? `/project/${project_id}/onair` : `/project/${project_id}/task_report` }/> }>
-                                    <Zap/> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" }
-                                </Button>
-                            ) }
-                        </div>
-
-                    ) }
-
+                {/* the active enhancement effects (display only) */}
+                <Panel position="bottom-right" className="mb-[8.5dvh] max-w-[40%]">
+                    {!readOnly && <ActiveEffectsBadges projectId={project_id}/>}
                 </Panel>
 
-                {/* Reminder to save */}
-                { requiresSaveAction && (
-                    <FlowNotice>
-                        <p className='text-xl text-red-600'> 保存されていない変更内容がある </p>
-                        <Button onClick={saveGraph}> 今保存する </Button>
-                    </FlowNotice>
+            </ReactFlow>
+
+            {/* the right panel (trapezium): the details of the picked task */}
+            { !hasActiveTask && (
+                <TrapeziumPanel shape="narrow" parked={!panelOpen} contentClassName="min-h-0">
+                    <div className="h-full" aria-hidden={!panelOpen} inert={!panelOpen}>
+                        { shownNode && ( isEditMode
+                            ? <NodeDataDisplayEditor project_id={project_id} selectedNode={shownNode} requiresSaveAction={() => setRequiresSaveAction(true)} startEditing={editIntent} onDelete={deleteNode}/>
+                            : <NodeDataConfirmPanel project_id={project_id} selectedNode={shownNode} spontaneousOpen={spontaneousOpen} readOnly={readOnly}/> ) }
+                    </div>
+                </TrapeziumPanel>
+            ) }
+
+            {/* top: the heading is the mode toggle */}
+            <div className="pointer-events-none absolute top-[5.2%] left-[34%] z-10 flex -translate-x-1/2 flex-col items-center gap-2">
+
+                { !cannotToggle && (
+                    <button type="button" onClick={toggleMode} aria-label={`${modeHeading}（クリックで${isEditMode ? "タスク選択" : "編集"}に切り替え）`}
+                        className="pointer-events-auto cursor-pointer text-center text-[clamp(1.1rem,1.25vw,1.5rem)] font-medium whitespace-nowrap text-white outline-none hover:text-white/80 focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {modeHeading}
+                    </button>
+                ) }
+
+                { notice && <p className="pointer-events-auto bg-[#33152a]/70 px-3 py-1 text-xs text-white">{notice}</p> }
+
+                { pickMode && ( canStartSpontaneous || spontaneousOpen ) && (
+                    <div className="pointer-events-auto flex gap-2">
+                        { canStartSpontaneous && (
+                            <Button variant="secondary" size="sm" className="rounded-none" nativeButton={false} render={ <Link href={`/project/${project_id}/spontaneous`}/> }>
+                                <Zap/> 単発タスクを始める
+                            </Button>
+                        ) }
+                        { spontaneousOpen && (
+                            <Button variant="secondary" size="sm" className="rounded-none" nativeButton={false} render={ <Link href={ spontaneousOpen === "running" ? `/project/${project_id}/onair` : `/project/${project_id}/task_report` }/> }>
+                                <Zap/> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" }
+                            </Button>
+                        ) }
+                    </div>
+                ) }
+
+            </div>
+
+            {/* pending report: the tree is locked until it is submitted */}
+            { pendingReportId !== null && (
+                <div role="status" className="absolute top-[4%] left-[13%] z-10 flex max-w-[34vw] items-center gap-3 rounded-lg border border-highlight/70 bg-[#33152a]/85 px-4 py-2.5 text-highlight">
+                    <span aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full border border-current text-xs font-bold">!</span>
+                    <div className="flex min-w-0 flex-col">
+                        <p className="text-sm font-bold">未提出のタスクレポートがあります</p>
+                        <p className="text-[0.7rem] text-highlight/85">レポートを提出するまで、新しいタスクの開始・ツリー編集・設定変更は一時的にロックされます</p>
+                    </div>
+                    <Link href={`/project/${project_id}/task_report?recordId=${pendingReportId}`} className="shrink-0 rounded bg-highlight px-3 py-1 text-xs font-bold text-deep outline-none focus-visible:ring-3 focus-visible:ring-ring/50">レポートへ</Link>
+                </div>
+            ) }
+
+            {/* select mode: the way back (Figma has no sidebar here) */}
+            { pickMode && (
+                <>
+                    <Link href={`/project/${project_id}/dashboard`} aria-label="ダッシュボードへ戻る" className="absolute top-[5.2dvh] left-[4.2vw] z-10 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/shell/nav/logo.svg" alt="" className="h-[clamp(2.5rem,5.4dvh,4rem)] w-auto opacity-70"/>
+                    </Link>
+                    <Link href={`/project/${project_id}/dashboard`} aria-label="閉じてダッシュボードへ" className="absolute top-[6.4%] right-[3.8%] z-10 text-white outline-none hover:text-white/70 focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <X className="size-[clamp(1.75rem,2.1vw,2.5rem)]" strokeWidth={2.2}/>
+                    </Link>
+                    <Link href={`/project/${project_id}/dashboard`} className="absolute bottom-[5%] left-[4%] z-10 text-[clamp(.85rem,.95vw,1.15rem)] text-white/55 outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {`< ダッシュボードへ`}
+                    </Link>
+                </>
+            ) }
+
+            {/* bottom: the toolbar (edit mode), reminders and read-only text */}
+            <div className="pointer-events-none absolute right-0 bottom-[6.2%] left-0 z-10 flex flex-col items-center gap-3 px-4">
+
+                { canEdit && (
+                    <div className="pointer-events-auto flex flex-col items-start gap-2 self-start pl-[max(23.2%,calc(var(--nav-gutter)+1rem))]">
+
+                        { requiresSaveAction && (
+                            <div className="flex items-center gap-3 bg-[#33152a]/80 px-4 py-2 shadow-[4px_4px_4px_#00000040]">
+                                <p className='text-[clamp(.85rem,.95vw,1.1rem)] text-destructive'> 保存されていない変更内容がある </p>
+                                <Button size="sm" className="rounded-none" onClick={saveGraph}> 今保存する </Button>
+                            </div>
+                        ) }
+
+                        <div role="toolbar" aria-label="ツリーの操作" className="flex items-center gap-[clamp(1rem,1.4vw,1.7rem)] bg-[#33152a]/65 px-[clamp(1rem,1.4vw,1.7rem)] py-3 text-white shadow-[4px_4px_4px_#00000040]">
+                            <ToolButton label="新しい行動タスクを追加" onClick={addTaskAtCenter}><Plus className="size-[clamp(1.25rem,1.35vw,1.6rem)]"/></ToolButton>
+                            <ToolButton label="タスク選択モードに切り替え" onClick={toggleMode}><SquarePen className="size-5"/></ToolButton>
+                            <ToolButton label="選択中のタスクを削除" onClick={deleteNode} disabled={!selectedNode}><Trash2 className="size-5"/></ToolButton>
+                            <ToolButton label="元に戻す" onClick={() => { undo(); handleReverseAction(); }} disabled={!canUndo}><Undo2 className="size-5"/></ToolButton>
+                            <ToolButton label="やり直す" onClick={() => { redo(); handleReverseAction(); }} disabled={!canRedo}><Redo2 className="size-5"/></ToolButton>
+                            <ToolButton label="保存" onClick={saveGraph} disabled={isSaving} className="text-teal"><Save className="size-5"/></ToolButton>
+                        </div>
+
+                    </div>
                 ) }
 
                 {/* Reminder of not editable during onair */}
                 { hasActiveTask && (
-                    <FlowNotice>
-                        <p className='text-xl text-red-600 text-center'> 行動中・レポート提出前は編集できない </p>
-                        { graphEditRequest && <p className='text-xl text-red-600 text-center'> 生成された変更は行動後反映する予定 </p> }
-                    </FlowNotice>
+                    <BottomNotice tone="danger">
+                        <p>行動中は閲覧のみです</p>
+                        { graphEditRequest && <p className="text-[0.8em]">生成された変更は行動後反映する予定</p> }
+                    </BottomNotice>
                 ) }
-
-                {/* if AI-generated content are queued, show */}
-                <RequestedUpdateConfirmationPanel
-
-                    isOpen={!!editRequestForProject && canEdit}
-                    onConfirm={confirmEditRequest}
-                    onDecline={() => setGraphEditRequest( null )}
-                    goal={editRequestForProject?.goal}
-                    warnings={editRequestForProject?.warnings}
-                    getPreview={() => {
-                        const result = getEditResult();
-                        return result ? { current: elements, result } : null;
-                    }}
-
-                />
-
-                { NEXT_ACTION_ENABLED && <NextActionDialog
-                    projectId={project_id}
-                    open={nextActionOpen}
-                    onOpenChange={setNextActionOpen}
-                    origin="tree_saved"
-                    onChanged={state => setNextActionHighlights( planHighlights( state.saved ) )}/> }
 
                 {/* Reminder of if there is less than two node */}
                 { (!readOnly && elements.nodes.length <= 1 && !isEditMode) && (
-                    <FlowNotice>
-                        <p className='text-xl'> まだタスクなさそうですね！ </p>
-                        <Button onClick={() => setIsEditMode(true)}> まずは作ろう </Button>
-                    </FlowNotice>
+                    <BottomNotice>
+                        <p> まだタスクなさそうですね！ </p>
+                        <Button className="rounded-none" onClick={() => setIsEditMode(true)}> まずは作ろう </Button>
+                    </BottomNotice>
                 ) }
 
-                {/* Active enhancement effects (display only) */}
-                <Panel position="bottom-left" className="max-w-[60%]">
-                    {!readOnly && <ActiveEffectsBadges projectId={project_id}/>}
-                </Panel>
+            </div>
 
-                {/* Switching mode */}
-                { !readOnly && !hasActiveTask && (
-                    <Panel position="top-left" className="select-none">
-                        <div className="flex items-center space-x-3">
-                            <Switch className="cursor-pointer" size="xl" id="airplane-mode" checked={isEditMode} onCheckedChange={setIsEditMode}/>
-                            <Label className="cursor-pointer text-sm" htmlFor="airplane-mode"> { isEditMode ? '編集モード' : '準備モード' } </Label>
-                        </div>
-                    </Panel>
-                ) }
+            {/* if AI-generated content are queued, show */}
+            <RequestedUpdateConfirmationPanel
 
-            </ReactFlow>
+                isOpen={!!editRequestForProject && canEdit}
+                onConfirm={confirmEditRequest}
+                onDecline={() => setGraphEditRequest( null )}
+                goal={editRequestForProject?.goal}
+                warnings={editRequestForProject?.warnings}
+                getPreview={() => {
+                    const result = getEditResult();
+                    return result ? { current: elements, result } : null;
+                }}
+
+            />
+
+            { NEXT_ACTION_ENABLED && <NextActionDialog
+                projectId={project_id}
+                open={nextActionOpen}
+                onOpenChange={setNextActionOpen}
+                origin="tree_saved"
+                onChanged={state => setNextActionHighlights( planHighlights( state.saved ) )}/> }
+
+            {/* マテリアルを紐づけ from the node menu */}
+            { selectedNode && !selectedNode.data.task.isRoot && (
+                <NodeMaterialsDialog project_id={project_id} node_id={selectedNode.id} taskName={selectedNode.data.task.task_name} open={materialsDialogOpen} onOpenChange={setMaterialsDialogOpen}/>
+            ) }
+
         </div>
     );
 }
+
+/** An icon button of the tree toolbar. */
+const ToolButton = ( { label, onClick, disabled, className, children }: { label: string; onClick: () => void; disabled?: boolean; className?: string; children: React.ReactNode } ) => (
+    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled}
+        className={cn( "cursor-pointer outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-35", className )}>
+        {children}
+    </button>
+);
 
 export default FlowClient;

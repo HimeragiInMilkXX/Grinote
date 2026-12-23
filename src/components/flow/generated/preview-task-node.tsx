@@ -8,10 +8,10 @@ import { FieldChangesTable, KindBadge } from "./change-format";
 import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 
 const BORDER: Record<string, string> = {
-    added: "border-2 border-green-500",
-    updated: "border-2 border-amber-500",
-    moved: "border-2 border-blue-500",
-    deleted: "border-2 border-dashed border-red-500 opacity-50",
+    added: "border-2 border-teal",
+    updated: "border-2 border-highlight",
+    moved: "border-2 border-info",
+    deleted: "border-2 border-dashed border-destructive opacity-50",
 };
 
 const PreviewTaskNode = ( { data }: NodeProps<TaskNodeType> ) => {
@@ -27,8 +27,8 @@ const PreviewTaskNode = ( { data }: NodeProps<TaskNodeType> ) => {
             children={
 
                 <div
-                    className={`task-node relative p-3 rounded-[3px] w-max min-w-36 max-w-60 text-center hover:shadow-sm ${ primary ? BORDER[primary] : "border border-gray-700" } ${data.task.isCompleted && '*:pointer-events-none opacity-30'}`}
-                    style={{ backgroundColor: data.task.bg_color ?? "#fff", color: data.task.text_color ?? "#000" }}
+                    className={`task-node relative p-3 w-max min-w-36 max-w-60 text-center hover:shadow-sm ${ primary ? BORDER[primary] : "border-2 border-[#562f4a]" } ${data.task.isCompleted && '*:pointer-events-none opacity-30'}`}
+                    style={{ backgroundColor: data.task.bg_color ?? "#33152a", color: data.task.text_color ?? "#ffffff" }}
                     >
                     <div className="rounded-[3px]">
                         { !data.task.isRoot && <Handle type="target" position={Position.Left} id="target" />}
@@ -51,15 +51,15 @@ const PreviewTaskNode = ( { data }: NodeProps<TaskNodeType> ) => {
 
                 change ? (
 
-                    <div className="flex flex-col gap-1.5 max-w-80 bg-white text-gray-800 p-2 rounded shadow">
+                    <div className="flex flex-col gap-1.5 max-w-80 p-1 text-white">
                         <div className="flex gap-1">{ change.kinds.map( k => <KindBadge key={k} kind={k}/> ) }</div>
                         { change.kinds.includes( "updated" ) && <FieldChangesTable before={change.before} after={change.after}/> }
                         { change.kinds.includes( "moved" ) && (
-                            <p className="text-[11px]"> 親：<span className="line-through text-gray-500">{ change.fromParent ?? "なし" }</span> → <b>{ change.toParent ?? "なし" }</b> </p>
+                            <p className="text-[11px]"> 親：<span className="line-through text-white/50">{ change.fromParent ?? "なし" }</span> → <b>{ change.toParent ?? "なし" }</b> </p>
                         ) }
                         { change.kinds.includes( "added" ) && data.task.description && <p className="text-[11px]">{stripTrailingPeriods(data.task.description)}</p> }
-                        { change.kinds.includes( "deleted" ) && <p className="text-[11px] text-red-700"> このタスクは削除されます </p> }
-                        { change.reasons?.map( r => <p key={r} className="text-[11px] text-gray-500">理由：{r}</p> ) }
+                        { change.kinds.includes( "deleted" ) && <p className="text-[11px] text-destructive"> このタスクは削除されます </p> }
+                        { change.reasons?.map( r => <p key={r} className="text-[11px] text-white/60">理由：{r}</p> ) }
                     </div>
 
                 ) : <div>{data.task.description ? stripTrailingPeriods(data.task.description) : "説明入っていない"}</div>

@@ -15,10 +15,10 @@ export const FIELD_LABELS: Record<string, string> = {
 };
 
 export const KIND_STYLES: Record<PreviewChangeKind, { label: string, icon: string, className: string }> = {
-    added: { label: "追加", icon: "＋", className: "bg-green-100 text-green-800 border-green-400" },
-    updated: { label: "更新", icon: "✎", className: "bg-amber-100 text-amber-800 border-amber-400" },
-    moved: { label: "移動", icon: "↪", className: "bg-blue-100 text-blue-800 border-blue-400" },
-    deleted: { label: "削除", icon: "🗑", className: "bg-red-100 text-red-800 border-red-400" },
+    added: { label: "追加", icon: "＋", className: "bg-teal/15 text-teal border-teal/60" },
+    updated: { label: "更新", icon: "✎", className: "bg-highlight/15 text-highlight border-highlight/60" },
+    moved: { label: "移動", icon: "↪", className: "bg-info/15 text-info border-info/60" },
+    deleted: { label: "削除", icon: "🗑", className: "bg-destructive/15 text-destructive border-destructive/60" },
 };
 
 export const KindBadge = ( { kind, count }: { kind: PreviewChangeKind, count?: number } ) => (
@@ -42,7 +42,7 @@ export const formatFieldValue = ( key: string, value: unknown ): React.ReactNode
     if( ( key === "bg_color" || key === "text_color" ) && typeof value === "string" ) {
         return (
             <span className="inline-flex items-center gap-1">
-                <span className="inline-block size-3 rounded-sm border border-gray-400" style={{ backgroundColor: value }}/>
+                <span className="inline-block size-3 rounded-sm border border-white/40" style={{ backgroundColor: value }}/>
                 {value}
             </span>
         );
@@ -65,7 +65,7 @@ export const FieldChangesTable = ( { before, after }: { before?: Partial<Task>, 
                 { Object.keys( after ).map( key => (
                     <tr key={key} className="align-top">
                         <td className="pr-2 font-medium whitespace-nowrap">{ FIELD_LABELS[key] ?? key }</td>
-                        <td className="pr-1 text-gray-500 line-through break-all">{ formatFieldValue( key, ( before as Record<string, unknown> | undefined )?.[key] ) }</td>
+                        <td className="pr-1 text-white/50 line-through break-all">{ formatFieldValue( key, ( before as Record<string, unknown> | undefined )?.[key] ) }</td>
                         <td className="px-1">→</td>
                         <td className="font-medium break-all">{ formatFieldValue( key, ( after as Record<string, unknown> )[key] ) }</td>
                     </tr>

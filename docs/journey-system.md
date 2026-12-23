@@ -46,7 +46,7 @@ on-air 完成 ──► finishTask ──► records.status = 'reviewing'   (tim
 | `src/app/project/[projectId]/task_report/` | The report page and server actions (`getReport`, `saveReflectionDraft`, `analyzeReport`, `confirmReport`, `resumeWork`) |
 | `src/app/project/[projectId]/journey/` | The journey page (`getJourney`) |
 | `src/components/project/task-report/task-report-flow.tsx` | The report UI (method choice, reflections, clarification, result, failure) |
-| `src/components/project/journey/` | Timeline, entry (collapsible), stats, and the shared `JourneyAnalysisView` |
+| `src/components/project/journey/` | `journey-screen.tsx` (slanted card list + two-page panel), `journey-entry-detail.tsx` (page 2, server-rendered per entry), and the shared `JourneyAnalysisView`; `src/lib/journey/card.ts` builds the cards |
 | `src/tools/list_journey.ts`, `read_journey_entry.ts` | Assistant tools (read-only, no evidence) |
 | `scripts/eval-journey.eval.ts` | `npm run eval:journey`: rubric cases against local models (reported, not asserted) |
 

@@ -330,3 +330,30 @@ export const fetchGraph = async ( project_id: string, viewedPhaseId?: string ) =
     return { ...convertToRfFormat( nodes.map( row => row.isRoot ? { ...row, task_name: phase.title, description: phase.objective } : row ) ), phaseId: phase.id };
 
 }
+
+/**
+ * What deleting a saved node takes with it (shown in the delete confirmation): its material links and the
+ * evidence files of its task reports. `saved: false` = the node isn't in the database yet.
+ */
+export async function getNodeDeleteImpact( project_id: string, node_id: string ): Promise<{ saved: boolean; materialLinks: number; evidenceFiles: number }> {
+
+    const supabase = await createClient();
+    await requireUser( supabase );
+
+    const { count: saved, error: nodeError } = await supabase.from( "nodes" ).select( "id", { count: "exact", head: true } ).eq( "project_id", project_id ).eq( "id", node_id );
+    if( nodeError ) throw new Error( nodeError.message );
+    if( !saved ) return { saved: false, materialLinks: 0, evidenceFiles: 0 };
+
+    const [ links, journals ] = await Promise.all( [
+        supabase.from( "material_nodes" ).select( "material_id", { count: "exact", head: true } ).eq( "project_id", project_id ).eq( "node_id", node_id ),
+        supabase.from( "task_journals" ).select( "evidence" ).eq( "project_id", project_id ).eq( "node_id", node_id ),
+    ] );
+
+    if( links.error ) throw new Error( links.error.message );
+    if( journals.error ) throw new Error( journals.error.message );
+
+    const evidenceFiles = ( journals.data ?? [] ).reduce( ( sum, row ) => sum + ( Array.isArray( row.evidence ) ? row.evidence.length : 0 ), 0 );
+
+    return { saved: true, materialLinks: links.count ?? 0, evidenceFiles };
+
+}

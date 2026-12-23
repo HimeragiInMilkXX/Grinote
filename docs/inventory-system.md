@@ -161,7 +161,7 @@ The starter pack is given once, when the project tutorial is finished: 2 foods (
 | `/project/[id]/character` (`character-training-display.tsx`) | Rive + XP bar (スキップ), streaks, `SaturationStrip`, `ActiveEffects`, food / ingredient / enhancement grids with tooltips, `FeedDialog` → `QuantityDialog`, `EnhancementDialog`, `RecipeBookDialog`, `DiscoveriesDialog`, `HistorySheet`, `MailboxDialog` |
 | task_complete | `TaskCompleteRewards` (`TaskLootCard` + pending choices) and the breakdown rows 強化アイテムの効果 / 重複レシピのボーナス |
 | journey | per-entry `TaskLootCard` (compact) + アイテム chip; stats card shows the time bonus accumulator; 現在の連続 includes restores |
-| dashboard | `project-dashboard-streaks.tsx` (project streak with restores, today's task streak, next milestones, unclaimed link) |
+| dashboard | `dashboard-flame-badge.tsx` (the flame badge shows the project streak; its pop-up has the streak with restores, today's task streak and the next milestones; unclaimed rewards: red dot on the キャラクター navbar icon) |
 | tree | `ActiveEffectsBadges` (bottom-left panel) |
 | navbar | red dot on キャラクター when the mailbox has items |
 

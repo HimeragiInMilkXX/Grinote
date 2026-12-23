@@ -1,39 +1,38 @@
 "use client"
 
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "../ui/card"
-
-import { DurationField } from "@/components/ui/duration-field";
 import { Task, TaskNodeType } from "@/types/flow";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "../ui/field";
-import { Input } from "../ui/input";
-import { Textarea } from "../ui/textarea";
 import { useEffect, useState } from "react";
-import { Button } from "../ui/button";
 import { redirect } from "next/navigation";
-import { GripVertical } from "lucide-react";
 import { isLoadingAtom } from "../miscellaneous/loading-overlay";
 import { useSetAtom } from "jotai/react";
 import NodeMaterialsPicker from "./node-materials-picker";
 import { stripTrailingPeriods } from "@/lib/text/trailing-period";
-
+import { taskMinutes } from "@/lib/timer/suggest";
+import { formatMinutes } from "@/components/project/journey/format";
+import { MetaChip, PANEL_BUTTON_TEAL, PanelField, PanelSection, TaskPanelShell } from "./task-panel-parts";
+import { Repeat, Timer } from "lucide-react";
 
 interface Props {
 
     selectedNode: TaskNodeType;
     readOnly?: boolean;
-    onPointerDown: (event: React.PointerEvent) => void;
     project_id: string;
     /** a 単発タスク is running / waiting for its report: no node can start meanwhile */
     spontaneousOpen?: "running" | "report" | null;
 
 }
 
-const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, readOnly = false, spontaneousOpen = null }: Props ) => {
+/** A value of the read-only panel: right-aligned text on an underline. */
+const Value = ( { children }: { children: React.ReactNode } ) => (
+    <p className="w-full min-h-[clamp(2rem,3.6dvh,2.75rem)] border-b border-deep py-1 text-right text-[clamp(1rem,1.05vw,1.25rem)] font-medium wrap-anywhere whitespace-pre-wrap">{children}</p>
+);
+
+/** Figma `Page / Project / Tree / SelectTask` panel: the details of the picked task and スタート. */
+const NodeDataConfirmPanel = ( { selectedNode, project_id, readOnly = false, spontaneousOpen = null }: Props ) => {
 
     const [ data, setData ] = useState<Task>(selectedNode.data.task)
-
+    const [ linkedCount, setLinkedCount ] = useState<number | null>( null );
     const [ isStarting, setIsStarting ] = useState(false);
-
     const setIsLoading = useSetAtom( isLoadingAtom )
 
     useEffect( ( ) => {
@@ -48,80 +47,49 @@ const NodeDataConfirmPanel = ( { selectedNode, onPointerDown, project_id, readOn
         redirect(`/project/${project_id}/onair?nodeId=${selectedNode.id}`)
     }
 
+    const minutes = data.isAction ? taskMinutes( data.time_limit ) : 0;
+    const remaining = Math.max( 0, ( Number( data.repetitions_required ) || 0 ) - ( Number( data.repetitions_completed ) || 0 ) );
+
+    const chips = (
+        <>
+            { linkedCount !== null && <MetaChip title="紐づけたマテリアル">📎 {linkedCount}</MetaChip> }
+            { data.isAction && data.isLoop && <MetaChip tone="teal" title="繰り返しの進み具合"><Repeat className="size-3"/> {data.repetitions_completed ?? 0} / {data.repetitions_required}</MetaChip> }
+            { minutes > 0 && <MetaChip title="目安の時間"><Timer className="size-3"/> 目安 {formatMinutes( minutes, "0分" )}</MetaChip> }
+        </>
+    );
+
+    const footer = readOnly ? null : (
+        ( data.isAction && !data.isCompleted ) ? (
+            spontaneousOpen
+                ? <button type="button" className={`${PANEL_BUTTON_TEAL} w-full`} disabled title={ spontaneousOpen === "running" ? "単発タスクが実行中です" : "単発タスクのレポートを先に提出してください" }> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" } </button>
+                : <button type="button" className={PANEL_BUTTON_TEAL} disabled={isStarting} onClick={onTaskStart}> スタート </button>
+        ) : <button type="button" className={`${PANEL_BUTTON_TEAL} w-full`} disabled> このノートは行動ではないです </button>
+    );
+
     return (
-        <Card className="min-w-100 shadow-xl opacity-80 [*]:select-none pt-0">
-            <CardHeader onPointerDown={onPointerDown} className="relative cursor-grab active:cursor-grabbing pt-4 flex items-center">
-                <GripVertical className="select-none pointer-events-none stroke-gray-600! relative top-0.5"/>
-                <CardTitle className="text-3xl">タスク詳細</CardTitle>
-            </CardHeader>
-            <CardContent>
+        <TaskPanelShell title="タスク詳細" chips={chips} footer={footer}>
 
-                    <FieldGroup>
+            <PanelField label="タスクネーム"><Value>{data.task_name}</Value></PanelField>
 
-                        <Field>
-                            <FieldLabel> タスクネーム </FieldLabel>
-                            <Input value={data.task_name} readOnly disabled placeholder="ちょっとだけでも、これを達成するぞ！" autoComplete="off" className="cursor-not-allowed"/>
-                        </Field>
+            <PanelField label="説明"><Value>{ stripTrailingPeriods( data.description ) || "なし" }</Value></PanelField>
 
-                        <Field>
-                            <FieldLabel> ノード色 </FieldLabel>
-                            <Input value={data.bg_color} readOnly disabled type="color" placeholder="かっこいいのを選ぼう！" autoComplete="off" className="cursor-not-allowed"/>
-                        </Field>
+            { data.isAction && (
+                <>
+                    <PanelSection>実行設定</PanelSection>
 
-                        <Field>
-                            <FieldLabel> テキスト色 </FieldLabel>
-                            <Input value={data.text_color} readOnly disabled type="color" placeholder="かっこいいのを選ぼう！" autoComplete="off" className="cursor-not-allowed"/>
-                        </Field>
+                    <PanelField label="時間制限"><Value>{ minutes > 0 ? formatMinutes( minutes, "0分" ) : "無制限" }</Value></PanelField>
 
-                        <Field>
-                            <FieldLabel> 説明 </FieldLabel>
-                            <Textarea value={stripTrailingPeriods(data.description)} readOnly disabled className="cursor-not-allowed max-h-[16vh]" placeholder="なし" autoComplete="off"/>
-                        </Field>
+                    { data.isLoop && <PanelField label="残りの回数"><Value>{remaining}</Value></PanelField> }
+                </>
+            ) }
 
-                        { data.isAction &&
+            { !data.isRoot && (
+                <div className="mt-[1.4dvh] border-t border-deep pt-3">
+                    <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} taskName={data.task_name} editable={false} onLinkedCount={setLinkedCount}/>
+                </div>
+            ) }
 
-                            <>
-                                <h3 className={`text-2xl font-medium`}> 行動詳細 </h3>
-                                <Field>
-                                    <FieldLabel> 時間制限 </FieldLabel>
-                                    <FieldDescription> ＊設定しないなら無制限 </FieldDescription>
-                                    <FieldDescription> ＊参考値なので実際は柔軟にやりましょう </FieldDescription>
-                                    <DurationField value={data.time_limit} maxHours={10} disabled/>
-                                </Field>
-                                { data.isLoop &&
-                                    <Field>
-                                        <FieldLabel> 繰り返す回数 </FieldLabel>
-                                        <div className="flex items-center gap-1.5">
-                                            <Input type="number" readOnly value={data.repetitions_completed} step={1} placeholder="練習なら毎日ちょっとでもやらないと！" autoComplete="off" />
-                                            /
-                                            <Input type="number" readOnly value={data.repetitions_required} step={1} placeholder="練習なら毎日ちょっとでもやらないと！" autoComplete="off" />
-                                        </div>
-                                    </Field>
-                                }
-                            </>
-
-                        }
-
-                    </FieldGroup>
-
-                    { !data.isRoot && (
-                        <div className="mt-6 border-t pt-3">
-                            <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} editable={false} />
-                        </div>
-                    ) }
-
-            </CardContent>
-            {!readOnly && <CardFooter className="flex gap-1.5 items-center">
-                { (data.isAction && !data.isCompleted) ?
-
-                    ( spontaneousOpen
-                        ? <Button className="w-full" disabled title={ spontaneousOpen === "running" ? "単発タスクが実行中です" : "単発タスクのレポートを先に提出してください" }> { spontaneousOpen === "running" ? "単発タスク実行中" : "単発タスクのレポート待ち" } </Button>
-                        : <Button className="w-full bg-green-500 hover:bg-green-600" disabled={isStarting} onClick={onTaskStart}> スタート </Button> ) :
-                    <Button className="w-full" disabled> このノートは行動ではないです </Button>
-
-                }
-            </CardFooter>}
-        </Card>
+        </TaskPanelShell>
     )
 }
 
