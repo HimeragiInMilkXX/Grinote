@@ -1,10 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { Z_TIMER } from "@/lib/mini-tools/config";
-import { formatClock } from "@/lib/mini-tools/format";
+import { formatClockHms } from "@/lib/mini-tools/format";
 import type { MiniTimerMode } from "@/lib/mini-tools/timer-state";
 import { cn } from "@/lib/utils";
 import { Pause, Play, RotateCcw, Timer } from "lucide-react";
@@ -31,15 +29,16 @@ function SetTime( { ms, onChange }: { ms: number; onChange: ( ms: number ) => vo
     };
 
     const field = ( key: "h" | "m" | "s", label: string, max: number ) => (
-        <label className="flex flex-1 flex-col items-center gap-0.5 text-[11px] text-muted-foreground">
-            <Input
+        <label className="flex flex-1 flex-col items-center gap-0.5 text-[11px] text-white/55">
+            <input
                 type="number"
                 inputMode="numeric"
                 min={0}
                 max={max}
                 value={parts[ key ]}
                 aria-label={label}
-                className="h-9 text-center font-mono text-base tabular-nums"
+                {...NO_AUTOFILL}
+                className="h-8 w-full rounded-md border-0 bg-deep text-center text-sm font-bold text-white tabular-nums outline-none [appearance:textfield] focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-inner-spin-button]:appearance-none"
                 onFocus={ e => e.currentTarget.select() }
                 onChange={ e => change( key, e.target.value, max ) }
             />
@@ -87,28 +86,36 @@ export default function MiniTimerWindow( { attention }: { attention: number } ) 
             alerting={timer.alerting}
             onPointerDown={ mini.acknowledgeTimerAlert }
         >
-            <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-col gap-2.5 p-3">
 
-                <Tabs value={timer.mode} onValueChange={ v => mini.timerChange( { mode: v as MiniTimerMode } ) }>
-                    <TabsList className="w-full">
-                        <TabsTrigger value="up" disabled={!idle} className="flex-1">カウントアップ</TabsTrigger>
-                        <TabsTrigger value="down" disabled={!idle} className="flex-1">カウントダウン</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <div role="tablist" aria-label="タイマーの種類" className="flex gap-1 rounded-lg bg-deep p-[3px]">
+                    { ( [ [ "up", "カウントアップ" ], [ "down", "カウントダウン" ] ] as const ).map( ( [ value, label ] ) => (
+                        <button
+                            key={value}
+                            type="button"
+                            role="tab"
+                            aria-selected={timer.mode === value}
+                            disabled={!idle}
+                            onClick={ () => mini.timerChange( { mode: value as MiniTimerMode } ) }
+                            className={cn( "flex-1 cursor-pointer rounded-md py-1.5 text-[11px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed", timer.mode === value ? "bg-panel font-semibold text-white" : "font-normal text-white/55 hover:text-white/80" )}
+                        >{label}</button>
+                    ) ) }
+                </div>
 
-                <div className={cn( "flex flex-col items-center gap-1 rounded-lg bg-muted/50 py-3", timer.status === "finished" && "bg-amber-100 dark:bg-amber-950/40" )}>
-                    <span className="text-xs text-muted-foreground">{statusText}</span>
-                    <span className={cn( "font-mono text-4xl tabular-nums", timer.status === "paused" && "opacity-50" )} suppressHydrationWarning aria-live="off">
-                        {formatClock( clock )}
+                <div className={cn( "flex flex-col items-center gap-1 rounded-lg py-3", timer.status === "finished" ? "bg-[#503a16] text-warning" : "bg-deep text-white" )}>
+                    <span className={cn( "text-[11px] font-medium", timer.status === "finished" ? "text-warning" : "text-white/55" )}>{statusText}</span>
+                    <span className={cn( "text-[34px] leading-tight font-bold tabular-nums", timer.status === "paused" && "opacity-50" )} suppressHydrationWarning aria-live="off">
+                        {formatClockHms( clock )}
                     </span>
                 </div>
 
                 { showSetter && (
                     <>
                         <SetTime ms={timer.setMs} onChange={ ms => mini.timerChange( { setMs: ms } ) }/>
-                        <div className="flex flex-wrap justify-center gap-1">
+                        <div className="flex gap-1">
                             { PRESETS.map( p => (
-                                <Button key={p.label} type="button" variant={ timer.setMs === p.ms ? "default" : "outline" } size="xs" onClick={ () => mini.timerChange( { setMs: p.ms } ) }>{p.label}</Button>
+                                <button key={p.label} type="button" onClick={ () => mini.timerChange( { setMs: p.ms } ) }
+                                    className={cn( "flex-1 cursor-pointer rounded-md py-1 text-[11px] font-medium text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50", timer.setMs === p.ms ? "bg-teal" : "bg-panel hover:bg-panel/80" )}>{p.label}</button>
                             ) ) }
                         </div>
                     </>
@@ -116,9 +123,9 @@ export default function MiniTimerWindow( { attention }: { attention: number } ) 
 
                 <div className="flex gap-2">
                     { timer.status === "running"
-                        ? <Button className="flex-1" variant="secondary" onClick={mini.timerPause}><Pause/>一時停止</Button>
-                        : <Button className="flex-1" onClick={mini.timerStart} disabled={ timer.status === "finished" || ( timer.mode === "down" && timer.setMs <= 0 ) }><Play/>{ timer.status === "paused" ? "再開" : "開始" }</Button> }
-                    <Button variant="outline" onClick={mini.timerReset} disabled={idle}><RotateCcw/>リセット</Button>
+                        ? <button type="button" onClick={mini.timerPause} className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-panel py-[9px] text-[13px] font-bold text-white outline-none hover:bg-panel/80 focus-visible:ring-3 focus-visible:ring-ring/50"><Pause className="size-3.5"/>一時停止</button>
+                        : <button type="button" onClick={mini.timerStart} disabled={ timer.status === "finished" || ( timer.mode === "down" && timer.setMs <= 0 ) } className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-teal py-[9px] text-[13px] font-bold text-white outline-none hover:bg-teal/85 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"><Play className="size-3.5"/>{ timer.status === "paused" ? "再開" : "開始" }</button> }
+                    <button type="button" onClick={mini.timerReset} disabled={idle} className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-deep px-3 py-[9px] text-xs font-medium text-white/85 outline-none hover:bg-deep/70 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"><RotateCcw className="size-3.5"/>リセット</button>
                 </div>
 
             </div>

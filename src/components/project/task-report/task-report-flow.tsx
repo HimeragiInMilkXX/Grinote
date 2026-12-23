@@ -1,26 +1,23 @@
 "use client"
 
 import { analyzeReport, confirmReport, deleteEvidence, resumeWork, saveReflectionDraft, submitEmptyReport, uploadEvidence, type EvidenceActionResult, type ReportActionResult, type ReportState } from "@/app/project/[projectId]/(ready)/task_report/serverActions";
-import EvidenceGallery from "@/components/project/evidence/evidence-gallery";
-import JourneyAnalysisView from "@/components/project/journey/journey-analysis-view";
-import { formatMinutes } from "@/components/project/journey/format";
-import EvidenceUpload from "@/components/project/task-report/evidence-upload";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { confirmDialog } from "@/components/miscellaneous/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { MAX_EVIDENCE, validateEvidenceFile, type EvidenceView } from "@/lib/journey/evidence";
-import { evidenceAddedAfterAnalysis, type JournalView } from "@/lib/journey/journal";
+import { evidenceAddedAfterAnalysis, modelRoundsOf, type JournalView } from "@/lib/journey/journal";
 import { COUNTER_TOPIC } from "@/lib/mini-tools/counter-question";
-import { CLARIFICATION_ANSWER_MAX_LENGTH, EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, REFLECTION_MAX_LENGTH, REFLECTION_QUESTIONS, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
-import { cn } from "@/lib/utils";
+import { EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
+import { stripTrailingPeriods } from "@/lib/text/trailing-period";
+import { formatMinutes } from "@/components/project/journey/format";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, CircleCheck, Circle, FileUp, Loader2, NotebookPen, RotateCcw, ShieldAlert, Sparkles, Target, Timer, Zap } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
-import { stripTrailingPeriods } from "@/lib/text/trailing-period";
+import ReportScene, { type ReportPillItem, type ReportStage } from "./report-scene";
+import { AnalyzingView, BusyView, ClarifyView, FailedView, ResultStep } from "./report-outcome";
+import { EvaluationStep, EvidenceStep } from "./report-steps";
 
 /** Asks before leaving while there is something unsaved or an analysis is running. */
 function useLeaveGuard( active: boolean ) {
@@ -38,72 +35,16 @@ function useLeaveGuard( active: boolean ) {
 
 }
 
-function ErrorAlert( { message }: { message: string | null } ) {
+type Step = "evaluation" | "evidence";
 
-    if( !message ) return null;
-
-    return (
-        <Alert variant="destructive">
-            <CircleAlert/>
-            <AlertTitle> エラー </AlertTitle>
-            <AlertDescription className="whitespace-pre-line"> { message } </AlertDescription>
-        </Alert>
-    );
-
-}
-
-function AnalyzingNotice( { withEvidence }: { withEvidence: boolean } ) {
-
-    return (
-        <div className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm" role="status">
-            <Loader2 className="size-4 shrink-0 animate-spin"/>
-            <span>
-                { withEvidence
-                    ? "AIが証拠と振り返りを分析しています…（動画・音声があると数分かかることがあります）"
-                    : "AIが振り返りを分析しています…（ローカルのAIでは1〜2分かかることがあります）" }
-            </span>
-        </div>
-    );
-
-}
-
-function CompletenessItem( { ok, label }: { ok: boolean; label: string } ) {
-
-    return (
-        <span className={cn( "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs", ok ? "border-green-600/40 bg-green-600/10 text-green-700 dark:text-green-400" : "text-muted-foreground" )}>
-            { ok ? <CircleCheck className="size-3.5"/> : <Circle className="size-3.5"/> } { label }
-        </span>
-    );
-
-}
-
-/** How complete the report is: evidence and reflections (both recommended, everything is optional). */
-function ReportCompleteness( { hasEvidence, reflectionDone }: { hasEvidence: boolean; reflectionDone: boolean } ) {
-
-    const done = Number( hasEvidence ) + Number( reflectionDone );
-
-    return (
-        <div className={cn( "flex flex-col gap-1.5 rounded-xl border px-4 py-3", done === 2 ? "border-green-600/40 bg-green-600/5" : "border-amber-500/40 bg-amber-500/5" )}>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-medium"> レポートの充実度 { done } / 2 </span>
-                <CompletenessItem ok={hasEvidence} label="証拠"/>
-                <CompletenessItem ok={reflectionDone} label="振り返り"/>
-            </div>
-            <p className="text-xs text-muted-foreground">
-                { done === 2
-                    ? "ばっちりです！証拠と振り返りの両方から、AIがより正確に評価します。"
-                    : done === 1
-                        ? `このままでも分析できますが、${ hasEvidence ? "振り返り" : "証拠" }も加えると評価がより正確になり、ジャーニーの記録も充実します。`
-                        : "すべて任意です。証拠か振り返りを加えるとAIが評価します。何も書かずに提出するとAIスコアは0になります（AI評価ボーナスなし）。" }
-            </p>
-        </div>
-    );
-
-}
-
+/**
+ * The task report (Figma `Page / Task Report / …`): 振り返り → 証拠 → AI分析 (→ 質問) → 結果. The two writing steps are
+ * one form: nothing is sent to the AI until the second step is submitted (or skipped).
+ */
 const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
-    const { recordId, projectId, task, limits, evidenceEnabled, spontaneous } = report;
+    const { recordId, projectId, task, limits, evidenceEnabled, spontaneous, counter } = report;
+    const { timer } = report;
     const router = useRouter();
     // 単発タスク the AI found unrelated to the goal (the record is already closed)
     const [ rejectedReason, setRejectedReason ] = useState<string | null>( null );
@@ -113,9 +54,9 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
     const [ uploading, setUploading ] = useState<string[]>( [] );
     const [ deletingId, setDeletingId ] = useState<string | null>( null );
     const [ error, setError ] = useState<string | null>( null );
-    const [ editing, setEditing ] = useState( false );
     // answers belong to one clarification round (key), so a new round always starts empty
     const [ answerState, setAnswerState ] = useState<{ key: string; values: string[] }>( { key: "", values: [] } );
+    const [ question, setQuestion ] = useState( 0 );
     const [ isPending, startTransition ] = useTransition();
 
     const status = journal?.status ?? "draft";
@@ -123,20 +64,19 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
     // the app's own question about the mini-tool counter (MVP 8.9) is not one of the AI's questions
     const counterAsked = ( journal?.clarifications ?? [] ).some( c => c.topic === COUNTER_TOPIC && !c.skipped && c.answer === "" && c.round === journal?.clarificationRounds );
     const hasAnalysis = !!journal?.analysis && status === "analyzed";
-    const runsLeft = Math.max( 0, limits.maxRuns - ( journal?.analysisRuns ?? 0 ) );
+    const runsUsed = journal?.analysisRuns ?? 0;
+    const runsLeft = Math.max( 0, limits.maxRuns - runsUsed );
     const hasEvidence = evidence.length > 0;
     const evidenceBusy = uploading.length > 0 || deletingId !== null;
     const busy = isPending || evidenceBusy;
 
+    // the step being written; null = the screen follows the journal's status (result, questions, failure)
+    const [ step, setStep ] = useState<Step | null>( status === "draft" || status === "skipped" ? "evaluation" : null );
+    const editing = step !== null && hasAnalysis;
+
     const clarifyKey = `${journal?.clarificationRounds ?? 0}:${pendingQuestions.join( "|" )}`;
     const answers = answerState.key === clarifyKey ? answerState.values : pendingQuestions.map( () => "" );
     const setAnswer = ( i: number, value: string ) => setAnswerState( { key: clarifyKey, values: answers.map( ( a, j ) => j === i ? value : a ) } );
-
-    const mode: "form" | "clarify" | "result" | "busy" =
-        status === "analyzing" && !isPending ? "busy"
-        : status === "needs_clarification" && pendingQuestions.length > 0 ? "clarify"
-        : hasAnalysis && !editing ? "result"
-        : "form";
 
     // every answer is optional (only the length limit is checked)
     const resolver: Resolver<Reflection> = ( values, context, options ) => zodResolver( reportSchema() )( values, context, options ) as ReturnType<Resolver<Reflection>>;
@@ -147,16 +87,13 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
         mode: "onSubmit",
     } );
 
-    const { register, handleSubmit, formState, getValues, reset, setError: setFieldError, clearErrors, control } = form;
+    const { register, handleSubmit, formState, getValues, reset, setError: setFieldError, clearErrors, control, trigger } = form;
     const values = useWatch( { control } ) as Partial<Reflection>;
-    const reflectionDone = isReflectionComplete( values );
-    // nothing written and no files: sent without AI (score 0)
-    const reportEmpty = isReportEmpty( values, evidence.length );
 
     // files the current analysis didn't look at (uploaded while editing): confirm is blocked
     const unanalysed = hasAnalysis ? evidenceAddedAfterAnalysis( evidence, journal?.analysis ?? null ) : [];
 
-    useLeaveGuard( busy || ( mode === "form" && formState.isDirty ) || answers.some( a => a.trim() ) );
+    useLeaveGuard( busy || ( step !== null && formState.isDirty ) || answers.some( a => a.trim() ) );
 
     const lastSaved = useRef<string>( JSON.stringify( journal?.reflection ?? EMPTY_REFLECTION ) );
 
@@ -200,8 +137,12 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
         setError( res.message );
 
+        // a failed analysis has its own screen (retry / claim without AI)
+        if( res.journal?.status === "failed" ) setStep( null );
+
         if( res.errors ) {
             for( const [ key, message ] of Object.entries( res.errors ) ) setFieldError( key as ReflectionKey, { message } );
+            setStep( "evaluation" );
         }
 
     };
@@ -258,7 +199,14 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
     const removeFile = async ( id: string ) => {
 
         const item = evidence.find( e => e.id === id );
-        if( !window.confirm( `「${item?.name ?? "このファイル"}」を削除しますか？\n${ hasAnalysis ? "AIの分析結果は残ります。" : "" }` ) ) return;
+
+        if( !await confirmDialog( {
+            title: "証拠ファイルを削除しますか？",
+            description: `「${item?.name ?? "このファイル"}」を削除します。${ hasAnalysis ? "AIの分析結果は残ります" : "" }`,
+            confirmLabel: "削除する",
+            cancelLabel: "キャンセル",
+            destructive: true,
+        } ) ) return;
 
         setDeletingId( id );
 
@@ -281,7 +229,7 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
             try {
                 const res = await analyzeReport( recordId, projectId, { reflection, ...input } );
                 applyResult( res, () => {
-                    setEditing( false );
+                    setStep( null );
                     lastSaved.current = JSON.stringify( reflection );
                     reset( reflection );
                 } );
@@ -293,11 +241,21 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     };
 
-    const submitEmpty = () => {
+    const submitEmpty = async () => {
 
-        if( !window.confirm( spontaneous
-            ? "何も書かずに提出しますか？\nAIは目標との関連だけを確認し、AIスコアは0になります（AI評価ボーナスなし・×1.00）。目標と関係ないと判断されると、経験値は受け取れません。"
-            : "何も書かずに提出しますか？\nAIの分析は行わず、AIスコアは0になります（AI評価ボーナスなし・×1.00）。" ) ) return;
+        if( !await confirmDialog( spontaneous
+            ? {
+                title: "何も書かずに提出しますか？",
+                description: "AIは目標との関連だけを確認し、AIスコアは0になります（AI評価ボーナスなし・×1.00）。目標と関係ないと判断されると、経験値は受け取れません",
+                confirmLabel: "何も書かずに提出",
+                cancelLabel: "戻って記入する",
+            }
+            : {
+                title: "何も書かずに提出しますか？",
+                description: "振り返りと証拠が空のまま提出すると、AIの分析は行わず「レポート未記入（AIスコア0・ボーナスなし・×1.00）」としてジャーニーに記録されます。基本のXPとタスク完了記録はそのまま受け取れます",
+                confirmLabel: "何も書かずに提出",
+                cancelLabel: "戻って記入する",
+            } ) ) return;
 
         startTransition( async () => {
             try {
@@ -312,12 +270,17 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     };
 
-    const onSubmit = handleSubmit( reflection => {
-        if( !isReportEmpty( reflection, evidence.length ) ) return run( {} );
-        // an analysed report can't become empty: it is confirmed with its score instead
-        if( hasAnalysis ) return setError( "振り返りか証拠がないと再分析できません。キャンセルして今の分析で確定してください。" );
-        submitEmpty();
-    } );
+    /** Sends the report: analysed (any answer or file), or the empty submission. */
+    const submitReport = handleSubmit(
+        reflection => {
+            if( !isReportEmpty( reflection, evidence.length ) ) return run( {} );
+            // an analysed report can't become empty: it is confirmed with its score instead
+            if( hasAnalysis ) return setError( "振り返りか証拠がないと再分析できません。「結果に戻る」で今の分析を確定してください。" );
+            void submitEmpty();
+        },
+        // a reflection over the length limit: back to the writing step
+        () => setStep( "evaluation" ),
+    );
 
     const confirm = () => {
 
@@ -334,9 +297,14 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     };
 
-    const backToWork = () => {
+    const backToWork = async () => {
 
-        if( !window.confirm( "タイマーに戻りますか？\n記録した時間・書いた振り返り・アップロードした証拠は残りますが、AIの分析結果はやり直しになります。" ) ) return;
+        if( !await confirmDialog( {
+            title: "タイマーに戻りますか？",
+            description: "記録した時間・書いた振り返り・アップロードした証拠は残りますが、AIの分析結果はやり直しになります",
+            confirmLabel: "タイマーに戻る",
+            cancelLabel: "キャンセル",
+        } ) ) return;
 
         startTransition( async () => {
             try {
@@ -350,322 +318,166 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
 
     };
 
-    const scrollTo = ( id: string ) => document.getElementById( id )?.scrollIntoView( { behavior: "smooth", block: "start" } );
+    // ---- what is on screen ----
 
-    const uploadDisabledReason = !evidenceEnabled
-        ? "現在、証拠を分析できるAI（クラウドAI）が利用できないため、証拠のアップロードは使えません。振り返りで報告してください。"
-        : runsLeft <= 0 ? "AIの分析回数の上限に達したため、証拠を追加できません。" : null;
+    const view: "analysing" | "evaluation" | "evidence" | "busy" | "clarify" | "result" | "failed" =
+        isPending ? "analysing"
+        : step !== null ? step
+        : status === "analyzing" ? "busy"
+        : status === "needs_clarification" && pendingQuestions.length > 0 ? "clarify"
+        : hasAnalysis ? "result"
+        : status === "failed" ? "failed"
+        : "evaluation";
+
+    const stage: ReportStage = view === "evaluation" ? "evaluation" : view === "evidence" ? "evidence" : view === "result" ? "result" : "outcome";
+
+    const cancelEdit = () => { setStep( null ); reset( journal?.reflection ?? EMPTY_REFLECTION ); setError( null ); };
+    const goTo = ( next: Step ) => { setError( null ); setStep( next ); };
+
+    const toWork: ReportPillItem = { label: "タスクに戻る", onClick: () => void backToWork(), disabled: busy };
+    const toEvaluation: ReportPillItem = { label: "振り返りへ", onClick: () => goTo( "evaluation" ), disabled: busy };
+    const toEvidence: ReportPillItem = { label: "証拠へ", onClick: () => goTo( "evidence" ), disabled: busy };
+    const toResult: ReportPillItem = { label: "結果に戻る", onClick: cancelEdit, disabled: busy };
+
+    const pills: ReportPillItem[] =
+        view === "evaluation" ? [ ...( editing ? [ toResult ] : [] ), toWork ]
+        : view === "evidence" ? [ ...( editing ? [ toResult ] : [] ), toEvaluation, toWork ]
+        : view === "result" || view === "failed" ? [ toEvidence, toEvaluation, toWork ]
+        : view === "analysing" ? [ { ...toWork, disabled: true } ]
+        : [ toWork ];
+
+    const columnClassName =
+        view === "evaluation" ? "w-[min(94vw,36rem)]"
+        : view === "evidence" ? "w-[min(94vw,45rem)]"
+        : view === "result" ? "w-[min(94vw,64rem)]"
+        : view === "clarify" || view === "failed" ? "w-[min(94vw,45rem)]"
+        : "w-[min(94vw,45rem)]";
+
+    // how complete the report is (both recommended, everything optional)
+    const reflectionDone = isReflectionComplete( values );
+    const completeness = Number( hasEvidence ) + Number( reflectionDone );
+
+    const roundNow = modelRoundsOf( journal?.clarificationRounds ?? 0, journal?.clarifications ?? [] );
 
     return (
-        <div className="flex w-full max-w-3xl flex-col gap-4 px-4 py-2 *:shrink-0">
 
-            {/* header */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-lg"><NotebookPen className="size-5"/> タスク完了レポート </CardTitle>
-                    <CardDescription className="flex flex-wrap items-center gap-2">
-                        { spontaneous && <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-1.5 py-px text-[0.65rem] font-bold text-amber-950"><Zap className="size-3"/>単発</span> }
-                        <span>「{ task.name }」お疲れさまでした！ 経験値を受け取る前に、今回の作業を振り返りましょう。</span>
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-                        <span className="flex items-center gap-1"><Timer className="size-4"/> 集中 { formatMinutes( report.durationMs / 60000, "0秒" ) }</span>
-                        { report.timer && <span> { report.timer.sessions }セッション </span> }
-                        { report.timer && <span> 休憩 { report.timer.breaks }回・{ formatMinutes( report.timer.breakMs / 60000, "0分" ) } </span> }
-                        <span> 予定 { formatMinutes( task.estimatedMinutes ) } </span>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={backToWork} disabled={busy}>
-                        <RotateCcw/> 作業に戻る
-                    </Button>
-                </CardContent>
-            </Card>
+        <ReportScene
+            stage={stage}
+            pills={pills}
+            projectId={projectId}
+            columnClassName={columnClassName}
+            summary={(
+                <p>
+                    { spontaneous && <span className="mr-2 rounded-full bg-warning px-1.5 py-px font-bold text-black">単発</span> }
+                    「{ task.name }」　集中 { formatMinutes( report.durationMs / 60000, "0秒" ) }
+                    { timer && <>　{ timer.sessions }セッション　休憩 { timer.breaks }回・{ formatMinutes( timer.breakMs / 60000, "0分" ) }</> }
+                    　予定 { formatMinutes( task.estimatedMinutes ) }
+                    { ( view === "evaluation" || view === "evidence" ) && <span className="mt-0.5 block" title="証拠と振り返りの両方があると、AIがより正確に評価し、記録も充実します（すべて任意です）">レポートの充実度 {completeness} / 2　証拠 { hasEvidence ? "✓" : "—" }　振り返り { reflectionDone ? "✓" : "—" }</span> }
+                </p>
+            )}
+        >
 
-            {/* how to report */}
-            { mode === "form" && !hasAnalysis && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base"> レポートの方法 </CardTitle>
-                        <CardDescription> どちらか一方でも分析できます。両方そろえると、より正確な評価と充実した記録になります（おすすめ）。 </CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid gap-3 sm:grid-cols-2">
-                        <button
-                            type="button"
-                            onClick={() => scrollTo( "report-evidence" )}
-                            className={cn( "flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-colors hover:bg-muted/60", hasEvidence ? "border-green-600/40 bg-green-600/5" : "border-dashed", !evidenceEnabled && "opacity-60" )}
-                        >
-                            <FileUp className="mt-0.5 size-5 shrink-0"/>
-                            <span className="flex flex-col gap-0.5">
-                                <span className="flex items-center gap-1.5 text-sm font-medium"> 証拠をアップロード { hasEvidence && <CircleCheck className="size-4 text-green-600"/> } </span>
-                                <span className="text-xs text-muted-foreground">
-                                    { evidenceEnabled ? `写真・動画・音声（最大${MAX_EVIDENCE}件）をAIが確認します。${ hasEvidence ? `${evidence.length}件アップロード済み。` : "" }` : "現在は利用できません（クラウドAIが必要です）。" }
-                                </span>
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => scrollTo( "report-reflection" )}
-                            className={cn( "flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-colors hover:bg-muted/60", reflectionDone ? "border-green-600/40 bg-green-600/5" : "border-dashed" )}
-                        >
-                            <NotebookPen className="mt-0.5 size-5 shrink-0"/>
-                            <span className="flex flex-col gap-0.5">
-                                <span className="flex items-center gap-1.5 text-sm font-medium"> 振り返りに答える { reflectionDone && <CircleCheck className="size-4 text-green-600"/> } </span>
-                                <span className="text-xs text-muted-foreground"> 3つの質問に答えると、AIが内容を分析します。 </span>
-                            </span>
-                        </button>
-                    </CardContent>
-                </Card>
+            { view === "evaluation" && (
+                <EvaluationStep
+                    register={register}
+                    values={values}
+                    errors={formState.errors}
+                    index={question}
+                    onIndex={setQuestion}
+                    onBlur={saveDraft}
+                    disabled={isPending}
+                    editing={editing}
+                    error={error}
+                    onSkip={ () => goTo( "evidence" ) }
+                    onSubmit={ async () => { if( await trigger() ) goTo( "evidence" ); } }
+                />
             ) }
 
-            <ErrorAlert message={error}/>
-
-            {/* evidence (editable while writing or re-analysing) */}
-            { mode === "form" && (
-                <Card id="report-evidence" className="scroll-mt-4">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base"><FileUp className="size-4"/> 証拠 <span className="text-xs font-normal text-muted-foreground">（{ evidence.length } / { MAX_EVIDENCE }）</span></CardTitle>
-                        <CardDescription> 作業の様子や成果が分かる写真・動画・音声をアップロードすると、AIが内容を確認して評価に使います。 </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        <EvidenceGallery
-                            items={evidence}
-                            reports={hasAnalysis ? journal?.analysis?.evidence : undefined}
-                            pendingLabel={hasAnalysis ? "まだ分析されていません（再分析すると評価に使われます）" : null}
-                            onDelete={removeFile}
-                            deletingId={deletingId}
-                            disabled={isPending || uploading.length > 0}
-                        />
-                        <EvidenceUpload
-                            count={evidence.length}
-                            uploading={uploading}
-                            disabled={isPending || deletingId !== null}
-                            disabledReason={uploadDisabledReason}
-                            onFiles={files => { void addFiles( files ); }}
-                        />
-                    </CardContent>
-                </Card>
+            { view === "evidence" && (
+                <EvidenceStep
+                    evidence={evidence}
+                    uploading={uploading}
+                    deletingId={deletingId}
+                    busy={busy}
+                    disabledReason={ !evidenceEnabled
+                        ? "現在、証拠を分析できるAI（クラウドAI）が利用できないため、証拠のアップロードは使えません。振り返りで報告してください"
+                        : runsLeft <= 0 ? "AIの分析回数の上限に達したため、証拠を追加できません" : null }
+                    error={error}
+                    onFiles={ files => { void addFiles( files ); } }
+                    onDelete={ id => { void removeFile( id ); } }
+                    onSkip={ () => { void submitReport(); } }
+                    onSubmit={ () => { void submitReport(); } }
+                    submitting={isPending}
+                />
             ) }
 
-            {/* reflections */}
-            { mode === "form" && (
-                <Card id="report-reflection" className="scroll-mt-4">
-                    <CardHeader>
-                        <CardTitle className="text-base"> { hasAnalysis ? "振り返りを修正して再分析" : "振り返り" } </CardTitle>
-                        <CardDescription>
-                            { hasEvidence
-                                ? "証拠があるので振り返りは任意ですが、書くほど評価が正確になり、記録も充実します。"
-                                : "うまくいかなかったことも大切な記録です。どれも任意ですが、書くほどAIが正確に評価し、記録も充実します。何も書かずに提出するとAIスコアは0になります。" }
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <form onSubmit={onSubmit} className="flex flex-col gap-5">
-                            {
-                                REFLECTION_QUESTIONS.map( ( q, i ) => {
-                                    const fieldError = formState.errors[ q.key ]?.message;
-                                    const length = ( values[ q.key ] ?? "" ).length;
-                                    return (
-                                        <div key={q.key} className="flex flex-col gap-1.5">
-                                            <label htmlFor={`reflection-${q.key}`} className="text-sm font-medium"> { i + 1 }. { q.label } <span className="text-xs font-normal text-muted-foreground">（任意）</span> </label>
-                                            <p className="text-xs text-muted-foreground"> { q.hint } </p>
-                                            <Textarea
-                                                id={`reflection-${q.key}`}
-                                                rows={3}
-                                                maxLength={REFLECTION_MAX_LENGTH}
-                                                placeholder={q.placeholder}
-                                                disabled={isPending}
-                                                aria-invalid={!!fieldError}
-                                                {...register( q.key, { onBlur: saveDraft } )}
-                                            />
-                                            <div className="flex justify-between text-xs">
-                                                <span className="text-destructive"> { fieldError } </span>
-                                                <span className="tabular-nums text-muted-foreground"> { length } / { REFLECTION_MAX_LENGTH } </span>
-                                            </div>
-                                        </div>
-                                    );
-                                })
-                            }
+            { view === "analysing" && <AnalyzingView evidenceCount={evidence.length} counter={counter}/> }
 
-                            <ReportCompleteness hasEvidence={hasEvidence} reflectionDone={reflectionDone}/>
+            { view === "busy" && <BusyView evidenceCount={evidence.length}/> }
 
-                            { isPending && <AnalyzingNotice withEvidence={hasEvidence}/> }
-
-                            { status === "failed" && !isPending && (
-                                <Alert>
-                                    <CircleAlert/>
-                                    <AlertTitle> AIの分析ができませんでした </AlertTitle>
-                                    <AlertDescription>
-                                        { spontaneous
-                                            ? "もう一度試してください。単発タスクは、AIが目標との関連を確認できないと経験値を受け取れません。"
-                                            : "もう一度分析するか、AIなしで経験値を受け取れます（AI評価ボーナスなし・×1.00）。" }
-                                    </AlertDescription>
-                                </Alert>
-                            ) }
-
-                            <div className="flex flex-wrap justify-end gap-2">
-                                { hasAnalysis && (
-                                    <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditing( false ); reset( journal?.reflection ?? EMPTY_REFLECTION ); setError( null ); }}>
-                                        キャンセル
-                                    </Button>
-                                ) }
-                                { status === "failed" && !spontaneous && (
-                                    <Button type="button" variant="secondary" disabled={busy} onClick={confirm}>
-                                        AIなしで受け取る
-                                    </Button>
-                                ) }
-                                { reportEmpty && !hasAnalysis
-                                    ? (
-                                        <Button type="submit" variant="secondary" disabled={busy}>
-                                            { isPending ? <Loader2 className="animate-spin"/> : <NotebookPen/> }
-                                            何も書かずに提出（AIスコア0）
-                                        </Button>
-                                    ) : (
-                                        <Button type="submit" disabled={busy}>
-                                            { isPending ? <Loader2 className="animate-spin"/> : <Sparkles/> }
-                                            { hasAnalysis ? `再分析する（残り${runsLeft}回）` : status === "failed" ? "もう一度分析する" : "AIに分析してもらう" }
-                                        </Button>
-                                    ) }
-                            </div>
-                        </form>
-                    </CardContent>
-                </Card>
+            { view === "clarify" && (
+                <ClarifyView
+                    questions={pendingQuestions}
+                    answers={answers}
+                    onAnswer={setAnswer}
+                    counter={counterAsked}
+                    round={roundNow}
+                    maxRounds={limits.maxRounds}
+                    reflection={values}
+                    evidence={evidence}
+                    busy={isPending}
+                    error={error}
+                    onSkip={ () => run( { skip: true } ) }
+                    onSubmit={ () => run( { answers } ) }
+                />
             ) }
 
-            {/* clarifying questions */}
-            { mode === "clarify" && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base"> { counterAsked ? "カウンターについて" : "AIからの質問" } </CardTitle>
-                        <CardDescription>
-                            { counterAsked
-                                ? "ミニツールのカウンターを使っていました。AIが評価の参考にするため、何を数えたのか教えてください。書けない場合は「これ以上書けない」を押してください。"
-                                : "正確に評価するために、もう少し教えてください。書けない場合は「これ以上書けない」を押してください。" }
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                        {
-                            pendingQuestions.map( ( question, i ) => (
-                                <div key={i} className="flex flex-col gap-1.5">
-                                    <label htmlFor={`clarify-${i}`} className="text-sm font-medium"> { stripTrailingPeriods( question ) } </label>
-                                    <Textarea
-                                        id={`clarify-${i}`}
-                                        rows={2}
-                                        maxLength={CLARIFICATION_ANSWER_MAX_LENGTH}
-                                        disabled={isPending}
-                                        value={answers[i] ?? ""}
-                                        onChange={e => setAnswer( i, e.target.value )}
-                                    />
-                                </div>
-                            ) )
-                        }
-
-                        { isPending && <AnalyzingNotice withEvidence={hasEvidence}/> }
-
-                        <div className="flex flex-wrap justify-end gap-2">
-                            <Button variant="outline" disabled={isPending} onClick={() => run( { skip: true } )}> これ以上書けない </Button>
-                            <Button disabled={isPending || answers.some( a => !a.trim() )} onClick={() => run( { answers } )}>
-                                { isPending ? <Loader2 className="animate-spin"/> : null } 回答して分析
-                            </Button>
-                        </div>
-
-                        <details className="text-sm">
-                            <summary className="cursor-pointer text-muted-foreground"> 自分のレポートを見る </summary>
-                            <dl className="mt-2 flex flex-col gap-2">
-                                { REFLECTION_QUESTIONS.map( q => (
-                                    <div key={q.key}>
-                                        <dt className="text-xs font-medium text-muted-foreground"> { q.label } </dt>
-                                        <dd className="whitespace-pre-wrap"> { stripTrailingPeriods( values[ q.key ] ) || "—" } </dd>
-                                    </div>
-                                ) ) }
-                            </dl>
-                            { hasEvidence && <div className="mt-3"><EvidenceGallery items={evidence}/></div> }
-                        </details>
-                    </CardContent>
-                </Card>
+            { view === "result" && journal?.analysis && (
+                <ResultStep
+                    analysis={journal.analysis}
+                    evidence={evidence}
+                    spontaneousRelevance={ spontaneous ? journal.goalRelevance : null }
+                    unanalysedCount={unanalysed.length}
+                    runsUsed={runsUsed}
+                    runsMax={limits.maxRuns}
+                    busy={busy}
+                    deletingId={deletingId}
+                    error={error}
+                    onDeleteEvidence={ id => { void removeFile( id ); } }
+                    onEdit={ () => goTo( "evaluation" ) }
+                    onReanalyse={ () => { setError( null ); run( {} ); } }
+                    onConfirm={confirm}
+                />
             ) }
 
-            {/* a run started elsewhere (another tab) is still going */}
-            { mode === "busy" && (
-                <Card>
-                    <CardContent className="flex flex-col items-start gap-3 text-sm">
-                        <AnalyzingNotice withEvidence={hasEvidence}/>
-                        <p className="text-muted-foreground"> 別の画面でAIが分析中です。終わったら再読み込みしてください。 </p>
-                        <Button variant="outline" size="sm" onClick={() => window.location.reload()}> 再読み込み </Button>
-                    </CardContent>
-                </Card>
+            { view === "failed" && (
+                <FailedView
+                    spontaneous={spontaneous}
+                    busy={busy}
+                    error={error}
+                    onRetry={ () => { setError( null ); void submitReport(); } }
+                    onClaimWithoutAi={confirm}
+                />
             ) }
-
-            {/* analysis result */}
-            { mode === "result" && journal?.analysis && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base"> AIの分析結果 </CardTitle>
-                        <CardDescription> 内容を確認してください。確定すると経験値を受け取り、ジャーニーに記録されます。 </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-5">
-
-                        { ( evidence.length > 0 || ( journal.analysis.evidence?.length ?? 0 ) > 0 ) && (
-                            <section className="flex flex-col gap-2">
-                                <h3 className="flex items-center gap-1.5 text-sm font-semibold"><FileUp className="size-4"/> 証拠とAIのレポート </h3>
-                                <EvidenceGallery
-                                    items={evidence}
-                                    reports={journal.analysis.evidence}
-                                    pendingLabel="まだ分析されていません（再分析すると評価に使われます）"
-                                    onDelete={removeFile}
-                                    deletingId={deletingId}
-                                    disabled={isPending}
-                                />
-                            </section>
-                        ) }
-
-                        { spontaneous && journal.goalRelevance?.relevant && (
-                            <p className="flex items-start gap-2 rounded-lg border border-emerald-600/40 bg-emerald-600/5 p-3 text-sm">
-                                <Target className="mt-0.5 size-4 shrink-0 text-emerald-600"/>
-                                <span><b>目標との関連：OK</b>　{ stripTrailingPeriods( journal.goalRelevance.reason ) }</span>
-                            </p>
-                        ) }
-
-                        <JourneyAnalysisView analysis={journal.analysis}/>
-
-                        { unanalysed.length > 0 && (
-                            <Alert>
-                                <CircleAlert/>
-                                <AlertTitle> 分析されていない証拠があります </AlertTitle>
-                                <AlertDescription> 分析のあとに追加した証拠があります。「修正して再分析」で分析するか、その証拠を削除してから確定してください。 </AlertDescription>
-                            </Alert>
-                        ) }
-
-                        { isPending && (
-                            <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status"><Loader2 className="size-4 animate-spin"/> 処理しています… </div>
-                        ) }
-
-                        <div className="flex flex-wrap justify-end gap-2">
-                            <Button variant="outline" disabled={busy || runsLeft <= 0} onClick={() => { setEditing( true ); setError( null ); }}>
-                                { runsLeft > 0 ? `修正して再分析（残り${runsLeft}回）` : "再分析の上限に達しました" }
-                            </Button>
-                            <Button disabled={busy || unanalysed.length > 0} onClick={confirm}> 確認して経験値を受け取る </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            ) }
-
 
             {/* a 単発タスク the AI found unrelated to the goal: closed without a reward */}
             <Dialog open={rejectedReason !== null} onOpenChange={ open => { if( !open ) router.push( `/project/${projectId}/dashboard` ); } }>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2"><ShieldAlert className="size-5 text-amber-600"/> この単発タスクは記録されませんでした</DialogTitle>
+                        <DialogTitle className="flex items-center gap-2"><ShieldAlert className="size-5 text-warning"/> この単発タスクは記録されませんでした</DialogTitle>
                         <DialogDescription>
                             AIが、このタスクはプロジェクトの目標につながらないと判断しました。経験値とアイテムはなく、今日のタスク連続記録にも影響しません。
                         </DialogDescription>
                     </DialogHeader>
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">{ stripTrailingPeriods( rejectedReason ) }</p>
+                    <p className="rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm">{ stripTrailingPeriods( rejectedReason ) }</p>
                     <DialogFooter>
-                        <Button onClick={() => router.push( `/project/${projectId}/dashboard` )}>ダッシュボードへ</Button>
+                        <Button size="modal" onClick={() => router.push( `/project/${projectId}/dashboard` )}>ダッシュボードへ</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
-        </div>
+        </ReportScene>
+
     );
 
 };

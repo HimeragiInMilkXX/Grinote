@@ -51,3 +51,22 @@ export function weekRowText( day: Pick<WeekDayProgress, "tasks" | "overall"> ): 
     return day.overall === null ? `${day.tasks}タスク` : `${day.tasks}タスク・全体${day.overall}%`;
 
 }
+
+/**
+ * Share of the phase's completions that are done, 0–100 (null when the phase has no tasks). `completedNodeIds` has one entry
+ * per completed record; a node can't count more than it needs (same rule as `buildWeekProgress`).
+ */
+export function completionPercent( phaseNodes: readonly WeekPhaseNode[], completedNodeIds: readonly ( string | null )[] ): number | null {
+
+    const required = new Map( phaseNodes.map( n => [ n.id, requiredCompletions( n ) ] ) );
+    const total = [ ...required.values() ].reduce( ( sum, n ) => sum + n, 0 );
+    if( total === 0 ) return null;
+
+    const counts = new Map<string, number>();
+    for( const id of completedNodeIds ) if( id && required.has( id ) ) counts.set( id, ( counts.get( id ) ?? 0 ) + 1 );
+
+    const done = [ ...counts ].reduce( ( sum, [ id, n ] ) => sum + Math.min( n, required.get( id ) ?? 0 ), 0 );
+
+    return Math.round( done / total * 100 );
+
+}

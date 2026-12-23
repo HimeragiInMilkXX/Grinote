@@ -147,7 +147,7 @@ journey ── deleteJourneyEvidence (allowed after confirm; the DB guard lets o
 | `src/lib/journey/analyze.ts` | Evidence run on Gemini, text-only fallback |
 | `src/lib/journey/prompt.ts` | `EVIDENCE_PROMPT_SECTION`, `analysisSystemPrompt`, the evidence list in the prompt, `(not answered)` for empty answers |
 | `components/project/evidence/evidence-gallery.tsx` | Media + per-file AI report (+ delete), used by the report page and the journey |
-| `components/project/task-report/evidence-upload.tsx` | Drop zone and guidance |
+| `components/project/task-report/report-scene.tsx`, `report-steps.tsx`, `report-outcome.tsx` | The report screens (UI migration Slice 6): 振り返り → 証拠 → AI分析 / 質問 → 結果, the layered background, evidence drop zone with previews |
 | `components/project/journey/journey-evidence.tsx` | The journey's 証拠 block with delete |
 
 ## Rules to keep

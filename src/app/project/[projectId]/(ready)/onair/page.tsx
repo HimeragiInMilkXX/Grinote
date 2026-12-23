@@ -1,23 +1,16 @@
-import PageShell from "@/components/layout/page-shell";
 import { redirect } from "next/navigation";
 import { getActiveTask, getPendingReport, getTaskFromNode } from "./serverActions";
 import { OnAirRecord } from "@/types/records";
-import OnAirTimer from "@/components/project/onair/onair-timer";
-import OnAirCharacter from "@/components/project/character/onair-character";
+import OnAirScreen, { type OnAirGoals } from "@/components/project/onair/onair-screen";
 import { getProject } from "@/lib/projects";
 import { getNodeLinks } from "../materials/serverActions";
-import OnAirLinkedMaterials from "@/components/project/onair/onair-linked-materials";
 import { MaterialSummary } from "@/types/materials";
 import TimerStartPanel from "@/components/project/onair/timer/timer-start-panel";
-import OnAirTaskDetail from "@/components/project/onair/onair-task-detail";
-import { createClient } from "@/utils/supabase/server";
-import { loadScheduleView, loadTodayFocusMs, scheduleTodayKey } from "@/lib/schedule/data";
-import { entriesForDay } from "@/lib/schedule/days";
-import { isPending } from "@/lib/schedule/rules";
-import { intervalToMinutes } from "@/lib/rewards/breakdown";
+import { createClient, requireUser } from "@/utils/supabase/server";
 import { taskMinutes } from "@/lib/timer/suggest";
-import type { OnAirGoals } from "@/components/project/onair/onair-timer";
-import OnAirSpontaneousPanel from "@/components/project/onair/onair-spontaneous-panel";
+import { loadInventorySummary } from "@/lib/inventory/data";
+import { buildLevelCurve, getLevelState } from "@/lib/character/level";
+import { CHARACTER_LEVEL_CAP } from "@/lib/character/roster";
 import { asSpontaneous } from "@/lib/spontaneous/schema";
 import { intervalToDurationObject } from "@/utils/utils";
 
@@ -45,11 +38,7 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
 
             if( task?.isAction && !task.isCompleted ) {
 
-                return (
-                    <PageShell size="lg" className="items-center">
-                        <TimerStartPanel projectId={projectId} nodeId={nodeId} taskName={task.task_name}/>
-                    </PageShell>
-                );
+                return <TimerStartPanel projectId={projectId} nodeId={nodeId} task={task}/>;
 
             }
 
@@ -69,46 +58,45 @@ const ProjectPageOnAir = async ( { searchParams, params }: PageProps<"/project/[
     const nodeId_ = activeTask.node_id;
 
     const supabase = await createClient();
-    const todayKey = scheduleTodayKey();
-    const parentId = activeTask.nodes?.parent_node_id ?? null;
+    const user = await requireUser( supabase );
 
     // the extras are best-effort: the timer must show even when one of them fails
-    const [ linkedMaterials, todayOtherFocusMs, schedule, parent ]: [ MaterialSummary[], number, Awaited<ReturnType<typeof loadScheduleView>>, { task_name: string; isRoot: boolean } | null ] = await Promise.all( [
+    const [ linkedMaterials, inventory ]: [ MaterialSummary[], Awaited<ReturnType<typeof loadInventorySummary>> ] = await Promise.all( [
         nodeId_ ? getNodeLinks( projectId, nodeId_ ).catch( (): MaterialSummary[] => [] ) : Promise.resolve( [] as MaterialSummary[] ),
-        loadTodayFocusMs( supabase, projectId, todayKey, { excludeRecordId: activeTask.id } ).catch( () => 0 ),
-        loadScheduleView( supabase, projectId ).catch( () => null ),
-        parentId
-            ? Promise.resolve( supabase.from( "nodes" ).select( "task_name, isRoot" ).eq( "id", parentId ).maybeSingle() ).then( r => r.data as { task_name: string; isRoot: boolean } | null, () => null )
-            : Promise.resolve( null ),
+        // never throws (null when the inventory can't be read)
+        loadInventorySummary( supabase, projectId, user.id ),
     ] );
 
     const goals: OnAirGoals = {
         taskGoalMs: activeTask.nodes
             ? Math.round( taskMinutes( activeTask.nodes.time_limit ) * 60_000 )
             : spontaneous?.time_limit ? Math.round( taskMinutes( intervalToDurationObject( spontaneous.time_limit ) ) * 60_000 ) : 0,
-        dailyGoalMs: intervalToMinutes( project.daily_time_goal ) * 60_000,
-        todayOtherFocusMs,
     };
 
-    const todayPlanned = schedule && nodeId_
-        ? entriesForDay( schedule.entries, schedule.todayKey, schedule.todayKey ).filter( e => isPending( e ) && e.nodeId === nodeId_ ).length
-        : 0;
+    const character = project.activeCharacter;
+    const level = Number( character.level ) || 1;
+    const xpProgress = level >= CHARACTER_LEVEL_CAP ? 1 : getLevelState( Number( character.growth_xp ) || 0, buildLevelCurve( character.characters?.growth_step ) ).progress;
+
+    const heading = spontaneous
+        ? { spontaneous: true, task: { task_name: spontaneous.task_name, description: spontaneous.description ?? "" } }
+        : { spontaneous: false, task: activeTask.nodes! };
 
     return (
-        <PageShell size="xl" className="items-center gap-6">
-            {/* character on the left, the timer next to it */}
-            <div className="flex w-full flex-col items-center justify-center gap-6 md:flex-row md:items-start">
-                <OnAirCharacter project={project}/>
-                <OnAirTimer activeTask={activeTask} serverNow={Date.now()} goals={goals}/>
-            </div>
-            <div className="grid w-full max-w-4xl gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                { activeTask.nodes && <OnAirTaskDetail task={activeTask.nodes} parentName={ parent && !parent.isRoot ? parent.task_name : null } todayPlanned={todayPlanned}/> }
-                { spontaneous && <OnAirTaskDetail spontaneous task={{ task_name: spontaneous.task_name, description: spontaneous.description ?? "", time_limit: spontaneous.time_limit ? intervalToDurationObject( spontaneous.time_limit ) : { hours: 0, minutes: 0, seconds: 0 } }} todayPlanned={0}/> }
-                { nodeId_
-                    ? <OnAirLinkedMaterials project_id={projectId} node_id={nodeId_} initialMaterials={linkedMaterials}/>
-                    : spontaneous && <OnAirSpontaneousPanel name={spontaneous.task_name} description={spontaneous.description}/> }
-            </div>
-        </PageShell>
+        <OnAirScreen
+            activeTask={activeTask}
+            serverNow={Date.now()}
+            goals={goals}
+            project={project}
+            characterName={character.characters?.name ?? ""}
+            givenName={character.given_name}
+            level={level}
+            xpProgress={xpProgress}
+            streak={inventory?.streak ?? null}
+            dailyStreak={inventory?.dailyStreak ?? 0}
+            heading={heading}
+            nodeId={nodeId_}
+            linkedMaterials={linkedMaterials}
+        />
     )
 }
 

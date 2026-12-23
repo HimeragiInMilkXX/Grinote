@@ -23,7 +23,7 @@ interface Props {
 export default function FloatingBubble( { label, icon, text, z, pos, defaultPos, onMove, onOpen, alerting }: Props ) {
 
     const dragged = useRef( false );
-    const { ref, x, y, clampDrag, commit } = useFloatingPosition<HTMLButtonElement>( { pos, defaultPos, estimate: { width: text ? 104 : 48, height: 48 }, onMove } );
+    const { ref, x, y, clampDrag, commit } = useFloatingPosition<HTMLButtonElement>( { pos, defaultPos, estimate: { width: 62, height: 62 }, onMove } );
 
     return (
         <motion.button
@@ -42,12 +42,12 @@ export default function FloatingBubble( { label, icon, text, z, pos, defaultPos,
             whileTap={{ scale: 0.95 }}
             style={{ x, y, zIndex: z }}
             className={cn(
-                "pointer-events-auto absolute left-0 top-0 flex h-12 min-w-12 cursor-grab touch-none select-none items-center justify-center gap-1.5 rounded-full border bg-background px-3 text-foreground shadow-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing [&_svg]:size-5",
-                alerting && "ring-2 ring-amber-400 animate-mini-tools-flash"
+                "pointer-events-auto absolute left-0 top-0 flex size-[62px] cursor-grab touch-none select-none flex-col items-center justify-center gap-0.5 overflow-hidden rounded-full border-2 border-teal/90 bg-dark text-teal shadow-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing [&_svg]:size-[18px]",
+                alerting && "border-warning ring-2 ring-warning animate-mini-tools-flash"
             )}
         >
             {icon}
-            { text && <span className="font-mono text-sm tabular-nums" suppressHydrationWarning>{text}</span> }
+            { text && <span className="max-w-[52px] truncate text-[10px] leading-none font-bold tabular-nums" suppressHydrationWarning>{text}</span> }
         </motion.button>
     );
 

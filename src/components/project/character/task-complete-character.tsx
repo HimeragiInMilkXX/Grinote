@@ -7,6 +7,7 @@ import CharacterXPBar, { CharacterXPBarHandle } from "./character-xp-bar";
 import { markRewardShown } from "@/app/project/[projectId]/(ready)/task_complete/serverActions";
 import { OnAirRecord } from "@/types/records";
 import { useTutorialStep } from "@/hooks/useTutorialStep";
+import { useDoubleClickSkip } from "@/hooks/use-double-click-skip";
 
 import type { ProjectCharacter } from "@/lib/character/roster";
 
@@ -18,6 +19,9 @@ type TaskCompleteCharacterProps = {
     initTotalXp: number;
     /** XP to animate on top of it (0 = show the final state, e.g. on a revisit). */
     xpGained: number;
+    /** catalog name of the character (AXIOS) and the project's own name for it (オスカー) */
+    characterName: string;
+    givenName: string;
 
 }
 
@@ -25,7 +29,7 @@ type TaskCompleteCharacterProps = {
  * Plays the reward animation. The XP was already saved at completion, so nothing here writes XP;
  * it only marks the animation as shown.
  */
-const TaskCompleteCharacter = ( { record, character, initTotalXp, xpGained }: TaskCompleteCharacterProps ) => {
+const TaskCompleteCharacter = ( { record, character, initTotalXp, xpGained, characterName, givenName }: TaskCompleteCharacterProps ) => {
 
     // For onboarding
     const completeTutorialStep = useTutorialStep( record.project_id );
@@ -43,6 +47,9 @@ const TaskCompleteCharacter = ( { record, character, initTotalXp, xpGained }: Ta
         completeTutorialStep( 3 )
 
     }, [])
+
+    // two quick clicks anywhere skip the running XP / level-up animation (docs/ui-migration.md Q105)
+    useDoubleClickSkip( animating, () => characterXPBarRef.current?.skip() );
 
     // The XP gain starts once the character file is loaded (so a stage change can play its
     // evolution), or after a short wait if it doesn't load.
@@ -75,13 +82,20 @@ const TaskCompleteCharacter = ( { record, character, initTotalXp, xpGained }: Ta
     }, [])
 
     return (
-        <div className="flex flex-col items-center gap-2">
-            {/* capped: at full column width the character alone was taller than the screen */}
+        <div className="flex w-full flex-col items-center gap-[1.4dvh]">
+            {/* Figma `Section / CharacterCelebration` */}
             <RiveCharacter character={character.characters} level={level} animating={animating} skipToken={skipToken}
-                ref={riveCharacterRef} className="size-[min(34dvh,18rem)]" onRiveReady={onRiveReady}/>
-            <CharacterXPBar ref={characterXPBarRef} initTotalXp={initTotalXp} growth_step={character.characters.growth_step}
-                onLevelUp={() => riveCharacterRef.current?.fireSuccess()}
-                onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}/>
+                ref={riveCharacterRef} className="h-[46dvh] w-[min(37.7vw,66dvh)]" onRiveReady={onRiveReady}/>
+
+            <h2 className="text-center text-[clamp(1.75rem,3.33vw,4rem)] leading-tight font-normal text-white">
+                {characterName} ー <span className="font-black text-teal">{givenName}</span>
+            </h2>
+
+            <div className="w-[min(30.9vw,60dvh)]">
+                <CharacterXPBar ref={characterXPBarRef} appearance="figma" initTotalXp={initTotalXp} growth_step={character.characters.growth_step}
+                    onLevelUp={() => riveCharacterRef.current?.fireSuccess()}
+                    onDisplayLevelChange={setLevel} onAnimatingChange={setAnimating} onSkip={() => setSkipToken( t => t + 1 )}/>
+            </div>
         </div>
     )
 }

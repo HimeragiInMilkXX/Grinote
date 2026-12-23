@@ -11,7 +11,9 @@ import { Spinner } from "@/components/ui/spinner";
 
 const MIN = 60_000;
 
-/** 一時停止: optional reason (recorded with the pause). */
+const defaultFlow = (): TimerChoice => ( { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } );
+
+/** 一時停止: optional reason (recorded with the pause). Figma `Dialog / Timer / PauseReason`. */
 export function PauseReasonDialog( { open, onCancel, onConfirm, busy }: { open: boolean; onCancel: () => void; onConfirm: ( reason: string | null ) => void; busy: boolean } ) {
 
     const [ reason, setReason ] = useState( "" );
@@ -19,14 +21,17 @@ export function PauseReasonDialog( { open, onCancel, onConfirm, busy }: { open: 
 
     return (
         <Dialog open={open} onOpenChange={ o => { if( !o ) onCancel(); } }>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-[32.5rem]">
                 <DialogHeader>
                     <DialogTitle>一時停止</DialogTitle>
-                    <DialogDescription>
-                        急な用事など、作業を中断するときに使います。一時停止は休憩には数えず、集中時間にも休憩時間にも入りません。理由は任意です（記録に残ります）。
+                    <DialogDescription className="leading-normal text-white/85">
+                        急な用事など、作業を中断するときに使います。<br/>
+                        一時停止は休憩には数えず、集中時間にも休憩時間にも入りません。
                     </DialogDescription>
                 </DialogHeader>
+                <label htmlFor="pause-reason" className="text-xs font-medium text-white">理由（任意・記録に残ります）</label>
                 <Textarea
+                    id="pause-reason"
                     value={reason}
                     onChange={ e => setReason( e.target.value.slice( 0, TIMER_CONFIG.pauseReasonMaxLength ) ) }
                     placeholder="例: 電話がかかってきた"
@@ -34,8 +39,8 @@ export function PauseReasonDialog( { open, onCancel, onConfirm, busy }: { open: 
                 />
                 <DialogFooter>
                     { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                    <Button variant="outline" onClick={ () => onConfirm( null ) } disabled={busy}>理由なしで一時停止</Button>
-                    <Button onClick={ () => onConfirm( reason.trim() || null ) } disabled={busy || !reason.trim()}>理由を記録して一時停止</Button>
+                    <Button size="modal" variant="secondary" onClick={ () => onConfirm( null ) } disabled={busy}>理由なしで一時停止</Button>
+                    <Button size="modal" onClick={ () => onConfirm( reason.trim() || null ) } disabled={busy || !reason.trim()}>理由を記録して一時停止</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -43,24 +48,28 @@ export function PauseReasonDialog( { open, onCancel, onConfirm, busy }: { open: 
 
 }
 
-/** A countdown session ended: take the scheduled break or skip it. */
+/** A countdown session ended: take the scheduled break or skip it. Figma `Dialog / Timer / SessionComplete` (no ✕: a choice is needed). */
 export function BreakOfferDialog( { open, kind, onAccept, onSkip, busy }: { open: boolean; kind: TimerState[ "awaitingKind" ]; onAccept: () => void; onSkip: () => void; busy: boolean } ) {
 
     const minutes = kind === "long" ? TIMER_CONFIG.pomodoro.longBreakMs / MIN : kind === "deep" ? TIMER_CONFIG.deep.breakMs / MIN : TIMER_CONFIG.pomodoro.shortBreakMs / MIN;
 
     return (
         <Dialog open={open} disablePointerDismissal>
-            <DialogContent showCloseButton={false}>
+            <DialogContent showCloseButton={false} className="sm:max-w-[31.25rem]">
                 <DialogHeader>
-                    <DialogTitle>セッション終了！{ kind === "long" ? "長い休憩の時間です" : "休憩しますか？" }</DialogTitle>
-                    <DialogDescription>
-                        {minutes}分の休憩に入ります。スキップすると、このセッションは完了として数え、次のセッションをすぐに始めます。
+                    <DialogTitle>セッション終了！{ kind === "long" ? "長い休憩の時間です" : kind === "deep" ? "休憩しますか？" : "" }</DialogTitle>
+                    <DialogDescription className="leading-normal text-white/85">
+                        { kind === "long"
+                            ? <>{TIMER_CONFIG.pomodoro.longBreakEvery}セッション達成しました。{minutes}分の長い休憩に入ります。スキップして次のセッションに進むこともできます</>
+                            : kind === "deep"
+                                ? <>{TIMER_CONFIG.deep.workMs / MIN}分の集中を終えました。{minutes}分の休憩に入ります。スキップするとこのセッションは完了として数えます</>
+                                : <>{minutes}分の休憩に入ります<br/>スキップすると、このセッションは完了として数え、次のセッションをすぐに始めます</> }
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                    <Button variant="outline" onClick={onSkip} disabled={busy}>スキップして続ける</Button>
-                    <Button onClick={onAccept} disabled={busy}>{minutes}分休憩する</Button>
+                    <Button size="modal" variant="secondary" onClick={onSkip} disabled={busy}>スキップして続ける</Button>
+                    <Button size="modal" onClick={onAccept} disabled={busy}>{minutes}分休憩する</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -68,22 +77,28 @@ export function BreakOfferDialog( { open, kind, onAccept, onSkip, busy }: { open
 
 }
 
-/** A scheduled break countdown ended. */
+/** A scheduled break countdown ended. Figma `Dialog / Timer / BreakComplete` (✕ = あとで). */
 export function BreakEndDialog( { open, onResume, onChangeTimer, onLater, busy, needsSwitch }: { open: boolean; onResume: () => void; onChangeTimer: () => void; onLater: () => void; busy: boolean; needsSwitch: boolean } ) {
 
     return (
         <Dialog open={open} onOpenChange={ o => { if( !o ) onLater(); } }>
-            <DialogContent>
+            <DialogContent className="sm:max-w-[31.25rem]">
                 <DialogHeader>
                     <DialogTitle>休憩終了</DialogTitle>
-                    <DialogDescription>
-                        次のセッションを始めましょう。このまま休憩を続けると、超えた時間も休憩として記録されます。
+                    <DialogDescription className="leading-normal text-white/85">
+                        { needsSwitch
+                            ? "次のセッションを始めましょう。10分スターターから続けるにはタイマーを変更してください"
+                            : <>次のセッションを始めましょう<br/>このまま休憩を続けると、超えた時間も休憩として記録されます</> }
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                    <Button variant="outline" onClick={onChangeTimer} disabled={busy}>タイマーを変更</Button>
-                    { !needsSwitch && <Button onClick={onResume} disabled={busy}>作業を再開</Button> }
+                    { needsSwitch
+                        ? <Button size="modal" onClick={onChangeTimer} disabled={busy}>タイマーを変更</Button>
+                        : <>
+                            <Button size="modal" variant="secondary" onClick={onChangeTimer} disabled={busy}>タイマーを変更</Button>
+                            <Button size="modal" onClick={onResume} disabled={busy}>作業を再開</Button>
+                        </> }
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -91,13 +106,14 @@ export function BreakEndDialog( { open, onResume, onChangeTimer, onLater, busy, 
 
 }
 
-/** Change the timer during a break (3 free changes, then each change resets the stats). */
-export function TimerChangeDialog( { open, state, onCancel, onConfirm, busy }: { open: boolean; state: TimerState; onCancel: () => void; onConfirm: ( choice: TimerChoice ) => void; busy: boolean } ) {
+/** Change the timer during a break (3 free changes, then each change resets the stats). Figma `Dialog / Timer / ChangeTimer`. */
+export function TimerChangeDialog( { open, state, initial, onCancel, onConfirm, busy }: { open: boolean; state: TimerState; /** the mode picked in the screen's select */ initial?: TimerChoice | null; onCancel: () => void; onConfirm: ( choice: TimerChoice ) => void; busy: boolean } ) {
 
     const leavingStarter = state.mode === "starter";
-    const initial: TimerChoice = leavingStarter ? { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } : { mode: state.mode === "pomodoro" ? "deep" : "pomodoro" };
-    const [ choice, setChoice ] = useState<TimerChoice>( initial );
-    useEffect( () => { if( open ) setChoice( initial ); }, [ open ] );
+    const fallback: TimerChoice = leavingStarter ? defaultFlow() : { mode: state.mode === "pomodoro" ? "deep" : "pomodoro" };
+    const start = initial ?? fallback;
+    const [ choice, setChoice ] = useState<TimerChoice>( start );
+    useEffect( () => { if( open ) setChoice( start ); }, [ open ] );
 
     const left = Math.max( 0, FREE_TIMER_CHANGES - state.changesUsed );
     const willReset = !leavingStarter && left === 0;
@@ -106,28 +122,28 @@ export function TimerChangeDialog( { open, state, onCancel, onConfirm, busy }: {
 
     return (
         <Dialog open={open} onOpenChange={ o => { if( !o ) onCancel(); } }>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className="sm:max-w-[32.5rem]">
                 <DialogHeader>
                     <DialogTitle>タイマーを変更</DialogTitle>
-                    <DialogDescription>
-                        今は「{timerModeLabel( state.mode )}」。
+                    <DialogDescription className="leading-normal text-white/85">
+                        今は「{timerModeLabel( state.mode )}」{ willReset ? `。変更回数（${FREE_TIMER_CHANGES}回）を使い切りました` : <br/> }
                         { leavingStarter
-                            ? "10分スターターからの切り替えは変更回数に数えません。"
-                            : left > 0 ? `無料で変更できるのはあと${left}回です。` : "" }
+                            ? "10分スターターからの切り替えは変更回数に数えません"
+                            : left > 0 ? `無料で変更できるのはあと${left}回です` : "" }
                     </DialogDescription>
                 </DialogHeader>
                 {
                     willReset && (
-                        <p className="rounded-md bg-destructive/10 p-2 text-sm text-destructive">
-                            変更回数（{FREE_TIMER_CHANGES}回）を使い切りました。変更すると、このタスクの集中時間・休憩・セッションの記録がすべてリセットされます。
+                        <p className="rounded-md border border-destructive/65 bg-destructive/14 px-3 py-2.5 text-xs leading-snug text-destructive">
+                            変更すると、このタスクの集中時間・休憩・セッションの記録がすべてリセットされます
                         </p>
                     )
                 }
                 <TimerPicker value={choice} onChange={setChoice} disabledModes={disabled}/>
                 <DialogFooter>
                     { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                    <Button variant="outline" onClick={onCancel} disabled={busy}>キャンセル</Button>
-                    <Button variant={ willReset ? "destructive" : "default" } onClick={ () => onConfirm( choice ) } disabled={busy || same}>
+                    <Button size="modal" variant="secondary" onClick={onCancel} disabled={busy}>キャンセル</Button>
+                    <Button size="modal" variant={ willReset ? "destructive" : "default" } onClick={ () => onConfirm( choice ) } disabled={busy || same}>
                         { willReset ? "リセットして変更" : "変更する" }
                     </Button>
                 </DialogFooter>
@@ -137,13 +153,13 @@ export function TimerChangeDialog( { open, state, onCancel, onConfirm, busy }: {
 
 }
 
-type StarterStep = "ask" | "stop" | "pick";
+type StarterStep = "ask" | "pick";
 
-/** 10-min starter reached its 10 minutes: keep working (switch timer) or stop. */
+/** 10-min starter reached its 10 minutes: keep working (switch timer), take a break or stop. Figma `Dialog / Timer / StarterComplete`. */
 export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }: { open: boolean; busy: boolean; onSwitch: ( choice: TimerChoice ) => void; onBreak: () => void; onAbandon: () => void } ) {
 
     const [ step, setStep ] = useState<StarterStep>( "ask" );
-    const [ choice, setChoice ] = useState<TimerChoice>( { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } );
+    const [ choice, setChoice ] = useState<TimerChoice>( defaultFlow() );
 
     useEffect( () => { if( open ) setStep( "ask" ); }, [ open ] );
 
@@ -151,35 +167,23 @@ export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }
 
     return (
         <Dialog open={open} disablePointerDismissal>
-            <DialogContent showCloseButton={false} className={ step === "pick" ? "max-h-[90vh] overflow-y-auto sm:max-w-2xl" : undefined }>
+            <DialogContent showCloseButton={false} className="sm:max-w-[32.5rem]">
                 {
                     step === "ask" && (
                         <>
                             <DialogHeader>
                                 <DialogTitle>10分たちました！</DialogTitle>
-                                <DialogDescription>このまま続けますか？（タイマーはカウントアップで進んでいます）</DialogDescription>
+                                <DialogDescription className="text-white/85">このまま続けますか？（タイマーはカウントアップで進んでいます）</DialogDescription>
                             </DialogHeader>
+                            <div className="flex flex-wrap gap-2">
+                                <Button size="modal" onClick={ () => pick( defaultFlow() ) } disabled={busy}>続ける</Button>
+                                <Button size="modal" variant="secondary" onClick={onBreak} disabled={busy}>休憩する</Button>
+                                <Button size="modal" variant="secondary" onClick={ () => pick( { mode: "pomodoro" } ) } disabled={busy}>別のタイマーを試す</Button>
+                            </div>
                             <DialogFooter>
                                 { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                                <Button variant="outline" onClick={ () => setStep( "stop" ) } disabled={busy}>やめる</Button>
-                                <Button onClick={ () => pick( { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } ) } disabled={busy}>続ける</Button>
+                                <Button size="modal" variant="destructive" onClick={onAbandon} disabled={busy}>タスクを諦める</Button>
                             </DialogFooter>
-                        </>
-                    )
-                }
-                {
-                    step === "stop" && (
-                        <>
-                            <DialogHeader>
-                                <DialogTitle>どうしますか？</DialogTitle>
-                                <DialogDescription>ここまでの10分も、ちゃんと記録に残ります。</DialogDescription>
-                            </DialogHeader>
-                            <div className="flex flex-col gap-2">
-                                <Button variant="outline" onClick={onBreak} disabled={busy}>休憩する</Button>
-                                <Button variant="outline" onClick={ () => pick( { mode: "pomodoro" } ) } disabled={busy}>別のタイマーを試す</Button>
-                                <Button variant="outline" onClick={ () => pick( { mode: "flowtime", config: { flowSuggestMin: TIMER_CONFIG.flowtime.defaultSuggestMin } } ) } disabled={busy}>やっぱり続ける</Button>
-                                <Button variant="destructive" onClick={onAbandon} disabled={busy}>タスクを諦める</Button>
-                            </div>
                         </>
                     )
                 }
@@ -188,13 +192,13 @@ export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }
                         <>
                             <DialogHeader>
                                 <DialogTitle>続けるタイマーを選ぶ</DialogTitle>
-                                <DialogDescription>10分スターターのあとは、別のタイマーで続けます（変更回数には数えません）。セッションはそのまま続きます。</DialogDescription>
+                                <DialogDescription className="leading-normal text-white/85">10分スターターからの切り替えは、無料変更回数（{FREE_TIMER_CHANGES}回）に数えません</DialogDescription>
                             </DialogHeader>
                             <TimerPicker value={choice} onChange={setChoice} disabledModes={ [ "starter" ] }/>
                             <DialogFooter>
                                 { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                                <Button variant="outline" onClick={ () => setStep( "ask" ) } disabled={busy}>戻る</Button>
-                                <Button onClick={ () => onSwitch( choice ) } disabled={busy || choice.mode === "starter"}>このタイマーで続ける</Button>
+                                <Button size="modal" variant="secondary" onClick={ () => setStep( "ask" ) } disabled={busy}>戻る</Button>
+                                <Button size="modal" onClick={ () => onSwitch( choice ) } disabled={busy || choice.mode === "starter"}>切り替えて続ける</Button>
                             </DialogFooter>
                         </>
                     )
@@ -205,20 +209,20 @@ export function StarterCheckDialog( { open, busy, onSwitch, onBreak, onAbandon }
 
 }
 
-/** 諦める confirmation. */
+/** 諦める confirmation. Figma `Dialog / Timer / AbandonAndFinishConfirm` (only the abandon part is drawn; 完成 has no confirmation). */
 export function AbandonDialog( { open, onCancel, onConfirm, busy }: { open: boolean; onCancel: () => void; onConfirm: () => void; busy: boolean } ) {
 
     return (
         <Dialog open={open} onOpenChange={ o => { if( !o ) onCancel(); } }>
-            <DialogContent>
+            <DialogContent className="sm:max-w-[32.5rem]">
                 <DialogHeader>
-                    <DialogTitle>このタスクを諦めますか？</DialogTitle>
-                    <DialogDescription>タイマーを止めて、このタスクの記録を終了します。XPはもらえません。</DialogDescription>
+                    <DialogTitle className="text-destructive">このタスクを諦めますか？</DialogTitle>
+                    <DialogDescription className="leading-normal text-white/85">タイマーを止めて、このタスクの記録を終了します。XPはもらえず、連続タスクボーナスもリセットされます</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     { busy && <Spinner className="self-center" aria-label="保存中"/> }
-                    <Button variant="outline" onClick={onCancel} disabled={busy}>やめておく</Button>
-                    <Button variant="destructive" onClick={onConfirm} disabled={busy}>諦める</Button>
+                    <Button size="modal" variant="secondary" onClick={onCancel} disabled={busy}>作業を続ける</Button>
+                    <Button size="modal" variant="destructive" onClick={onConfirm} disabled={busy}>諦める</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

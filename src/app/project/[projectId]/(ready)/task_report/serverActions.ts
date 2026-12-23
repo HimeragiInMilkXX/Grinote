@@ -79,6 +79,8 @@ export interface ReportState {
     /** false: no model can look at media right now (no Gemini key), so uploads are off */
     evidenceEnabled: boolean;
     limits: { maxRuns: number; maxRounds: number };
+    /** the mini-tool counter of the task (0 = unused), for the "analysing" text */
+    counter: number;
 }
 
 export type ReportActionResult =
@@ -209,6 +211,8 @@ export const getReport = async ( recordId: number, projectId: string ): Promise<
     // an interrupted run shows as what it recovers to; the next action writes it
     const view = journal ? toJournalView( { ...journal, analysis_status: recoveredStatus( journal ) ?? journal.analysis_status } ) : null;
 
+    const usage = ( await loadMiniToolsForRecords( supabase, [ recordId ] ) ).get( recordId );
+
     return {
         recordId,
         projectId,
@@ -222,6 +226,7 @@ export const getReport = async ( recordId: number, projectId: string ): Promise<
         evidence: await withSignedUrls( supabase, asEvidenceItems( journal?.evidence ) ),
         evidenceEnabled: isEvidenceAnalysisAvailable(),
         limits: { maxRuns: MAX_ANALYSIS_RUNS, maxRounds: MAX_CLARIFICATION_ROUNDS },
+        counter: usage?.counter ?? 0,
     };
 
 };

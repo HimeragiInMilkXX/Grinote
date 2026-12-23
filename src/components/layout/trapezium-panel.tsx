@@ -13,6 +13,10 @@ export const TRAPEZIUM_SHAPES = {
     materials: { bottom: 71.04, top: 83.52 },
     /** settings frames (Figma `Rectangle 27`, 674px wide at x = 1246: its slanted edge ends at x ≈ 1421 at the top) */
     settings: { bottom: 64.9, top: 74.0 },
+    /** the timer picker (Figma `Rectangle 27` of `OnAir / SelectTimer`: its slanted edge starts at 46.82 % of the width) */
+    timer: { bottom: 46.82, top: 59.3 },
+    /** the task complete screen (Figma `Background / Shape1`: 1114px wide from x = 806, edge ≈ 288px slanted) */
+    complete: { bottom: 42.0, top: 57.0 },
 } as const;
 
 export type TrapeziumShape = keyof typeof TRAPEZIUM_SHAPES;

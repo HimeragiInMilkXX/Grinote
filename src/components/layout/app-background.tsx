@@ -15,6 +15,8 @@ type Props = {
     shapeSide?: "left" | "right";
     /** Watermark words of the `Standard` variant (default: GRINOTE / SYSTEM). The auth screens use their own words. */
     watermarks?: readonly Watermark[];
+    /** `Standard`: how many of the three trapezia are drawn (the task report peels one off per step; default all three). */
+    layers?: 1 | 2 | 3;
     className?: string;
 };
 
@@ -24,7 +26,7 @@ const WATERMARK = "absolute -translate-x-1/2 -translate-y-1/2 -rotate-[77.58deg]
  * Figma `Background / ThreeTrapezium` (1920×1080). Fills its positioned parent behind the content.
  * The artwork keeps its 16:9 shape and is anchored to the right, so narrower viewports crop it from the left.
  */
-export default function AppBackground( { variant = "Standard", shapeSide = "right", watermarks = DEFAULT_WATERMARKS, className }: Props ) {
+export default function AppBackground( { variant = "Standard", shapeSide = "right", watermarks = DEFAULT_WATERMARKS, layers = 3, className }: Props ) {
 
     if( variant === "Shape" ) return (
 
@@ -54,8 +56,8 @@ export default function AppBackground( { variant = "Standard", shapeSide = "righ
                     <>
                         {/* eslint-disable @next/next/no-img-element */}
                         <img src="/shell/background/trapezium-left.svg" alt="" className="absolute inset-y-0 right-0 h-full max-w-none" style={{ left: "21.2%", width: "78.8%" }}/>
-                        <img src="/shell/background/trapezium-mid.svg" alt="" className="absolute inset-y-0 right-0 h-full max-w-none" style={{ left: "34.84%", width: "65.16%" }}/>
-                        <img src="/shell/background/trapezium-right.svg" alt="" className="absolute inset-y-0 right-0 h-full max-w-none" style={{ left: "48.8%", width: "51.2%" }}/>
+                        { layers >= 2 && <img src="/shell/background/trapezium-mid.svg" alt="" className="absolute inset-y-0 right-0 h-full max-w-none" style={{ left: "34.84%", width: "65.16%" }}/> }
+                        { layers >= 3 && <img src="/shell/background/trapezium-right.svg" alt="" className="absolute inset-y-0 right-0 h-full max-w-none" style={{ left: "48.8%", width: "51.2%" }}/> }
                         {/* eslint-enable @next/next/no-img-element */}
                         { watermarks.map( w => <p key={w.text} className={WATERMARK} style={{ left: w.left, top: w.top }}>{w.text}</p> ) }
                     </>

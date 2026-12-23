@@ -2,19 +2,21 @@
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { MaterialSummary, materialTypeCaptions } from "@/types/materials"
-import { FileText, Heart, Pin } from "lucide-react"
+import { ExternalLink, Heart, Pin } from "lucide-react"
 import { useState } from "react"
 import MaterialViewer from "../material-viewer"
 import { useAtomValue } from "jotai"
 import { memoUnsavedAtom } from "@/atoms/material_atoms"
 import { confirmDialog } from "@/components/miscellaneous/confirm-dialog"
+import { MATERIAL_TYPE_META } from "../material-ui"
+import { cn } from "@/lib/utils"
 
 /**
  * Clickable list of materials. By default clicking opens the material (with its memo) in a
- * right-side sheet without leaving the page; `onOpen` replaces that (e.g. on-air opens the
- * material's tab on the materials page).
+ * right-side sheet without leaving the page; `onOpen` replaces that. `onOpenInPage` adds a small button per
+ * row that opens the material's tab on the materials page (on-air, Figma `OnAir / LinkedMaterialsOpen`).
  */
-const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクされたマテリアルはありません", onOpen }: { project_id: string, materials: MaterialSummary[], emptyText?: string, onOpen?: ( material: MaterialSummary ) => void } ) => {
+const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクされたマテリアルはありません", onOpen, onOpenInPage }: { project_id: string, materials: MaterialSummary[], emptyText?: string, onOpen?: ( material: MaterialSummary ) => void, onOpenInPage?: ( material: MaterialSummary ) => void } ) => {
 
     const [ openId, setOpenId ] = useState<number | null>( null );
     const unsavedMemoIds = useAtomValue( memoUnsavedAtom );
@@ -35,19 +37,29 @@ const LinkedMaterialsList = ( { project_id, materials, emptyText = "リンクさ
             { materials.length === 0
                 ? <p className="text-sm text-muted-foreground"> { emptyText } </p>
                 : (
-                    <ul className="flex flex-col gap-1">
-                        { materials.map( m => (
-                            <li key={m.id}>
-                                <button type="button" onClick={() => onOpen ? onOpen( m ) : setOpenId( m.id )}
-                                    className="w-full flex items-center gap-2 text-left text-sm px-2 py-1.5 rounded hover:bg-muted cursor-pointer">
-                                    <FileText size={14} className="shrink-0" style={{ color: m.color }}/>
-                                    <span className="truncate grow"> { m.name } </span>
-                                    { m.pinned_at && <Pin size={12} className="shrink-0 rotate-45 fill-teal text-teal"/> }
-                                    { m.is_favourite && <Heart size={12} className="shrink-0 fill-rose text-rose"/> }
-                                    <span className="text-xs text-muted-foreground shrink-0"> { materialTypeCaptions[m.type] } </span>
-                                </button>
-                            </li>
-                        ) ) }
+                    <ul className="flex flex-col gap-2">
+                        { materials.map( m => {
+                            const meta = MATERIAL_TYPE_META[ m.type ];
+                            return (
+                                <li key={m.id} className="flex items-stretch gap-1">
+                                    <button type="button" onClick={() => onOpen ? onOpen( m ) : setOpenId( m.id )}
+                                        className="flex min-w-0 grow cursor-pointer flex-col items-start gap-1 bg-surface-row px-3 py-2.5 text-left outline-none transition-colors hover:bg-surface-control focus-visible:ring-3 focus-visible:ring-ring/50">
+                                        <span className="flex w-full items-center gap-2">
+                                            <span className="truncate text-[13px] font-semibold text-white">{ m.name }</span>
+                                            { m.pinned_at && <Pin size={12} className="shrink-0 rotate-45 fill-teal text-teal"/> }
+                                            { m.is_favourite && <Heart size={12} className="shrink-0 fill-rose text-rose"/> }
+                                        </span>
+                                        <span className={cn( "text-[11px] leading-none", meta.text )}>{ materialTypeCaptions[ m.type ] }・{ meta.hint }</span>
+                                    </button>
+                                    { onOpenInPage && (
+                                        <button type="button" aria-label={`「${m.name}」をマテリアル画面で開く`} title="マテリアル画面で開く" onClick={() => onOpenInPage( m )}
+                                            className="flex w-9 shrink-0 cursor-pointer items-center justify-center bg-surface-row text-white/70 outline-none transition-colors hover:bg-surface-control hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50">
+                                            <ExternalLink size={14}/>
+                                        </button>
+                                    ) }
+                                </li>
+                            );
+                        } ) }
                     </ul>
                 ) }
             <Sheet open={openId !== null} onOpenChange={open => { if( !open ) closeSheet() }}>

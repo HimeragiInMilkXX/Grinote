@@ -34,6 +34,19 @@ describe( "calculator", () => {
         expect( run( "1+2*" ).display ).toBe( "3" );
     } );
 
+    it( "flips the sign with ±", () => {
+        const negate: CalcAction = { type: "negate" };
+        expect( calcReducer( run( "5" ), negate ).display ).toBe( "-5" );
+        expect( calcReducer( calcReducer( run( "5" ), negate ), negate ).display ).toBe( "5" );
+        // nothing to flip on a plain 0, and an error stays an error
+        expect( calcReducer( initialCalcState(), negate ).display ).toBe( "0" );
+        expect( calcReducer( run( "1/0=" ), negate ).display ).toBe( ERROR_TEXT );
+        // a result can be flipped, the second number can start negative, and the entry carries on
+        expect( calcReducer( run( "2+3=" ), negate ).display ).toBe( "-5" );
+        expect( run( "7", calcReducer( run( "5+" ), negate ) ).display ).toBe( "-7" );
+        expect( calcReducer( run( "5+7=" ), negate ).display ).toBe( "-12" );
+    } );
+
     it( "swaps an operator typed twice", () => {
         expect( run( "5+*2=" ).display ).toBe( "10" );
     } );

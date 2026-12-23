@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 import type { TaskRewardBreakdown } from "@/lib/rewards/breakdown";
 import { VERIFICATION_LABELS } from "@/lib/journey/journal";
 import { ENHANCEMENTS, ENHANCEMENT_BY_KEY } from "@/lib/inventory/catalog";
@@ -115,109 +113,63 @@ function buildRows( b: TaskRewardBreakdown ): Row[] {
 
 }
 
-/** The detailed rows: inline, or behind a native disclosure (works in server components). */
-function Details( { collapsible, children }: { collapsible: boolean; children: ReactNode } ) {
-
-    if( !collapsible ) return <>{ children }</>;
-
-    return (
-        <details className="group flex flex-col">
-            <summary className="cursor-pointer list-none text-sm font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
-                <span className="group-open:hidden">内訳を見る ▾</span>
-                <span className="hidden group-open:inline">内訳を閉じる ▴</span>
-            </summary>
-            <div className="mt-3 flex flex-col gap-3">{ children }</div>
-        </details>
-    );
-
-}
-
-/** Shows how a task's XP was calculated, from the snapshot stored at completion. */
-const TaskRewardBreakdownCard = ( { breakdown, collapsible = false }: { breakdown: TaskRewardBreakdown; /** factor chips always, the detailed rows behind 内訳を見る */ collapsible?: boolean } ) => {
+/**
+ * Figma `Card / RewardBreakdown`: how a task's XP was calculated, from the snapshot stored at completion (never recomputed).
+ * One row per factor with its bar; the journey and the task complete dialog both show it.
+ */
+const TaskRewardBreakdownCard = ( { breakdown }: { breakdown: TaskRewardBreakdown } ) => {
 
     const rows = buildRows( breakdown );
     const base = breakdown.config.baseXp;
-
-    // XP after each factor is applied, for the "= 70.0" running totals
-    const running = rows.reduce<number[]>( ( acc, row ) => [ ...acc, ( acc.at( -1 ) ?? base ) * row.factor ], [] );
+    const total = breakdown.awardedXp + ( breakdown.bonusXp ?? 0 );
 
     return (
-        <Card className="w-full">
-            <CardHeader>
-                <CardTitle className="flex items-baseline justify-between gap-3">
-                    <span>獲得XPの内訳</span>
-                    <span className="text-2xl font-bold tabular-nums text-green-600">+{ breakdown.awardedXp + ( breakdown.bonusXp ?? 0 ) } XP</span>
-                </CardTitle>
-                <CardDescription>
-                    基本XPに各ボーナスの倍率を掛けて、最後に一度だけ四捨五入します。
-                    { breakdown.after.level > breakdown.before.level && ` Lv.${ breakdown.before.level } → Lv.${ breakdown.after.level }` }
-                </CardDescription>
-            </CardHeader>
+        <section aria-label="報酬の内訳（XP計算）" className="flex w-full flex-col gap-3 rounded-[10px] border border-line p-4">
 
-            <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 className="text-base font-semibold text-white">報酬の内訳（XP計算）</h3>
+                <p className="text-xs font-bold text-teal tabular-nums">基礎 {base} XP → 獲得 {total} XP</p>
+            </div>
 
-                { collapsible && (
-                    <ul className="flex flex-wrap gap-1.5" aria-label="ボーナス倍率">
-                        <li className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums">基本 { base }</li>
-                        { rows.map( row => (
-                            <li key={row.key} className={ `rounded-full px-2 py-0.5 text-xs tabular-nums ${ row.factor > 1 ? "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400" : "bg-muted text-muted-foreground" }` }>
-                                { row.label } ×{ x2( row.factor ) }
-                            </li>
-                        ) ) }
-                    </ul>
-                ) }
-
-                <Details collapsible={collapsible}>
-
-                <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">基本XP</span>
-                    <span className="tabular-nums">{ base }</span>
-                </div>
-
-                {
-                    rows.map( ( row, index ) => {
-
-                        return (
-                            <div key={row.key} className="flex flex-col gap-1">
-                                <div className="flex items-baseline justify-between gap-3 text-sm">
-                                    <span className="font-medium">{ row.label }</span>
-                                    <span className="tabular-nums">
-                                        <span className={ row.factor > 1 ? "font-semibold text-green-600" : "text-muted-foreground" }>×{ x2( row.factor ) }</span>
-                                        <span className="ml-2 text-xs text-muted-foreground">= { running[index].toFixed( 1 ) }</span>
-                                    </span>
-                                </div>
-                                <Progress value={ row.fill * 100 } className="w-full" aria-label={`${ row.label } (最大 +${ pct( row.maxBonus ) })`}/>
-                                <p className="text-xs text-muted-foreground">
-                                    { row.detail }
-                                    { row.note && <span className="ml-1">（{ row.note }）</span> }
-                                    <span className="ml-1">最大 +{ pct( row.maxBonus ) }</span>
-                                </p>
-                                { row.summary && <p className="text-xs italic text-foreground/70">「{ row.summary }」</p> }
+            <ul className="flex flex-col gap-2.5">
+                { rows.map( row => {
+                    const effect = row.key === "effect";
+                    return (
+                        <li key={row.key} className="flex flex-col gap-1.5 rounded-lg bg-panel px-3 py-2.5">
+                            <div className="flex items-baseline justify-between gap-3">
+                                <span className="text-sm font-semibold text-white">{ row.label }</span>
+                                <span className={cn( "text-xs font-bold tabular-nums", effect ? "text-warning" : row.factor > 1 ? "text-teal" : "text-white/60" )}>×{ x2( row.factor ) }</span>
                             </div>
-                        );
+                            <p className="text-[11px] leading-snug text-white/65">
+                                { row.detail }
+                                { row.note && <span className="ml-1">（{ row.note }）</span> }
+                                <span className="ml-1">最大 +{ pct( row.maxBonus ) }</span>
+                            </p>
+                            <div role="progressbar" aria-label={`${ row.label }（最大 +${ pct( row.maxBonus ) }）`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round( row.fill * 100 )} className="h-1.5 overflow-hidden rounded-full bg-dark">
+                                <div className={cn( "h-full rounded-full", effect ? "bg-warning" : "bg-teal" )} style={{ width: `${ row.fill * 100 }%` }}/>
+                            </div>
+                            { row.summary && <p className="text-[11px] text-white/60 italic">「{ row.summary }」</p> }
+                        </li>
+                    );
+                } ) }
+            </ul>
 
-                    })
-                }
-
-                <div className="mt-1 rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed break-words">
-                    { base } × { rows.map( r => x2( r.factor ) ).join( " × " ) } = { breakdown.rawXp.toFixed( 2 ) } → <span className="font-bold">{ breakdown.awardedXp } XP</span>
+            { ( breakdown.bonusXp ?? 0 ) > 0 && (
+                <div className="flex items-center justify-between rounded-lg bg-panel px-3 py-2.5 text-sm">
+                    <span className="font-semibold text-white">重複レシピのボーナス</span>
+                    <span className="text-xs font-bold text-teal tabular-nums">+{ breakdown.bonusXp } XP</span>
                 </div>
+            ) }
 
-                { ( breakdown.bonusXp ?? 0 ) > 0 && (
-                    <div className="flex items-center justify-between text-sm">
-                        <span className="font-medium">重複レシピのボーナス（報酬アイテムの変換）</span>
-                        <span className="tabular-nums font-semibold text-green-600">+{ breakdown.bonusXp } XP</span>
-                    </div>
-                )}
+            <p className="font-mono text-[11px] leading-relaxed break-words text-white/60">
+                { base } × { rows.map( r => x2( r.factor ) ).join( " × " ) } = { breakdown.rawXp.toFixed( 2 ) } → { breakdown.awardedXp } XP
+                { breakdown.after.level > breakdown.before.level && `　Lv.${ breakdown.before.level } → Lv.${ breakdown.after.level }` }
+                　計算式 v{ breakdown.formulaVersion }
+            </p>
 
-                <p className="text-[11px] text-muted-foreground">計算式 v{ breakdown.formulaVersion }</p>
+        </section>
+    );
 
-                </Details>
+};
 
-            </CardContent>
-        </Card>
-    )
-
-}
-
-export default TaskRewardBreakdownCard
+export default TaskRewardBreakdownCard;

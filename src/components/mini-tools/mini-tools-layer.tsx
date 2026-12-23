@@ -3,7 +3,7 @@
 import { Z_CALCULATOR, Z_TIMER } from "@/lib/mini-tools/config";
 import type { Point } from "@/lib/mini-tools/stored";
 import { displayMsAt } from "@/lib/mini-tools/timer-state";
-import { formatClock } from "@/lib/mini-tools/format";
+import { formatClockHms } from "@/lib/mini-tools/format";
 import { Calculator, Timer } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -14,11 +14,11 @@ import MiniTimerWindow from "./mini-timer-window";
 
 const MARKS = [ "inert", "aria-hidden", "data-base-ui-inert", "data-floating-ui-inert" ];
 
-const BUBBLE = 48;
+const BUBBLE = 62;
 
-/** Bubbles stack at the bottom right, above the assistant button; the timer's sits left of the calculator's. */
+/** Bubbles rest at the bottom left (Figma `MiniTools / FloatingBubbles`): the calculator's first, the timer's to its right. */
 const bubbleDefault = ( slot: number ) => ( viewport: { width: number; height: number } ): Point =>
-    ( { x: viewport.width - BUBBLE - 24 - slot * ( BUBBLE + 12 ), y: viewport.height - BUBBLE - 24 - 56 } );
+    ( { x: viewport.width * 0.1 + 48 + slot * ( BUBBLE + 14 ), y: viewport.height * 0.8333 + 56 } );
 
 /**
  * The floating windows and bubbles, in a portal on <body> so they sit above everything (dialogs,
@@ -56,7 +56,8 @@ export default function MiniToolsLayer() {
     const timer = windows.timer.timer;
     const alerting = timer.alerting && timer.status === "finished";
 
-    const timerText = timer.status === "idle" ? undefined : formatClock( timer.status === "running" ? clock : displayMsAt( timer, Date.now() ) );
+    const timerText = timer.status === "idle" ? undefined : formatClockHms( timer.status === "running" ? clock : displayMsAt( timer, Date.now() ) ).replace( /^00:/, "" );
+    const calcText = mini.calc.display.length > 8 ? Number( mini.calc.display ).toPrecision( 4 ) : mini.calc.display;
 
     return createPortal(
         <div ref={root} className="pointer-events-none fixed inset-0" style={{ zIndex: Z_CALCULATOR }} data-mini-tools-layer>
@@ -66,6 +67,7 @@ export default function MiniToolsLayer() {
                 <FloatingBubble
                     label="電卓"
                     icon={<Calculator/>}
+                    text={ mini.calc.error ? undefined : calcText }
                     z={Z_CALCULATOR}
                     pos={windows.calculator.bubble}
                     defaultPos={bubbleDefault( 0 )}

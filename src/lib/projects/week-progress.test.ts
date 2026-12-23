@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWeekProgress, requiredCompletions, weekRowText } from "./week-progress";
+import { buildWeekProgress, completionPercent, requiredCompletions, weekRowText } from "./week-progress";
 
 const nodes = [
     { id: "a", isLoop: false, repetitions_required: null },
@@ -59,6 +59,21 @@ describe( "requiredCompletions / weekRowText", () => {
         expect( weekRowText( { tasks: 1, overall: 10 } ) ).toBe( "1タスク・全体10%" );
         expect( weekRowText( { tasks: 0, overall: null } ) ).toBe( "0タスク" );
 
+    } );
+
+} );
+
+describe( "completionPercent", () => {
+
+    it( "counts a repeating task by its repetitions and ignores other nodes", () => {
+        expect( completionPercent( nodes, [] ) ).toBe( 0 );
+        expect( completionPercent( nodes, [ "a" ] ) ).toBe( 25 );
+        expect( completionPercent( nodes, [ "a", "b", "x", null ] ) ).toBe( 50 );
+    } );
+
+    it( "never counts a node more than it needs and is null for an empty phase", () => {
+        expect( completionPercent( nodes, [ "a", "a", "b", "b", "b", "b" ] ) ).toBe( 100 );
+        expect( completionPercent( [], [ "a" ] ) ).toBeNull();
     } );
 
 } );

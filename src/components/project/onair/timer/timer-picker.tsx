@@ -3,18 +3,8 @@
 import { cn } from "@/lib/utils";
 import { TIMER_CONFIG, TIMER_MODE_INFO } from "@/lib/timer/config";
 import { TIMER_MODES, type TimerChoice, type TimerMode } from "@/lib/timer/types";
-import { Check, Sparkles, X } from "lucide-react";
 import type { TimerSuggestion } from "@/lib/timer/suggest";
-
-interface Props {
-    value: TimerChoice;
-    onChange: ( choice: TimerChoice ) => void;
-    /** modes that can't be picked (e.g. the current one when changing) */
-    disabledModes?: TimerMode[];
-    /** the suggested timer for this task (badge + reason) */
-    suggestion?: TimerSuggestion | null;
-    loadingSuggestion?: boolean;
-}
+import { Check, X } from "lucide-react";
 
 const LAST_CHOICE_KEY = "grinote:last-timer";
 
@@ -31,32 +21,98 @@ export function saveLastTimerChoice( choice: TimerChoice ) {
     try { localStorage.setItem( LAST_CHOICE_KEY, JSON.stringify( choice ) ); } catch { /* ignore */ }
 }
 
-/** Four timer cards + the selected timer's details (features, できること / できないこと). */
+/** Flowtime: how long to focus before a break is suggested. */
+export function FlowMinutes( { value, onChange }: { value: number; onChange: ( min: number ) => void } ) {
+
+    return (
+        <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-white">休憩を提案するまでの集中時間</span>
+            <div className="flex flex-wrap gap-1.5">
+                {
+                    TIMER_CONFIG.flowtime.suggestOptionsMin.map( min => (
+                        <button
+                            key={min}
+                            type="button"
+                            onClick={ () => onChange( min ) }
+                            className={cn( "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50", value === min ? "bg-teal text-white" : "bg-surface-row text-white/85 hover:bg-surface-control" )}
+                        >
+                            { min >= 60 ? `${min / 60}時間` : `${min}分` }
+                        </button>
+                    ) )
+                }
+            </div>
+        </div>
+    );
+
+}
+
+/** Figma `Card / TimerOption` details: the intro, what the timer does, and what can / can't be done with it. */
+export function TimerModeDetails( { mode }: { mode: TimerMode } ) {
+
+    const info = TIMER_MODE_INFO[ mode ];
+
+    return (
+        <div className="flex flex-col gap-3 text-sm text-white">
+
+            <p className="text-sm font-semibold text-teal">{info.pattern}</p>
+            <p>{info.intro}</p>
+
+            <ul className="list-disc pl-5 text-white/75">
+                { info.features.map( f => <li key={f}>{f}</li> ) }
+            </ul>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                    <p className="mb-1 text-xs font-medium">できること</p>
+                    <ul className="flex flex-col gap-1 text-xs">
+                        { info.can.map( c => <li key={c} className="flex gap-1.5"><Check className="mt-px size-3.5 shrink-0 text-teal"/>{c}</li> ) }
+                    </ul>
+                </div>
+                <div>
+                    <p className="mb-1 text-xs font-medium">できないこと</p>
+                    <ul className="flex flex-col gap-1 text-xs">
+                        { info.cannot.map( c => <li key={c} className="flex gap-1.5"><X className="mt-px size-3.5 shrink-0 text-destructive"/>{c}</li> ) }
+                    </ul>
+                </div>
+            </div>
+
+            <p className="text-xs text-white/60">
+                どのタイマーでも、いつでも「休憩する」「一時停止」「完成」ができます。タイマーの変更は休憩中だけ、1タスクにつき{TIMER_CONFIG.freeChanges}回まで（それ以降は変更するたびに記録がリセットされます）。
+            </p>
+
+        </div>
+    );
+
+}
+
+interface Props {
+    value: TimerChoice;
+    onChange: ( choice: TimerChoice ) => void;
+    /** modes that can't be picked (e.g. the current one when changing) */
+    disabledModes?: TimerMode[];
+    /** the suggested timer of the task (the spontaneous-task flow; the timer screen draws its own cards) */
+    suggestion?: TimerSuggestion | null;
+    loadingSuggestion?: boolean;
+}
+
+/** The four timers as chips, with the pattern of the picked one (Figma `ChangeTimer` / `StarterComplete` dialogs). */
 const TimerPicker = ( { value, onChange, disabledModes = [], suggestion, loadingSuggestion = false }: Props ) => {
 
     const info = TIMER_MODE_INFO[ value.mode ];
     const flowMin = value.config?.flowSuggestMin ?? TIMER_CONFIG.flowtime.defaultSuggestMin;
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
 
-            {
-                ( loadingSuggestion || suggestion ) && (
-                    <div className="flex items-start gap-2 rounded-lg border border-violet-200 bg-violet-50 p-3 text-sm dark:border-violet-900 dark:bg-violet-950/40" aria-live="polite">
-                        <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-600"/>
-                        {
-                            suggestion
-                                ? <p><b>おすすめ：{ TIMER_MODE_INFO[ suggestion.mode ].label }</b>{ suggestion.mode === "flowtime" && suggestion.flowSuggestMin ? `（${suggestion.flowSuggestMin}分ごとに休憩の提案）` : "" } — { suggestion.reason }</p>
-                                : <p className="shimmer text-muted-foreground">このタスクに合うタイマーを考えています…</p>
-                        }
-                    </div>
-                )
-            }
+            { ( loadingSuggestion || suggestion ) && (
+                <p className={cn( "text-xs text-white/70", loadingSuggestion && !suggestion && "shimmer" )} aria-live="polite">
+                    { suggestion ? <><b className="text-[#72f3d4]">おすすめ：{ TIMER_MODE_INFO[ suggestion.mode ].label }</b> — { suggestion.reason }</> : "このタスクに合うタイマーを考えています…" }
+                </p>
+            ) }
 
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="タイマー">
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="タイマー">
                 {
                     TIMER_MODES.map( mode => {
-                        const m = TIMER_MODE_INFO[ mode ];
                         const selected = value.mode === mode;
                         const disabled = disabledModes.includes( mode );
                         return (
@@ -68,73 +124,21 @@ const TimerPicker = ( { value, onChange, disabledModes = [], suggestion, loading
                                 disabled={disabled}
                                 onClick={ () => onChange( mode === "flowtime" ? { mode, config: { flowSuggestMin: flowMin } } : { mode } ) }
                                 className={cn(
-                                    "flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors",
-                                    selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted",
-                                    disabled && "cursor-not-allowed opacity-40",
+                                    "cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                    selected ? "bg-teal text-white" : "bg-surface-row text-white/90 hover:bg-surface-control",
+                                    disabled && "cursor-not-allowed opacity-40 hover:bg-surface-row",
                                 )}
                             >
-                                <span className="flex w-full items-center justify-between gap-2">
-                                    <span className="flex items-center gap-1.5 font-semibold">
-                                        {m.label}
-                                        { suggestion?.mode === mode && <span className="rounded bg-violet-600 px-1.5 py-0.5 text-[10px] font-medium text-white">おすすめ</span> }
-                                    </span>
-                                    <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{m.short}</span>
-                                </span>
-                                <span className="text-xs text-muted-foreground">{m.pattern}</span>
+                                { TIMER_MODE_INFO[ mode ].label }{ suggestion?.mode === mode && <span className="ml-1.5 rounded bg-white/20 px-1 py-px text-[10px]">おすすめ</span> }
                             </button>
                         );
                     } )
                 }
             </div>
 
-            <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-3 text-sm">
-                <p>{info.intro}</p>
+            <p className="text-xs text-white/70">{info.pattern}</p>
 
-                <ul className="list-disc pl-5 text-muted-foreground">
-                    { info.features.map( f => <li key={f}>{f}</li> ) }
-                </ul>
-
-                {
-                    value.mode === "flowtime" && (
-                        <div className="flex flex-col gap-1.5">
-                            <span className="text-xs font-medium">休憩を提案するまでの集中時間</span>
-                            <div className="flex flex-wrap gap-1.5">
-                                {
-                                    TIMER_CONFIG.flowtime.suggestOptionsMin.map( min => (
-                                        <button
-                                            key={min}
-                                            type="button"
-                                            onClick={ () => onChange( { mode: "flowtime", config: { flowSuggestMin: min } } ) }
-                                            className={cn( "rounded-md border px-2.5 py-1 text-xs", flowMin === min ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted" )}
-                                        >
-                                            { min >= 60 ? `${min / 60}時間` : `${min}分` }
-                                        </button>
-                                    ) )
-                                }
-                            </div>
-                        </div>
-                    )
-                }
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                        <p className="mb-1 text-xs font-medium">できること</p>
-                        <ul className="flex flex-col gap-1 text-xs">
-                            { info.can.map( c => <li key={c} className="flex gap-1.5"><Check className="size-3.5 shrink-0 text-emerald-600"/>{c}</li> ) }
-                        </ul>
-                    </div>
-                    <div>
-                        <p className="mb-1 text-xs font-medium">できないこと</p>
-                        <ul className="flex flex-col gap-1 text-xs">
-                            { info.cannot.map( c => <li key={c} className="flex gap-1.5"><X className="size-3.5 shrink-0 text-rose-600"/>{c}</li> ) }
-                        </ul>
-                    </div>
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                    どのタイマーでも、いつでも「休憩する」「一時停止」「完成」ができます。タイマーの変更は休憩中だけ、1タスクにつき{TIMER_CONFIG.freeChanges}回まで（それ以降は変更するたびに記録がリセットされます）。
-                </p>
-            </div>
+            { value.mode === "flowtime" && <FlowMinutes value={flowMin} onChange={ min => onChange( { mode: "flowtime", config: { flowSuggestMin: min } } ) }/> }
 
         </div>
     );

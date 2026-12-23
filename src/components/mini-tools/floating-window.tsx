@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import type { Point } from "@/lib/mini-tools/stored";
 import { cn } from "@/lib/utils";
 import { Minus, X } from "lucide-react";
@@ -64,19 +63,19 @@ export default function FloatingWindow( { title, icon, closeLabel = "閉じる",
             onDragEnd={commit}
             style={{ x, y, width, zIndex: z }}
             className={cn(
-                "pointer-events-auto absolute left-0 top-0 flex flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-2xl outline-none",
-                alerting && "ring-2 ring-amber-400 animate-mini-tools-flash"
+                "pointer-events-auto absolute left-0 top-0 flex flex-col overflow-hidden rounded-[10px] border border-white/16 bg-dark text-white shadow-[0_12px_14px_#00000073] outline-none",
+                alerting && "border-warning/80 ring-2 ring-warning animate-mini-tools-flash"
             )}
         >
 
             <div
-                className="flex cursor-grab touch-none select-none items-center gap-2 border-b bg-muted/60 px-3 py-1.5 active:cursor-grabbing"
+                className="flex cursor-grab touch-none select-none items-center gap-2 bg-selected py-2.5 pr-2.5 pl-3.5 active:cursor-grabbing"
                 onPointerDown={ e => dragControls.start( e ) }
             >
-                <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>
-                <span className="flex-1 text-sm font-medium">{title}</span>
-                <Button variant="ghost" size="icon-xs" aria-label="最小化" title="最小化" onPointerDown={ e => e.stopPropagation() } onClick={onMinimize}><Minus/></Button>
-                <Button variant="ghost" size="icon-xs" aria-label={closeLabel} title={closeLabel} onPointerDown={ e => e.stopPropagation() } onClick={onClose}><X/></Button>
+                <span className="text-white [&_svg]:size-4">{icon}</span>
+                <span className="flex-1 text-[13px] font-semibold">{title}</span>
+                <button type="button" aria-label="最小化" title="最小化" onPointerDown={ e => e.stopPropagation() } onClick={onMinimize} className="flex size-4 cursor-pointer items-center justify-center text-white/80 outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50"><Minus className="size-4"/></button>
+                <button type="button" aria-label={closeLabel} title={closeLabel} onPointerDown={ e => e.stopPropagation() } onClick={onClose} className="flex size-4 cursor-pointer items-center justify-center text-white/80 outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/50"><X className="size-4"/></button>
             </div>
 
             {children}

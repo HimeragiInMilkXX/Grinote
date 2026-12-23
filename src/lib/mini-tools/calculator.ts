@@ -12,7 +12,9 @@ export type CalcAction =
     | { type: "op"; op: CalcOp }
     | { type: "equals" }
     | { type: "clear" }
-    | { type: "backspace" };
+    | { type: "backspace" }
+    /** ± : flips the sign of the number on the display */
+    | { type: "negate" };
 
 export interface CalcState {
     /** what the display shows (an entry in progress, a result, or ERROR_TEXT) */
@@ -98,6 +100,19 @@ export function calcReducer( state: CalcState, action: CalcAction ): CalcState {
             const next = state.display.slice( 0, -1 );
 
             return { ...state, display: next === "" || next === "-" ? "0" : next };
+
+        }
+
+        case "negate": {
+
+            if( state.error ) return state;
+
+            // right after an operator the second number starts as -0
+            if( state.op !== null && state.fresh ) return { ...state, display: "-0", fresh: false };
+
+            if( state.display === "0" ) return state;
+
+            return { ...state, display: state.display.startsWith( "-" ) ? state.display.slice( 1 ) : `-${state.display}` };
 
         }
 
