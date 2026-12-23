@@ -27,23 +27,28 @@ type FormTextFieldProps<T extends FieldValues> = {
     hintMode?: "inline" | "tooltip";
     /**
      * `auth`: the auth / gate screens (Figma `Field / …`): right-aligned label, flat field, and the error as small red
-     * text under the input (no red border, no box).
+     * text under the input (no red border, no box). `panel`: the same flat field inside an /account panel
+     * (left-aligned label, a little lighter than the page).
      */
-    appearance?: "default" | "auth";
+    appearance?: "default" | "auth" | "panel";
+    /** Keep the label for screen readers only (the caller shows its own). */
+    hideLabel?: boolean;
 };
 
+const PANEL_INPUT = "bg-field/56";
 const AUTH_INPUT = "h-[clamp(2.5rem,2.34vw,2.8125rem)] rounded-none border-0 bg-field/27 px-[clamp(0.75rem,0.92vw,1.1rem)] text-[clamp(0.875rem,0.83vw,1rem)] font-medium placeholder:text-white/30 md:text-[clamp(0.875rem,0.83vw,1rem)] aria-invalid:border-0 aria-invalid:ring-0 dark:aria-invalid:border-0 dark:aria-invalid:ring-0";
 
 /** One labelled input of the auth / account forms (RHF Controller + shadcn Field). */
-export default function FormTextField<T extends FieldValues>( { control, name, id, label, type = "text", placeholder, autoComplete, description, disabled, hintMode = "inline", appearance = "default" }: FormTextFieldProps<T> ) {
+export default function FormTextField<T extends FieldValues>( { control, name, id, label, type = "text", placeholder, autoComplete, description, disabled, hintMode = "inline", appearance = "default", hideLabel }: FormTextFieldProps<T> ) {
 
     const [ focused, setFocused ] = useState( false );
     const [ hovered, setHovered ] = useState( false );
 
     const tooltip = hintMode === "tooltip" && !!description;
     const auth = appearance === "auth";
-    // Auth screens: no browser / password-manager suggestion list (the data-* flags cover the common managers)
-    const autoProps = auth ? { autoComplete: "off", "data-1p-ignore": true, "data-lpignore": "true", "data-bwignore": "true", "data-form-type": "other" } : { autoComplete };
+    const flat = appearance !== "default";
+    // every input already has autocomplete off (NO_AUTOFILL in ui/input.tsx); the `autoComplete` prop is kept only so callers still compile
+    const autoProps = {};
 
     return (
 
@@ -53,16 +58,16 @@ export default function FormTextField<T extends FieldValues>( { control, name, i
             render={ ( { field, fieldState } ) => {
 
                 const input = type === "password"
-                    ? <PasswordInput { ...field } id={id} className={auth ? AUTH_INPUT : undefined} aria-invalid={fieldState.invalid} placeholder={placeholder} { ...autoProps } disabled={disabled} />
-                    : <Input { ...field } id={id} type={type} className={auth ? AUTH_INPUT : undefined} aria-invalid={fieldState.invalid} placeholder={placeholder} { ...autoProps } disabled={disabled} />;
+                    ? <PasswordInput { ...field } id={id} className={flat ? cn( AUTH_INPUT, appearance === "panel" && PANEL_INPUT ) : undefined} aria-invalid={fieldState.invalid} placeholder={placeholder} { ...autoProps } disabled={disabled} />
+                    : <Input { ...field } id={id} type={type} className={flat ? cn( AUTH_INPUT, appearance === "panel" && PANEL_INPUT ) : undefined} aria-invalid={fieldState.invalid} placeholder={placeholder} { ...autoProps } disabled={disabled} />;
 
                 return (
 
-                    <Field data-invalid={fieldState.invalid} className={cn( auth && "gap-[clamp(0.25rem,0.4vw,0.5rem)] data-[invalid=true]:text-foreground" )}>
+                    <Field data-invalid={fieldState.invalid} className={cn( flat && "gap-[clamp(0.25rem,0.4vw,0.5rem)] data-[invalid=true]:text-foreground" )}>
 
                         { tooltip
                             ? (
-                                <FieldLabel htmlFor={id} className={cn( auth && "ml-auto text-[clamp(0.875rem,0.83vw,1rem)] font-medium" )}>
+                                <FieldLabel htmlFor={id} className={cn( auth && "ml-auto text-[clamp(0.875rem,0.83vw,1rem)] font-medium", hideLabel && "sr-only" )}>
                                     {label}
                                     <span
                                         className="inline-flex text-muted-foreground"
@@ -74,7 +79,7 @@ export default function FormTextField<T extends FieldValues>( { control, name, i
                                     </span>
                                 </FieldLabel>
                             )
-                            : <FieldLabel htmlFor={id} className={cn( auth && "ml-auto text-[clamp(0.875rem,0.83vw,1rem)] font-medium" )}> {label} </FieldLabel>
+                            : <FieldLabel htmlFor={id} className={cn( auth && "ml-auto text-[clamp(0.875rem,0.83vw,1rem)] font-medium", hideLabel && "sr-only" )}> {label} </FieldLabel>
                         }
 
                         {/* FieldDescription is a <p>: block content (e.g. the password hint list) needs a <div>, or the HTML is invalid and hydration fails */}
@@ -103,7 +108,7 @@ export default function FormTextField<T extends FieldValues>( { control, name, i
                             : input
                         }
 
-                        { fieldState.invalid && <FieldError errors={[ fieldState.error ]} className={cn( auth && "text-right text-[clamp(0.75rem,0.73vw,0.875rem)]" )}/> }
+                        { fieldState.invalid && <FieldError errors={[ fieldState.error ]} className={cn( flat && "text-[clamp(0.75rem,0.73vw,0.875rem)]", auth && "text-right" )}/> }
 
                     </Field>
 

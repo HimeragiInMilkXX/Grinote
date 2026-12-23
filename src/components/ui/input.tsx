@@ -2,6 +2,7 @@ import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
 import { cn } from "@/lib/utils"
+import { NO_AUTOFILL } from "@/lib/no-autofill"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
@@ -13,6 +14,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      {...NO_AUTOFILL}
     />
   )
 }

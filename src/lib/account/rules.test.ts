@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     accountGate, addMonths, avatarPath, canChangeNow, effectiveNotificationEmail, hasPasswordIdentity,
     isEmailIdentifier, isVerifiedUser, isVerifyExemptPath, linkedEmails, linkedOAuthProviders, nextAllowedAt,
-    safeNextPath, suggestUsername, todayInTokyo, USERNAME_PATTERN, validateAvatarFile,
+    safeNextPath, suggestUsername, todayInTokyo, unlinkProblem, USERNAME_PATTERN, validateAvatarFile,
 } from "./rules";
 import { profileDetailsSchema, signupSchema, toProfileDetailsPatch, fromProfileDetails } from "./schemas";
 import { describeAccountError } from "./errors";
@@ -216,6 +216,35 @@ describe( "misc", () => {
         expect( describeAccountError( { code: "23505", message: "duplicate key value violates unique constraint" } ) ).toContain( "既に使われています" );
         expect( describeAccountError( { code: "over_email_send_rate_limit", message: "x" } ) ).toContain( "上限" );
         expect( describeAccountError( { message: "???" }, "fallback" ) ).toBe( "fallback" );
+
+    } );
+
+} );
+
+describe( "unlinkProblem", () => {
+
+    const google = { provider: "google", identity_data: { email: "g@example.com" } };
+    const x = { provider: "twitter", identity_data: { email: "x@example.com" } };
+    const email = { provider: "email", identity_data: { email: "a@example.com" } };
+
+    it( "allows it while another login method stays", () => {
+
+        expect( unlinkProblem( { email_confirmed_at: "2026-12-01", identities: [ email, google ] }, "google" ) ).toBeNull();
+        expect( unlinkProblem( { email_confirmed_at: "2026-12-01", identities: [ google, x ] }, "x" ) ).toBeNull();
+
+    } );
+
+    it( "refuses the last login method and a provider that isn't linked", () => {
+
+        expect( unlinkProblem( { email_confirmed_at: "2026-12-01", identities: [ google ] }, "google" ) ).toContain( "他にログイン方法がない" );
+        expect( unlinkProblem( { email_confirmed_at: "2026-12-01", identities: [ email ] }, "google" ) ).toBe( "連携されていません" );
+
+    } );
+
+    it( "refuses when the account would become unverified", () => {
+
+        expect( unlinkProblem( { email_confirmed_at: null, identities: [ email, google ] }, "google" ) ).toContain( "未確認" );
+        expect( unlinkProblem( { email_confirmed_at: null, identities: [ google, x ] }, "google" ) ).toBeNull();
 
     } );
 

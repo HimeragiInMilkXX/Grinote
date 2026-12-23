@@ -1,5 +1,5 @@
 /**
- * Weekly calendar model (pure, unit-tested). Days are "YYYY-MM-DD" keys in CALENDAR_TIMEZONE,
+ * Calendar model: weeks and the 5-row month grid (pure, unit-tested). Days are "YYYY-MM-DD" keys in CALENDAR_TIMEZONE,
  * weeks start on Monday.
  *
  * A project is "scheduled" on a day when the day's weekday is one of its work_days and the day
@@ -82,12 +82,9 @@ type BuildInput = {
 
 const NO_DAYS: ReadonlySet<string> = new Set();
 
-export function buildCalendarWeeks( { projects, workedDays, phaseId, scheduledDays, todayKey, weeksAround }: BuildInput ): CalendarWeek[] {
+function prepareProjects( projects: readonly CalendarProject[], workedDays: BuildInput[ "workedDays" ] ) {
 
-    const n = Math.max( 0, Math.floor( weeksAround ) );
-    const monday = weekStartKey( todayKey );
-
-    const prepared = [ ...projects ]
+    return [ ...projects ]
         .sort( ( a, b ) => a.name.localeCompare( b.name, "ja" ) || a.id.localeCompare( b.id ) )
         .map( p => ( {
             id: p.id,
@@ -99,50 +96,114 @@ export function buildCalendarWeeks( { projects, workedDays, phaseId, scheduledDa
             worked: workedDays.get( p.id ) ?? NO_DAYS,
         } ) );
 
+}
+
+/** The 7 days from `startKey` (a Monday) with each project's entry. */
+function buildDays( startKey: string, prepared: ReturnType<typeof prepareProjects>, { phaseId, scheduledDays, todayKey }: Pick<BuildInput, "phaseId" | "scheduledDays" | "todayKey"> ): CalendarDay[] {
+
+    const days: CalendarDay[] = [];
+
+    for( let i = 0; i < 7; i++ ) {
+
+        const key = addDaysToKey( startKey, i );
+        const weekday = i + 1;
+        const entries: CalendarEntry[] = [];
+
+        for( const p of prepared ) {
+
+            const inLifespan = key >= p.startKey && ( p.goalKey == null || key <= p.goalKey );
+            const scheduled = ( !phaseId && inLifespan && p.workDays.has( weekday ) )
+                || !!scheduledDays?.get( p.id )?.has( key );
+            const worked = p.worked.has( key );
+            const isGoalDay = !phaseId && p.goalKey === key;
+
+            if( !scheduled && !worked && !isGoalDay ) continue;
+
+            entries.push( {
+                projectId: p.id,
+                ...( phaseId ? { phaseId } : {} ),
+                name: p.name,
+                color: p.color,
+                kind: scheduled ? "scheduled" : worked ? "extra" : "goal",
+                worked,
+                isGoalDay,
+            } );
+
+        }
+
+        days.push( { key, weekday, isToday: key === todayKey, isPast: key < todayKey, entries } );
+
+    }
+
+    return days;
+
+}
+
+export function buildCalendarWeeks( { projects, workedDays, phaseId, scheduledDays, todayKey, weeksAround }: BuildInput ): CalendarWeek[] {
+
+    const n = Math.max( 0, Math.floor( weeksAround ) );
+    const monday = weekStartKey( todayKey );
+    const prepared = prepareProjects( projects, workedDays );
+
     const weeks: CalendarWeek[] = [];
 
     for( let offset = -n; offset <= n; offset++ ) {
 
         const startKey = addDaysToKey( monday, offset * 7 );
-        const days: CalendarDay[] = [];
-
-        for( let i = 0; i < 7; i++ ) {
-
-            const key = addDaysToKey( startKey, i );
-            const weekday = i + 1;
-            const entries: CalendarEntry[] = [];
-
-            for( const p of prepared ) {
-
-                const inLifespan = key >= p.startKey && ( p.goalKey == null || key <= p.goalKey );
-                const scheduled = ( !phaseId && inLifespan && p.workDays.has( weekday ) )
-                    || !!scheduledDays?.get( p.id )?.has( key );
-                const worked = p.worked.has( key );
-                const isGoalDay = !phaseId && p.goalKey === key;
-
-                if( !scheduled && !worked && !isGoalDay ) continue;
-
-                entries.push( {
-                    projectId: p.id,
-                    ...( phaseId ? { phaseId } : {} ),
-                    name: p.name,
-                    color: p.color,
-                    kind: scheduled ? "scheduled" : worked ? "extra" : "goal",
-                    worked,
-                    isGoalDay,
-                } );
-
-            }
-
-            days.push( { key, weekday, isToday: key === todayKey, isPast: key < todayKey, entries } );
-
-        }
-
-        weeks.push( { offset, startKey, endKey: addDaysToKey( startKey, 6 ), days } );
+        weeks.push( { offset, startKey, endKey: addDaysToKey( startKey, 6 ), days: buildDays( startKey, prepared, { phaseId, scheduledDays, todayKey } ) } );
 
     }
 
     return weeks;
+
+}
+
+// ---- month view (MVP 9.2): always 5 rows of 7 days, Monday first ----
+
+export const CALENDAR_ROWS = 5;
+
+/** "YYYY-MM" */
+export function isMonthKey( value: unknown ): value is string {
+
+    return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test( value );
+
+}
+
+export function monthKeyOf( dayKey: string ): string {
+
+    return dayKey.slice( 0, 7 );
+
+}
+
+export function shiftMonthKey( monthKey: string, delta: number ): string {
+
+    const index = Number( monthKey.slice( 0, 4 ) ) * 12 + ( Number( monthKey.slice( 5, 7 ) ) - 1 ) + delta;
+    return `${String( Math.floor( index / 12 ) ).padStart( 4, "0" )}-${String( ( index % 12 ) + 1 ).padStart( 2, "0" )}`;
+
+}
+
+/**
+ * The 35 days of a month's grid: from the Monday of the week of the 1st, 5 rows. A month that would need a 6th row
+ * loses its last day(s) from this grid; they show in the first row of the next month's grid.
+ */
+export function monthGridRange( monthKey: string ) {
+
+    const firstKey = weekStartKey( `${monthKey}-01` );
+    return { firstKey, lastKey: addDaysToKey( firstKey, CALENDAR_ROWS * 7 - 1 ) };
+
+}
+
+export function buildCalendarMonth( { projects, workedDays, phaseId, scheduledDays, todayKey, monthKey }: Omit<BuildInput, "weeksAround"> & { monthKey: string } ): CalendarWeek[] {
+
+    const { firstKey } = monthGridRange( monthKey );
+    const prepared = prepareProjects( projects, workedDays );
+
+    return Array.from( { length: CALENDAR_ROWS }, ( _, row ) => {
+
+        const startKey = addDaysToKey( firstKey, row * 7 );
+        return { offset: row, startKey, endKey: addDaysToKey( startKey, 6 ), days: buildDays( startKey, prepared, { phaseId, scheduledDays, todayKey } ) };
+
+    } );
 
 }
 

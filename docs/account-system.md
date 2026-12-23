@@ -50,6 +50,8 @@ profile data, cooldown stamps and a verification gate.
 | Forgot password | `/forgot-password` → `resetPasswordForEmail` (same answer whether or not the account exists) → `/auth/confirm?type=recovery` → `/reset-password` → `updateUser({password})`. |
 | Change email | `/account`: verified users, once every 7 days, `updateUser({email})`. Both addresses confirm (secure email change). |
 | Link Google / X | `/account` → `linkIdentity` → `/auth/callback?link=…`. |
+| Unlink Google / X | `/account` 連携解除 → `unlinkProvider` (`unlinkIdentity`). Refused by `unlinkProblem` (rules.ts) when it is the last login method or the account would be left unverified; a notification address that belonged to the unlinked identity falls back to the main address. |
+| Resend a pending email change | `/account` 確認メールを再送する → `resendEmailChange` (`auth.resend({type:'email_change'})`; no weekly limit, Supabase's mail rate limit applies). |
 
 **One email, one account.** An OAuth email equal to an existing account's address is linked into that account
 by Supabase (automatic linking). `/auth/callback` also checks every Google / X identity email against other

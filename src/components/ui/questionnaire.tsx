@@ -1,5 +1,6 @@
 "use client"
 
+import { NO_AUTOFILL } from "@/lib/no-autofill"
 import * as React from "react"
 import { Questionnaire as QuestionnairePrimitive } from "@shadcn/react/questionnaire"
 
@@ -183,6 +184,7 @@ function QuestionnaireInput({
           className
         )}
         {...props}
+        {...NO_AUTOFILL}
       />
     </div>
   )

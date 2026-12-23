@@ -24,6 +24,7 @@ Env vars (in `.env*`, which is gitignored): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PU
 - Middleware lives in `src/proxy.ts` (`export function proxy`), the Next 16 name for it, not `middleware.ts`. It refreshes the Supabase session on every route.
 - Tailwind v4 (CSS-only config in `src/app/globals.css`) and shadcn with the `base-nova` style on `@base-ui/react`, not Radix. Generated primitives go in `src/components/ui`. There's an extra `@videojs` shadcn registry; its components are in `src/components/videojs`.
 - Path alias: `@/*` → `src/*`.
+- No autocomplete: every text input is forced to `autoComplete="off"` (+ password-manager ignore flags) by `NO_AUTOFILL` (`src/lib/no-autofill.ts`), spread inside `ui/input.tsx`, `ui/textarea.tsx`, `ui/combobox.tsx`, `ui/questionnaire.tsx` and `ui/duration-field.tsx`. Any new raw `<input>` / `<textarea>` must spread it too; never pass another `autoComplete` value.
 - State: Jotai atoms in `src/atoms`.
 
 ## Architecture
@@ -43,7 +44,7 @@ Full details and the Supabase setup are in `docs/account-system.md` (auth settin
 - One email per account: `account_email_in_use` checks main, pending and identity emails; `/auth/callback` unlinks a conflicting linked identity or deletes a just-created OAuth user.
 - `/account`: photo (`avatars/{user_id}/…`, inherited from Google / X when empty), username (once a month, DB guard `profile_guard`), email (verified, once a week), linked Google / X, notification email (one of the linked emails) + on/off, gender / bio / birthday, password (reset email, once a week). The weekly email / password limits are app-only (`account_security` stamps written by triggers on `auth.users`).
 - Code: `src/lib/account/` (`rules.ts` + `schemas.ts` pure and tested, `data.ts`, `lookup.ts`, `errors.ts`), routes `(auth)/`, `(gate)/verify|welcome|reset-password`, `auth/confirm|callback`, `account`, components `components/auth/`, `components/account/`.
-- App menu: `components/navigation/app-menu.tsx` (top-right, right `Sheet`: アカウント / プロジェクト / カレンダー + ログアウト), mounted by `app-menu-mount.tsx` in the dashboard, calendar, account and project layouts. Links use `useHasUnsavedChanges` / `confirmLeave` (`src/hooks/use-has-unsaved-changes.ts`), shared with `project-navigation.tsx`.
+- App menu: `components/navigation/app-menu.tsx` (top-right, right `Sheet` with the 7 Figma rows from `drawer-items.ts`; unbuilt rows toast `準備中です`; ログアウト in the footer), mounted by `app-menu-mount.tsx` (through `layout/global-shell.tsx` on dashboard / calendar / account) in the dashboard, calendar, account and project layouts. The signed-out menu is `components/auth/auth-menu.tsx`. Links use `useHasUnsavedChanges` / `confirmLeave` (`src/hooks/use-has-unsaved-changes.ts`), shared with `project-navigation.tsx`.
 
 ### Materials
 See `docs/materials-and-tree.md` for `materials` pinning, `material_nodes` cascade rules, `MaterialViewer`, memo image paths, unsaved memo tracking, root-node restrictions, and bulk creation.

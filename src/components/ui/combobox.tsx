@@ -1,5 +1,6 @@
 "use client"
 
+import { NO_AUTOFILL } from "@/lib/no-autofill"
 import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 import { cn } from "cn"
@@ -65,6 +66,7 @@ function ComboboxInput({
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
         {...props}
+        {...NO_AUTOFILL}
       />
       <InputGroupAddon align="inline-end">
         {showTrigger && (
@@ -269,6 +271,7 @@ function ComboboxChipsInput({
       data-slot="combobox-chip-input"
       className={cn("min-w-16 flex-1 outline-none", className)}
       {...props}
+      {...NO_AUTOFILL}
     />
   )
 }

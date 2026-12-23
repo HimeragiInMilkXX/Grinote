@@ -211,3 +211,20 @@ export function avatarPath( userId: string, type: string, random: string ): stri
     return `${userId}/${random}.${ext}`;
 
 }
+
+/** Why Google / X can't be unlinked right now (Japanese), or null when it can. */
+export function unlinkProblem( user: AuthUserLike, provider: OAuthProvider ): string | null {
+
+    const identities = user.identities ?? [];
+    const target = identities.find( i => oauthProviderOf( i.provider ) === provider );
+    if( !target ) return "連携されていません";
+
+    const rest = identities.filter( i => i !== target );
+    if( rest.length === 0 ) return "他にログイン方法がないため解除できません。先にパスワードを設定するか、別のアカウントを連携してください";
+
+    // the account must stay verified (email confirmed, or another Google / X identity)
+    if( !user.email_confirmed_at && !rest.some( i => oauthProviderOf( i.provider ) !== null ) ) return "メールアドレスが未確認のため解除できません";
+
+    return null;
+
+}

@@ -28,7 +28,7 @@ function describe( entry: CalendarEntry, isPast: boolean, pendingCount: number )
 
 }
 
-/** One project block; opens the project's goal tree to pick and start a task. */
+/** One project block of a day cell; opens the project's goal tree to pick and start a task. */
 const CalendarEntryBlock = ( { entry, isPast, pendingCount = 0 }: Props ) => {
 
     const style = projectColorStyle( entry.color );
@@ -43,7 +43,7 @@ const CalendarEntryBlock = ( { entry, isPast, pendingCount = 0 }: Props ) => {
             title={label}
             aria-label={`${label}（ゴールツリーを開く）`}
             className={cn(
-                "group flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium leading-5 transition-colors outline-none",
+                "group relative z-10 flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[clamp(0.6875rem,0.73vw,0.875rem)] font-medium leading-5 transition-colors outline-none",
                 "focus-visible:ring-3 focus-visible:ring-ring/60",
                 entry.kind === "scheduled" ? style.solid : cn( "border", style.soft, entry.kind === "extra" && "border-dashed" ),
                 missed && "opacity-45 hover:opacity-80",

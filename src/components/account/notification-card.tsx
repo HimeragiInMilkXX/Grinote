@@ -10,7 +10,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Spinner } from "../ui/spinner";
-import { AccountSection, useActionMessage } from "./account-section";
+import { AccountSection, PANEL_BUTTON, PANEL_BUTTON_DARK, PANEL_HINT, PANEL_LABEL, useActionMessage } from "./account-section";
 
 function sourceLabel( sources: string[] ): string {
 
@@ -30,6 +30,7 @@ export default function NotificationCard( { enabled, email, emails }: Props ) {
     const { setResult, node } = useActionMessage();
 
     const dirty = on !== enabled || ( target !== ( email ?? "" ) && target !== "" );
+    // the source note ("メイン・Google") stays in the select list only
     const items = emails.map( e => ( { value: e.email, label: `${e.email}（${sourceLabel( e.sources )}）` } ) );
 
     function save() {
@@ -46,35 +47,48 @@ export default function NotificationCard( { enabled, email, emails }: Props ) {
 
     return (
 
-        <AccountSection title="通知" description="Grinoteからのお知らせをメールで受け取るかどうかを選べます。">
-
-            <div className="flex items-center gap-2">
-                <Checkbox id="account-notify" checked={on} onCheckedChange={v => setOn( !!v )}/>
-                <Label htmlFor="account-notify"> メールで通知を受け取る </Label>
-            </div>
-
-            { emails.length > 1 ? (
-                <div className="flex flex-col gap-2">
-                    <Label> 通知を受け取るメールアドレス </Label>
-                    <p className="text-sm text-muted-foreground"> 複数のメールアドレスが連携されています。通知先を1つ選んでください。 </p>
-                    <Select items={items} value={target} onValueChange={v => { if( typeof v === "string" ) setTarget( v ); }} disabled={!on}>
-                        <SelectTrigger className="w-full" aria-label="通知を受け取るメールアドレス">
-                            <SelectValue/>
-                        </SelectTrigger>
-                        <SelectContent>
-                            { items.map( i => <SelectItem key={i.value} value={i.value}> {i.label} </SelectItem> ) }
-                        </SelectContent>
-                    </Select>
+        <AccountSection
+            title="メール通知"
+            action={
+                <div className="flex items-center gap-1.5">
+                    <Checkbox id="account-notify" checked={on} onCheckedChange={v => setOn( !!v )}/>
+                    <Label htmlFor="account-notify" className="text-[clamp(0.875rem,0.83vw,1rem)] font-medium"> メールで通知を受け取る </Label>
                 </div>
-            ) : (
-                <p className="text-sm text-muted-foreground"> 通知先: <span className="break-all">{ target || "未登録" }</span> </p>
-            ) }
+            }
+        >
 
-            <div className="flex justify-end">
-                <Button onClick={save} disabled={!dirty || pending}>
-                    { pending && <Spinner/> }
-                    保存
-                </Button>
+            <div className="flex flex-col gap-2.5">
+
+                <p className={PANEL_LABEL} id="account-notify-label"> 通知を受け取るメールアドレス </p>
+
+                { emails.length > 1 ? (
+                    <>
+                        <p className={PANEL_HINT}> 複数のメールアドレスが連携されています。通知先を1つ選んでください </p>
+                        <div className="flex items-start gap-[clamp(0.5rem,0.83vw,1rem)]">
+                            <Select items={items} value={target} onValueChange={v => { if( typeof v === "string" ) setTarget( v ); }} disabled={!on}>
+                                <SelectTrigger aria-labelledby="account-notify-label" className="h-[clamp(2.5rem,2.34vw,2.8125rem)] min-w-0 flex-1 rounded-none border-0 bg-field/56 px-[clamp(0.75rem,0.92vw,1.1rem)] text-[clamp(0.875rem,0.83vw,1rem)] font-medium">
+                                    <SelectValue/>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    { items.map( i => <SelectItem key={i.value} value={i.value}> {i.label} </SelectItem> ) }
+                                </SelectContent>
+                            </Select>
+                            <Button type="button" variant="secondary" className={`${PANEL_BUTTON} ${PANEL_BUTTON_DARK} min-w-[clamp(5rem,5.8vw,7rem)]`} onClick={save} disabled={!dirty || pending}>
+                                { pending && <Spinner/> }
+                                保存
+                            </Button>
+                        </div>
+                    </>
+                ) : (
+                    <div className="flex items-center justify-between gap-[clamp(0.5rem,0.83vw,1rem)]">
+                        <p className="min-w-0 text-[clamp(0.875rem,0.83vw,1rem)] font-medium break-all"> { target || "未登録" } </p>
+                        <Button type="button" variant="secondary" className={`${PANEL_BUTTON} ${PANEL_BUTTON_DARK} min-w-[clamp(5rem,5.8vw,7rem)]`} onClick={save} disabled={!dirty || pending}>
+                            { pending && <Spinner/> }
+                            保存
+                        </Button>
+                    </div>
+                ) }
+
             </div>
 
             {node}

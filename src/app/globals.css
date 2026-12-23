@@ -50,6 +50,7 @@
   --color-backdrop: var(--backdrop);
   --color-teal: var(--grinote-teal);
   --color-plum: var(--grinote-plum);
+  --color-deep: var(--grinote-deep);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

@@ -1,8 +1,8 @@
 "use server"
 
 import { NEXT_ACTION_ENABLED } from "@/lib/next-action/config";
-import { CALENDAR_TIMEZONE, CALENDAR_WEEKS_AROUND } from "@/lib/calendar/config";
-import { buildCalendarWeeks, calendarRange, scheduledDaysByProject, workedDaysByProject, type CalendarProject, type CalendarWeek } from "@/lib/calendar/week";
+import { CALENDAR_TIMEZONE } from "@/lib/calendar/config";
+import { buildCalendarMonth, isMonthKey, monthGridRange, monthKeyOf, scheduledDaysByProject, workedDaysByProject, type CalendarProject, type CalendarWeek } from "@/lib/calendar/week";
 import { resolveCalendarScope } from "@/lib/calendar/scope";
 import { loadPhaseOptions } from "@/lib/phases/data";
 import type { PhaseOption } from "@/lib/phases/roadmap";
@@ -19,9 +19,13 @@ import { SCHEDULE_ITEM_SELECT, type ScheduleItemRow } from "@/lib/schedule/types
 export type CalendarLegendItem = { id: string; name: string; color: ProjectColor };
 
 export type CalendarData = {
+    /** the 5 rows of the month grid (Monday first) */
     weeks: CalendarWeek[];
+    /** "YYYY-MM" shown */
+    monthKey: string;
+    /** "YYYY-MM" of today */
+    todayMonthKey: string;
     todayKey: string;
-    weeksAround: number;
     legend: CalendarLegendItem[];
     projects: { id: string; name: string }[];
     phases: PhaseOption[];
@@ -159,16 +163,18 @@ async function loadCalendarSchedule( supabase: SupabaseClient, userId: string, p
 
 }
 
-/** All of the user's projects laid out on the weeks around today (CALENDAR_WEEKS_AROUND on each side). */
-export async function getCalendarData( requestedProject?: string | string[], requestedPhase?: string | string[] ): Promise<CalendarData> {
+/** All of the user's projects laid out on the 5-row grid of one month (`requestedMonth` = "YYYY-MM", default this month). */
+export async function getCalendarData( requestedProject?: string | string[], requestedPhase?: string | string[], requestedMonth?: string | string[] ): Promise<CalendarData> {
 
     const supabase = await createClient();
     const user = await requireUser( supabase );
 
     const now = new Date();
     const todayKey = dateKeyInZone( now, CALENDAR_TIMEZONE );
-    const weeksAround = CALENDAR_WEEKS_AROUND;
-    const { firstKey, lastKey } = calendarRange( todayKey, weeksAround );
+    const todayMonthKey = monthKeyOf( todayKey );
+    const month = Array.isArray( requestedMonth ) ? requestedMonth[ 0 ] : requestedMonth;
+    const monthKey = isMonthKey( month ) ? month : todayMonthKey;
+    const { firstKey, lastKey } = monthGridRange( monthKey );
 
     const { data: projectRows, error: projectError } = await supabase
         .from( "projects" )
@@ -216,13 +222,14 @@ export async function getCalendarData( requestedProject?: string | string[], req
     const workedDays = workedDaysByProject( recordRows ?? [], date => dateKeyInZone( date, CALENDAR_TIMEZONE ) );
 
     return {
-        weeks: buildCalendarWeeks( {
-            projects, workedDays, todayKey, weeksAround,
+        weeks: buildCalendarMonth( {
+            projects, workedDays, todayKey, monthKey,
             phaseId: phase?.id,
             scheduledDays: scheduledDaysByProject( scheduleEntries ),
         } ),
+        monthKey,
+        todayMonthKey,
         todayKey,
-        weeksAround,
         panelProjects: projects.map( p => ( { id: p.id, name: p.name, color: p.color, work_days: p.work_days, achieve_date_goal: p.achieve_date_goal } ) ),
         plans,
         scheduleEntries,

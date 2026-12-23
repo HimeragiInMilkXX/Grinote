@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Bot, Cat, FolderOpen, House, Info, User } from "lucide-react";
+import { comingSoon, DRAWER_ITEMS } from "../navigation/drawer-items";
 import MainDrawer, { type DrawerItem } from "../navigation/main-drawer";
 
-/** Figma `Panel / MainDrawer` (7 items) for the pages before sign-in (docs/ui-migration.md Q11). */
-const ITEMS: readonly DrawerItem[] = [
-    { key: "account", label: "アカウント", icon: User, href: "/account" },   // signed out: the proxy / layout sends it to /login
-    { key: "projects", label: "プロジェクト", icon: FolderOpen, disabled: true },
-    { key: "news", label: "お知らせ", icon: Bell, disabled: true },
-    { key: "assistant", label: "アシスタント", icon: Bot, disabled: true },
-    { key: "characters", label: "キャラクター", icon: Cat },                    // character catalogue: not built yet
-    { key: "contact", label: "問い合わせ", icon: Info },                       // not built yet
-    { key: "top", label: "サイトトップ", icon: House, href: "/" },
-];
+/** Rows that need an account: shown at 65% and not clickable before sign-in (docs/ui-migration.md Q11). */
+const NEEDS_ACCOUNT = new Set( [ "projects", "news", "assistant" ] );
+
+/** signed out: アカウント → /account (the proxy / layout sends it to /login). */
+const ITEMS: readonly DrawerItem[] = DRAWER_ITEMS.map( ( { soon, ...item } ) => ( {
+    ...item,
+    disabled: NEEDS_ACCOUNT.has( item.key ),
+    onClick: soon && !NEEDS_ACCOUNT.has( item.key ) ? comingSoon : undefined,
+} ) );
 
 /** Top-right hamburger + right drawer of the auth / gate screens. */
 export default function AuthMenu() {

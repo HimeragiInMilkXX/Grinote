@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createActionClient } from "@/utils/supabase/actions";
 import { requireUser } from "@/utils/supabase/server";
-import { AVATAR_BUCKET } from "@/lib/account/config";
+import { AVATAR_BUCKET, OAUTH_PROVIDERS, PROVIDER_LABELS, type OAuthProvider } from "@/lib/account/config";
 import { describeAccountError, type AccountActionResult } from "@/lib/account/errors";
 import { isEmailInUse, isUsernameAvailable } from "@/lib/account/lookup";
 import { getRequestOrigin } from "@/lib/account/origin";
-import { canChangeNow, formatDateTimeJa, isVerifiedUser, linkedEmails, nextAllowedAt, todayInTokyo, type CooldownKind } from "@/lib/account/rules";
+import { canChangeNow, formatDateTimeJa, isVerifiedUser, linkedEmails, nextAllowedAt, oauthProviderOf, todayInTokyo, unlinkProblem, type CooldownKind } from "@/lib/account/rules";
 import {
     emailFormSchema, notificationSchema, profileDetailsSchema, toProfileDetailsPatch, usernameFormSchema,
     type EmailFormValues, type NotificationValues, type ProfileDetailsValues, type UsernameFormValues,
@@ -218,5 +218,69 @@ export async function sendPasswordChangeEmail(): Promise<AccountActionResult> {
     }
 
     return { ok: true, message: `${user.email} にパスワード変更用のメールを送信しました。` };
+
+}
+
+/** Sends the confirmation mail of a pending email change again (no new change, so no weekly limit). */
+export async function resendEmailChange(): Promise<AccountActionResult> {
+
+    const { supabase, user } = await session();
+    if( !user.new_email ) return { ok: false, error: "確認待ちのメールアドレスがありません。" };
+
+    const origin = await getRequestOrigin();
+    const { error } = await supabase.auth.resend( {
+        type: "email_change",
+        email: user.new_email,
+        options: { emailRedirectTo: `${origin}/auth/confirm?next=${ encodeURIComponent( "/account?email=updated" ) }` },
+    } );
+
+    if( error ) {
+
+        console.error( "[account] resend email_change", error.code, error.message );
+        return { ok: false, error: describeAccountError( error, "確認メールを再送できませんでした。" ) };
+
+    }
+
+    return { ok: true, message: `${user.new_email} に確認メールを再送しました。` };
+
+}
+
+/** 連携解除: removes the Google / X identity unless it is the last way to sign in (`unlinkProblem`). */
+export async function unlinkProvider( provider: OAuthProvider ): Promise<AccountActionResult> {
+
+    if( !( OAUTH_PROVIDERS as readonly string[] ).includes( provider ) ) return { ok: false, error: "連携を解除できませんでした。" };
+
+    const { supabase, user } = await session();
+
+    const problem = unlinkProblem( user, provider );
+    if( problem ) return { ok: false, error: problem };
+
+    const identity = ( user.identities ?? [] ).find( i => oauthProviderOf( i.provider ) === provider );
+    if( !identity ) return { ok: false, error: "連携されていません。" };
+
+    const { error } = await supabase.auth.unlinkIdentity( identity );
+    if( error ) {
+
+        console.error( "[account] unlinkIdentity", error.code, error.message );
+        return { ok: false, error: describeAccountError( error, `${PROVIDER_LABELS[ provider ]}の連携を解除できませんでした。` ) };
+
+    }
+
+    // the notification address may have been the unlinked identity's: fall back to the main address
+    const unlinkedEmail = identity.identity_data?.email;
+    if( typeof unlinkedEmail === "string" && user.email ) {
+
+        const stillLinked = linkedEmails( { ...user, identities: ( user.identities ?? [] ).filter( i => i !== identity ) } ).some( e => e.email.toLowerCase() === unlinkedEmail.toLowerCase() );
+        if( !stillLinked ) {
+
+            const { error: notifyError } = await supabase.from( "profile" ).update( { notification_email: user.email } ).eq( "user_id", user.id ).ilike( "notification_email", unlinkedEmail );
+            if( notifyError ) console.warn( "[account] notification email after unlink", notifyError.message );
+
+        }
+
+    }
+
+    refresh();
+    return { ok: true, message: `${PROVIDER_LABELS[ provider ]}の連携を解除しました。` };
 
 }

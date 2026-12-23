@@ -9,8 +9,10 @@ const DEFAULT_WATERMARKS: readonly Watermark[] = [
 ];
 
 type Props = {
-    /** `Standard` = three trapezia + watermarks; `TwoToneSplit` = minimal loading screens. */
-    variant?: "Standard" | "TwoToneSplit";
+    /** `Standard` = three trapezia + watermarks; `TwoToneSplit` = minimal loading screens; `Shape` = the single diagonal panel of the global pages. */
+    variant?: "Standard" | "TwoToneSplit" | "Shape";
+    /** `Shape`: which side the dark panel is on (Figma `Background / Shape1`: right on calendar / account, mirrored on the project list). */
+    shapeSide?: "left" | "right";
     /** Watermark words of the `Standard` variant (default: GRINOTE / SYSTEM). The auth screens use their own words. */
     watermarks?: readonly Watermark[];
     className?: string;
@@ -22,7 +24,19 @@ const WATERMARK = "absolute -translate-x-1/2 -translate-y-1/2 -rotate-[77.58deg]
  * Figma `Background / ThreeTrapezium` (1920×1080). Fills its positioned parent behind the content.
  * The artwork keeps its 16:9 shape and is anchored to the right, so narrower viewports crop it from the left.
  */
-export default function AppBackground( { variant = "Standard", watermarks = DEFAULT_WATERMARKS, className }: Props ) {
+export default function AppBackground( { variant = "Standard", shapeSide = "right", watermarks = DEFAULT_WATERMARKS, className }: Props ) {
+
+    if( variant === "Shape" ) return (
+
+        // 1031×1080 panel of the 1920×1080 artwork with the same 239.67px slant as the trapezia, as viewport percentages
+        <div aria-hidden className={cn( "pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#71385f]", className )}>
+            <div
+                className="absolute inset-0 bg-panel"
+                style={{ clipPath: shapeSide === "left" ? "polygon(0 0, 41.2% 0, 53.7% 100%, 0 100%)" : "polygon(60.3% 0, 100% 0, 100% 100%, 46.3% 100%)" }}
+            />
+        </div>
+
+    );
 
     return (
 

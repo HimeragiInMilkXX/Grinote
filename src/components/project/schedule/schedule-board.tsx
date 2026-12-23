@@ -1,6 +1,6 @@
 "use client";
 
-import { formatWeekRange } from "@/components/calendar/weekly-calendar";
+import { formatWeekRange } from "@/lib/calendar/week-range";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { assistantPageContextAtom } from "@/atoms/assistant_page_context_atom";

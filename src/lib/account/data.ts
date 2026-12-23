@@ -6,7 +6,7 @@ import { createClient } from "@/utils/supabase/server";
 import { OAUTH_PROVIDERS, type OAuthProvider } from "./config";
 import {
     canChangeNow, effectiveNotificationEmail, hasPasswordIdentity, isVerifiedUser, linkedEmails,
-    nextAllowedAt, oauthProviderOf, type CooldownKind, type LinkedEmail,
+    nextAllowedAt, oauthProviderOf, unlinkProblem, type CooldownKind, type LinkedEmail,
 } from "./rules";
 import type { AccountSecurityRow, ProfileRow, ProfileSummary } from "./types";
 
@@ -50,7 +50,8 @@ export async function getProfileSummary(): Promise<ProfileSummary> {
 
 export type Cooldown = { nextAt: string | null; allowed: boolean };
 
-export type ProviderLink = { linked: boolean; email: string | null };
+/** `unlinkProblem`: why 連携解除 is unavailable (null = it can be unlinked, or it isn't linked). */
+export type ProviderLink = { linked: boolean; email: string | null; unlinkProblem: string | null };
 
 export type AccountView = {
     userId: string;
@@ -85,7 +86,7 @@ export async function getAccountView(): Promise<AccountView | null> {
 
         const identity = ( user.identities ?? [] ).find( i => oauthProviderOf( i.provider ) === p );
         const email = identity?.identity_data?.email;
-        return [ p, { linked: !!identity, email: typeof email === "string" ? email : null } ];
+        return [ p, { linked: !!identity, email: typeof email === "string" ? email : null, unlinkProblem: identity ? unlinkProblem( user, p ) : null } ];
 
     } ) ) as Record<OAuthProvider, ProviderLink>;
 

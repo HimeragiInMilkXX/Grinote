@@ -11,7 +11,7 @@ import { initialOf } from "../navigation/app-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { AccountSection, useActionMessage } from "./account-section";
+import { AccountSection, PANEL_BUTTON, useActionMessage } from "./account-section";
 
 /** A random id that works without `crypto.randomUUID` (plain http on a LAN address). */
 function randomId(): string {
@@ -59,28 +59,28 @@ export default function AvatarCard( { userId, avatarUrl, name }: { userId: strin
 
     return (
 
-        <AccountSection title="プロフィール写真" description="JPEG・PNG・WebP・GIF（2MBまで）。いつでも変更できます。">
+        <AccountSection title="プロフィール写真" description="JPEG・PNG・WebP・GIF（2MBまで）。いつでも変更できます">
 
-            <div className="flex items-center gap-4">
-                <Avatar className="size-20">
+            <div className="flex flex-1 items-end gap-[clamp(0.75rem,1.25vw,1.5rem)]">
+
+                <Avatar className="size-[clamp(4.5rem,4.84vw,5.8125rem)] shrink-0">
                     { avatarUrl && <AvatarImage src={avatarUrl} alt="プロフィール写真" referrerPolicy="no-referrer"/> }
                     <AvatarFallback className="text-2xl"> { initialOf( name ) } </AvatarFallback>
                 </Avatar>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                     <input ref={input} type="file" accept={ACCOUNT_CONFIG.avatarTypes.join( "," )} className="hidden"
                         onChange={e => { onFile( e.target.files?.[ 0 ] ); e.target.value = ""; }}/>
-                    <Button variant="outline" onClick={() => input.current?.click()} disabled={pending}>
+                    <Button type="button" className={`${PANEL_BUTTON} w-full`} onClick={() => input.current?.click()} disabled={pending}>
                         { pending ? <Spinner/> : <ImageUp/> }
                         写真を変更
                     </Button>
-                    { avatarUrl && (
-                        <Button variant="ghost" onClick={onRemove} disabled={pending}>
-                            <Trash2/>
-                            削除
-                        </Button>
-                    ) }
+                    <Button type="button" variant="destructive" className={`${PANEL_BUTTON} w-full`} onClick={onRemove} disabled={pending || !avatarUrl}>
+                        <Trash2/>
+                        削除
+                    </Button>
                 </div>
+
             </div>
 
             {node}

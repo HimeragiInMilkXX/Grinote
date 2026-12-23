@@ -1,5 +1,6 @@
 "use client"
 
+import { NO_AUTOFILL } from "@/lib/no-autofill"
 import { cn } from "@/lib/utils"
 import type { DurationObject } from "@/types/global"
 import { ChevronDown, ChevronUp } from "lucide-react"
@@ -112,6 +113,7 @@ function Part( { unit, label, value, max, disabled, onStep, onSet }: {
                     ref={inputRef}
                     type="text"
                     inputMode="numeric"
+                    {...NO_AUTOFILL}
                     aria-label={label}
                     disabled={disabled}
                     value={draft ?? String( value ).padStart( 2, "0" )}

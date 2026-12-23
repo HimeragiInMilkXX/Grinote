@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dateKeyInZone } from "@/lib/rewards/streaks";
-import { buildCalendarWeeks, calendarRange, scheduledDaysByProject, weekStartKey, workedDaysByProject, type CalendarProject } from "./week";
+import { buildCalendarMonth, buildCalendarWeeks, calendarRange, isMonthKey, monthGridRange, scheduledDaysByProject, shiftMonthKey, weekStartKey, workedDaysByProject, type CalendarProject } from "./week";
 import { resolveCalendarScope } from "./scope";
 
 const project = ( over: Partial<CalendarProject> = {} ): CalendarProject => ( {
@@ -149,3 +149,43 @@ describe( "workedDaysByProject", () => {
     });
 
 });
+
+describe( "month grid", () => {
+
+    it( "validates and shifts month keys across years", () => {
+
+        expect( isMonthKey( "2026-12" ) ).toBe( true );
+        expect( isMonthKey( "2026-13" ) ).toBe( false );
+        expect( isMonthKey( "2026-1" ) ).toBe( false );
+        expect( isMonthKey( undefined ) ).toBe( false );
+        expect( shiftMonthKey( "2026-12", 1 ) ).toBe( "2027-01" );
+        expect( shiftMonthKey( "2027-01", -1 ) ).toBe( "2026-12" );
+        expect( shiftMonthKey( "2026-03", -14 ) ).toBe( "2025-01" );
+
+    } );
+
+    it( "starts on the Monday of the week of the 1st and spans 35 days", () => {
+
+        // 2026-12-01 is a Tuesday
+        expect( monthGridRange( "2026-12" ) ).toEqual( { firstKey: "2026-11-30", lastKey: "2027-01-03" } );
+        // 2026-11-01 is a Sunday: the grid starts on Monday 2026-10-26
+        expect( monthGridRange( "2026-11" ) ).toEqual( { firstKey: "2026-10-26", lastKey: "2026-11-29" } );
+
+    } );
+
+    it( "always has 5 rows; the days cut from a 6-row month show up in the next month's first row", () => {
+
+        const base = { projects: [] as CalendarProject[], workedDays: new Map(), todayKey: "2026-12-23" };
+        const nov = buildCalendarMonth( { ...base, monthKey: "2026-11" } );
+        const dec = buildCalendarMonth( { ...base, monthKey: "2026-12" } );
+
+        expect( nov ).toHaveLength( 5 );
+        expect( nov.every( w => w.days.length === 7 && w.days[ 0 ].weekday === 1 ) ).toBe( true );
+        // 2026-11-30 (Monday) is cut from November's grid and is the first cell of December's
+        expect( nov.flatMap( w => w.days ).some( d => d.key === "2026-11-30" ) ).toBe( false );
+        expect( dec[ 0 ].days[ 0 ].key ).toBe( "2026-11-30" );
+        expect( dec.flatMap( w => w.days ).find( d => d.key === "2026-12-23" )?.isToday ).toBe( true );
+
+    } );
+
+} );

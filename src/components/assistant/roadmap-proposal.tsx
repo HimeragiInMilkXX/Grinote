@@ -1,5 +1,6 @@
 "use client";
 
+import { NO_AUTOFILL } from "@/lib/no-autofill"
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,7 @@ export function RoadmapProposal({ draft, onFinish, onRevise }: {
                         <Button type="button" variant="outline" disabled={busy} onClick={() => onFinish(false)}>却下</Button>
                     </div>
                     <label className="grid gap-1 text-sm">AIへの修正依頼
-                        <input className="rounded-md border bg-background px-2 py-1" value={revision} onChange={event => setRevision(event.target.value)}/>
+                        <input className="rounded-md border bg-background px-2 py-1" value={revision} onChange={event => setRevision(event.target.value)} {...NO_AUTOFILL}/>
                     </label>
                     <Button type="button" className="justify-self-start" variant="outline" disabled={busy || !revision.trim()}
                         onClick={() => onRevise(revision.trim())}>修正案を依頼</Button>
