@@ -10,6 +10,7 @@ import { COUNTER_TOPIC } from "@/lib/mini-tools/counter-question";
 import { EMPTY_REFLECTION, isReflectionComplete, isReportEmpty, reportSchema, type Reflection, type ReflectionKey } from "@/lib/journey/reflection";
 import { stripTrailingPeriods } from "@/lib/text/trailing-period";
 import { formatMinutes } from "@/components/project/journey/format";
+import SpontaneousRejectedScreen, { type RejectedViewData } from "@/components/project/spontaneous/spontaneous-rejected-screen";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ type Step = "evaluation" | "evidence";
  * The task report (Figma `Page / Task Report / …`): 振り返り → 証拠 → AI分析 (→ 質問) → 結果. The two writing steps are
  * one form: nothing is sent to the AI until the second step is submitted (or skipped).
  */
-const TaskReportFlow = ( { report }: { report: ReportState } ) => {
+const TaskReportFlow = ( { report, rejectedView }: { report: ReportState; rejectedView?: RejectedViewData } ) => {
 
     const { recordId, projectId, task, limits, evidenceEnabled, spontaneous, counter } = report;
     const { timer } = report;
@@ -358,6 +359,22 @@ const TaskReportFlow = ( { report }: { report: ReportState } ) => {
     const completeness = Number( hasEvidence ) + Number( reflectionDone );
 
     const roundNow = modelRoundsOf( journal?.clarificationRounds ?? 0, journal?.clarifications ?? [] );
+
+    // Full-screen `Spontaneous / Rejected` view (`2228:7509`, Q137) when data is provided.
+    if( rejectedReason !== null && rejectedView ) {
+        const workMinutes = Math.round( report.durationMs / 60000 );
+        const deltaMinutes = task.estimatedMinutes > 0 ? workMinutes - Math.round( task.estimatedMinutes ) : null;
+        return (
+            <SpontaneousRejectedScreen
+                projectId={projectId}
+                taskName={task.name}
+                reason={rejectedReason}
+                workMinutes={workMinutes}
+                deltaMinutes={deltaMinutes}
+                data={rejectedView}
+            />
+        );
+    }
 
     return (
 

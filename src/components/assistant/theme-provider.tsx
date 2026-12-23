@@ -13,16 +13,19 @@ const ThemeContext = React.createContext({
 export function ThemeProvider({
   children,
   fontClassName,
+  className,
 }: {
   children: React.ReactNode
   fontClassName: string
+  className?: string
 }) {
   return (
     <ThemeContext.Provider value={{ fontClassName }}>
       <div
         className={cn(
           "assistant-scope dark flex h-svh min-h-0 w-full flex-col bg-background font-sans text-foreground",
-          fontClassName
+          fontClassName,
+          className
         )}
         style={{ colorScheme: "dark" }}
       >

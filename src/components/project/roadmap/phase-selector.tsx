@@ -55,7 +55,9 @@ export function PhaseSelector({ projectId, phases, initialPhaseId }: { projectId
                             <SelectLabel>{group.label}</SelectLabel>
                             {group.phases.map(option => (
                                 <SelectItem key={option.id} value={option.id} disabled={option.status === "upcoming"}>
-                                    <span className="truncate">フェーズ{option.position}：{option.title}（{option.status === "upcoming" ? "選択できません" : phaseStatusLabel(option)}）</span>
+                                    <span className="block min-w-0 truncate" title={`フェーズ${option.position}：${option.title}（${option.status === "upcoming" ? "選択できません" : phaseStatusLabel(option)}）`}>
+                                        フェーズ{option.position}：{option.title}（{option.status === "upcoming" ? "選択できません" : phaseStatusLabel(option)}）
+                                    </span>
                                 </SelectItem>
                             ))}
                         </SelectGroup>

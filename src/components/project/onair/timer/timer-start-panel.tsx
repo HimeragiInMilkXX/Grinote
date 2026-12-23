@@ -42,7 +42,7 @@ function Field( { label, children, tall }: { label: string; children: React.Reac
 }
 
 /** Figma `Card / TimerOption`: name, pattern, intro, the AI tag when it is the suggested timer, and 詳細. */
-function TimerOptionCard( { mode, selected, suggested, reason, onSelect, onDetails }: { mode: TimerMode; selected: boolean; suggested: boolean; reason?: string; onSelect: () => void; onDetails: () => void } ) {
+export function TimerOptionCard( { mode, selected, suggested, reason, onSelect, onDetails }: { mode: TimerMode; selected: boolean; suggested: boolean; reason?: string; onSelect: () => void; onDetails: () => void } ) {
 
     const info = TIMER_MODE_INFO[ mode ];
 

@@ -161,8 +161,9 @@ const ProjectNavigation = ( { projectId, roadmapNotice }: Props ) => {
 
     );
 
-    // some pages (paused project, tree in select mode) hide the whole sidebar
-    if( navHidden ) return null;
+    // some pages (paused project, tree in select mode, counselling, review, spontaneous) hide the whole sidebar
+    const routeHidden = /\/(roadmap-counselling|roadmap\/review|spontaneous)$/.test( pathname );
+    if( navHidden || routeHidden ) return null;
 
     return (
         <>

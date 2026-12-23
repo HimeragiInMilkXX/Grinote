@@ -41,7 +41,7 @@ import { useAtomValue } from "jotai"
 import { assistantPageContextAtom } from "@/atoms/assistant_page_context_atom"
 import { readableErrorMessage } from "@/lib/ai/reply-status"
 
-export function Chat({ project_id, project_name = "", variant = "drawer" }: { project_id: string, project_name?: string, variant?: "drawer" | "page" }) {
+export function Chat({ project_id, project_name = "", variant = "drawer", appearance = "default", hideInlinePhaseProposal = false }: { project_id: string, project_name?: string, variant?: "drawer" | "page", appearance?: "default" | "counselling", hideInlinePhaseProposal?: boolean }) {
 
   const setGraphEditRequest = useSetAtom(graphEditRequestAtom);
 
@@ -93,35 +93,51 @@ export function Chat({ project_id, project_name = "", variant = "drawer" }: { pr
     );
   };
 
+  const counselling = appearance === "counselling"
+
   return (
     <div className="mx-auto flex min-h-0 w-full flex-1 flex-col">
-      <div className="flex items-center justify-end gap-2 px-6 pt-6 pb-2">
-        <p className="text-xs leading-tight text-gray-300 font-medium"> Grinoteアシスタント </p>
-        <AssistantMenu projectId={project_id} projectName={project_name} />
-      </div>
+      {counselling ? (
+        <div className="flex shrink-0 items-center justify-end gap-2 pb-2">
+          <span aria-hidden className="h-px flex-1 bg-white/25" />
+          <p className="text-sm font-semibold leading-tight text-white">Grinoteアシスタント</p>
+          <AssistantMenu projectId={project_id} projectName={project_name} />
+        </div>
+      ) : (
+        <div className="flex items-center justify-end gap-2 px-6 pt-6 pb-2">
+          <p className="text-xs leading-tight text-gray-300 font-medium"> Grinoteアシスタント </p>
+          <AssistantMenu projectId={project_id} projectName={project_name} />
+        </div>
+      )}
       {/* Default display when the chat is empty */}
       {messages.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center p-6">
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>何をお手伝いしましょうか？</EmptyTitle>
-              <EmptyDescription>
-                モデルを選んで、気軽に相談してください。目標の分解、スケジュール、資料探しまでサポートします。
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Suggestions
-                projectId={project_id}
-                onSelect={(prompt) =>
-                  sendMessage(
-                    { text: prompt },
-                    { body: { model: resolvedModel, project_id, context } }
-                  )
-                }
-              />
-            </EmptyContent>
-          </Empty>
-        </div>
+        counselling ? (
+          <div className="flex flex-1 items-center justify-end py-6 pr-1 text-right">
+            <p className="text-sm text-white/60">AIと相談しながらロードマップを作れます</p>
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>何をお手伝いしましょうか？</EmptyTitle>
+                <EmptyDescription>
+                  モデルを選んで、気軽に相談してください。目標の分解、スケジュール、資料探しまでサポートします。
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Suggestions
+                  projectId={project_id}
+                  onSelect={(prompt) =>
+                    sendMessage(
+                      { text: prompt },
+                      { body: { model: resolvedModel, project_id, context } }
+                    )
+                  }
+                />
+              </EmptyContent>
+            </Empty>
+          </div>
+        )
       ) : (
         <MessageScrollerProvider>
           <MessageScroller className="flex-1">
@@ -208,7 +224,7 @@ export function Chat({ project_id, project_name = "", variant = "drawer" }: { pr
                 />
               )}
 
-              {(!isBusy && phaseProposal && phaseProposal.type === "tool-propose_phases" && phaseProposal.state === "output-available" && phaseProposal.output.projectId === project_id && !reviewedIds.includes(phaseProposal.toolCallId)) && (
+              {(!hideInlinePhaseProposal && !isBusy && phaseProposal && phaseProposal.type === "tool-propose_phases" && phaseProposal.state === "output-available" && phaseProposal.output.projectId === project_id && !reviewedIds.includes(phaseProposal.toolCallId)) && (
                 <RoadmapProposal key={phaseProposal.toolCallId} draft={phaseProposal.output}
                   onFinish={accepted => {
                     dismissProposal(phaseProposal.toolCallId)
@@ -257,12 +273,13 @@ export function Chat({ project_id, project_name = "", variant = "drawer" }: { pr
         </MessageScrollerProvider>
       )}
 
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 pb-6">
+      <div className={counselling ? "w-full shrink-0 pt-2" : "mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 pb-6"}>
         <PromptForm
           models={models}
           model={resolvedModel}
           onModelChange={setModel}
           isBusy={isBusy}
+          appearance={appearance}
           onSubmit={(text) =>
             sendMessage({ text }, { body: { model: resolvedModel, project_id, context } })
           }

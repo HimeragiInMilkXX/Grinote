@@ -36,6 +36,7 @@ export default function AppMenu( { profile, className }: { profile: ProfileSumma
     const [ loggingOut, startLogout ] = useTransition();
     const closeAssistant = useSetAtom( assistantDrawerOpenAtom );
     const hidden = useAtomValue( appMenuHiddenAtom );
+    const routeHidden = /\/(roadmap\/review|spontaneous)$/.test( pathname );
 
     function onOpenChange( next: boolean ) {
 
@@ -71,7 +72,7 @@ export default function AppMenu( { profile, className }: { profile: ProfileSumma
                 type="button"
                 aria-label="メニューを開く"
                 onClick={() => onOpenChange( true )}
-                className={cn( "fixed right-[clamp(1rem,3vw,3.5rem)] top-[clamp(1rem,2.6vw,3rem)] z-40 flex h-[clamp(1.3rem,1.78vw,2.125rem)] w-[clamp(1.75rem,2.4vw,2.875rem)] cursor-pointer flex-col justify-between rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", className, hidden && "hidden" )}
+                className={cn( "fixed right-[clamp(1rem,3vw,3.5rem)] top-[clamp(1rem,2.6vw,3rem)] z-40 flex h-[clamp(1.3rem,1.78vw,2.125rem)] w-[clamp(1.75rem,2.4vw,2.875rem)] cursor-pointer flex-col justify-between rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50", className, ( hidden || routeHidden ) && "hidden" )}
             >
                 <span className="h-[18%] rounded-full bg-white"/>
                 <span className="h-[18%] rounded-full bg-white"/>

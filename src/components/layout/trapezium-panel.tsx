@@ -17,6 +17,8 @@ export const TRAPEZIUM_SHAPES = {
     timer: { bottom: 46.82, top: 59.3 },
     /** the task complete screen (Figma `Background / Shape1`: 1114px wide from x = 806, edge ≈ 288px slanted) */
     complete: { bottom: 42.0, top: 57.0 },
+    /** roadmap counselling (Figma `Background / RightDiagonalPanel`: bottom 42.81%, same 239.67px slant) */
+    counselling: { bottom: 42.81, top: 55.29 },
 } as const;
 
 export type TrapeziumShape = keyof typeof TRAPEZIUM_SHAPES;
