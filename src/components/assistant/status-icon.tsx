@@ -1,6 +1,6 @@
 import {
+  CheckIcon,
   CircleAlertIcon,
-  CircleCheckIcon,
   LoaderCircleIcon,
 } from "lucide-react"
 
@@ -13,5 +13,5 @@ export function StatusIcon({ status }: { status?: "running" | "error" }) {
     return <CircleAlertIcon />
   }
 
-  return <CircleCheckIcon />
+  return <CheckIcon strokeWidth={2.5} />
 }

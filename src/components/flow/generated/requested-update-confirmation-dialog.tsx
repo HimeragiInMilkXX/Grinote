@@ -49,8 +49,8 @@ const RequestedUpdateConfirmationPanel = ( { isOpen, onConfirm, onDecline, getPr
     return (
         <div role="dialog" aria-modal="true" aria-label="AIの変更案のプレビュー" className="fixed inset-0 z-30 overflow-hidden bg-plum text-white">
 
-            {/* the preview graph, beside the trapezium */}
-            <div className="absolute inset-y-0 left-0 right-[40%]">
+            {/* the preview graph fills the full background behind the trapezium */}
+            <div className="absolute inset-0">
                 { previewGraph && (
                     <ReactFlowProvider>
                         <PreviewClient initialNodes={previewGraph.nodes} initialEdges={previewGraph.edges}/>

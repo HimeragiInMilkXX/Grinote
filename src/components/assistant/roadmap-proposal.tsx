@@ -3,13 +3,18 @@
 import { NO_AUTOFILL } from "@/lib/no-autofill"
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { applyAiRoadmapChange, createInitialRoadmap, scorePhaseDrafts } from "@/app/project/[projectId]/(ready)/roadmap/serverActions";
 import { PhaseFields } from "@/components/project/roadmap/phase-fields";
 import { ScoreCard } from "@/components/project/roadmap/score-card";
 import { phaseHref, proposalEntries, type ProposalScoring, type RoadmapProposalDraft } from "@/lib/phases/roadmap";
 import { RoadmapOperations } from "./roadmap-operations";
+import {
+    TOOL_BTN_PRIMARY,
+    TOOL_BTN_SECONDARY,
+    TOOL_CARD,
+    TOOL_CARD_MUTED,
+    TOOL_CARD_TITLE,
+} from "./card-styles";
 
 type ScoredPhase = Extract<ProposalScoring, { ok: true }>["items"][number];
 
@@ -92,13 +97,13 @@ export function RoadmapProposal({ draft, onFinish, onRevise }: {
     }
 
     return (
-        <Card className="mx-4 mb-3">
-            <CardHeader><CardTitle>{title[draft.mode]}{phases.length > 0 ? `（${phases.length}件）` : ""}</CardTitle></CardHeader>
-            <CardContent>
-                <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void approve(); }}>
+        <div className="mx-auto w-full max-w-[672px] px-[22px] pb-3">
+            <div className={TOOL_CARD}>
+                <p className={TOOL_CARD_TITLE}>{title[draft.mode]}{phases.length > 0 ? `（${phases.length}件）` : ""}</p>
+                <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void approve(); }}>
                     {phases.map((phase, index) => (
-                        <section key={index} className="grid gap-2 rounded-lg border p-3">
-                            <h3 className="text-sm font-semibold">{initial ? `フェーズ${index + 1}` : `追加${index + 1}`}</h3>
+                        <section key={index} className="grid gap-2 bg-selected p-3">
+                            <h3 className="text-xs font-semibold text-white">{initial ? `フェーズ${index + 1}` : `追加${index + 1}`}</h3>
                             <PhaseFields value={phase} disabled={busy} onChange={value => setPhases(items => items.map((item, i) => i === index ? value : item))}/>
                         </section>
                     ))}
@@ -108,30 +113,30 @@ export function RoadmapProposal({ draft, onFinish, onRevise }: {
                             const result = edited[index] ? scored[index] : undefined;
                             return result?.key === keys[index] ? <ScoreCard key={index} title={labels[index]} score={result.item}/> : null;
                         })}
-                        {pending.length > 0 && <p className="text-sm text-muted-foreground">内容を変更した部分は、もう一度AIで確認してください。</p>}
-                        {failed.length > 0 && !pending.length && <p className="text-sm text-muted-foreground">70点未満のフェーズがあります。内容を直すか、下の「修正案を依頼」でAIと良くしましょう。</p>}
-                        {remaining !== null && <p className="text-xs text-muted-foreground">今日のAI確認の残り：{remaining}回</p>}
+                        {pending.length > 0 && <p className={TOOL_CARD_MUTED}>内容を変更した部分は、もう一度AIで確認してください</p>}
+                        {failed.length > 0 && !pending.length && <p className={TOOL_CARD_MUTED}>70点未満のフェーズがあります。内容を直すか、下の「修正案を依頼」でAIと良くしましょう</p>}
+                        {remaining !== null && <p className="text-xs text-white/65">今日のAI確認の残り：{remaining}回</p>}
                     </div>
                     {expired && (
-                        <div role="alert" className="grid gap-2 text-sm">
-                            <p className="text-destructive">提案の有効期限が切れました。</p>
-                            <Button type="button" className="justify-self-start" variant="outline" disabled={busy}
-                                onClick={() => onRevise("先ほどの提案の有効期限が切れました。同じ内容で、もう一度提案してください。")}>もう一度提案を依頼</Button>
+                        <div role="alert" className="grid gap-2 text-xs">
+                            <p className="text-destructive">提案の有効期限が切れました</p>
+                            <button type="button" className={`${TOOL_BTN_SECONDARY} justify-self-start`} disabled={busy}
+                                onClick={() => onRevise("先ほどの提案の有効期限が切れました。同じ内容で、もう一度提案してください。")}>もう一度提案を依頼</button>
                         </div>
                     )}
-                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                    <div className="flex flex-wrap gap-2">
-                        <Button type="submit" disabled={busy || !approved}>{busy ? "更新中…" : initial ? "承認して最初のフェーズを始める" : "承認してロードマップに反映"}</Button>
-                        {pending.length > 0 && <Button type="button" variant="outline" disabled={busy} onClick={() => void rescore()}>AIで確認する</Button>}
-                        <Button type="button" variant="outline" disabled={busy} onClick={() => onFinish(false)}>却下</Button>
+                    {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+                    <div className="flex flex-wrap justify-end gap-1.5">
+                        <button type="button" className={TOOL_BTN_SECONDARY} disabled={busy} onClick={() => onFinish(false)}>却下</button>
+                        {pending.length > 0 && <button type="button" className={TOOL_BTN_SECONDARY} disabled={busy} onClick={() => void rescore()}>AIで確認する</button>}
+                        <button type="submit" className={TOOL_BTN_PRIMARY} disabled={busy || !approved}>{busy ? "更新中…" : initial ? "承認して最初のフェーズを始める" : "承認してロードマップに反映"}</button>
                     </div>
-                    <label className="grid gap-1 text-sm">AIへの修正依頼
-                        <input className="rounded-md border bg-background px-2 py-1" value={revision} onChange={event => setRevision(event.target.value)} {...NO_AUTOFILL}/>
+                    <label className="grid gap-1 text-xs text-white/80">AIへの修正依頼
+                        <input className="bg-selected p-2 text-[13px] text-white placeholder:text-white/55 outline-none focus-visible:ring-2 focus-visible:ring-teal" value={revision} onChange={event => setRevision(event.target.value)} {...NO_AUTOFILL}/>
                     </label>
-                    <Button type="button" className="justify-self-start" variant="outline" disabled={busy || !revision.trim()}
-                        onClick={() => onRevise(revision.trim())}>修正案を依頼</Button>
+                    <button type="button" className={`${TOOL_BTN_SECONDARY} justify-self-end`} disabled={busy || !revision.trim()}
+                        onClick={() => onRevise(revision.trim())}>修正案を依頼</button>
                 </form>
-            </CardContent>
-        </Card>
+            </div>
+        </div>
     );
 }

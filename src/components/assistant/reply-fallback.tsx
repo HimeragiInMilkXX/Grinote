@@ -1,19 +1,15 @@
 "use client"
 
 import {
-  CircleAlertIcon,
   CircleSlashIcon,
   HourglassIcon,
-  MessageCircleQuestionIcon,
   RefreshCcwIcon,
-  ScissorsIcon,
   SquareIcon,
   StepForwardIcon,
 } from "lucide-react"
 
 import { type ReplyIssue } from "@/lib/ai/reply-status"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { TRACE_CARD_ERROR, TRACE_CARD_RUNNING, TRACE_CARD_WARNING } from "./card-styles"
 
 export type FallbackKind = ReplyIssue | "stalled"
 
@@ -29,7 +25,7 @@ const CONTINUE_TEXT = "続きをお願いします。"
 const NEXT_STEP_TEXT = "続けてください。"
 const ANSWER_TEXT = "考えた内容をもとに回答してください。"
 
-type Action = { label: string; icon: React.ReactNode; onClick: () => void }
+type Action = { label: string; icon?: React.ReactNode; onClick: () => void }
 
 export function ReplyFallback({
   kind,
@@ -44,14 +40,14 @@ export function ReplyFallback({
 }) {
   const retry: Action = {
     label: "再試行",
-    icon: <RefreshCcwIcon />,
+    icon: <RefreshCcwIcon className="size-3.5" />,
     onClick: actions.retry,
   }
 
   // The user stopped it on purpose: a quiet line, not an alert.
   if (kind === "stopped") {
     return (
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs text-white/75">
         <CircleSlashIcon className="size-3.5" />
         <span>停止しました</span>
         <FallbackButton action={retry} />
@@ -62,74 +58,71 @@ export function ReplyFallback({
   const content: Record<
     Exclude<FallbackKind, "stopped">,
     {
-      icon: React.ReactNode
       title: string
       description?: string
-      destructive?: boolean
+      tone: "error" | "warning" | "neutral"
       actions: Action[]
     }
   > = {
     error: {
-      icon: <CircleAlertIcon />,
       title: "応答の取得に失敗しました",
       description: errorMessage,
-      destructive: true,
+      tone: "error",
       actions: [retry],
     },
     interrupted: {
-      icon: <CircleAlertIcon />,
-      title: "応答が途中で止まりました",
-      description: "接続が切れたか、モデルが応答を中断しました。",
-      destructive: true,
+      title: "応答が中断されました",
+      description: "接続が切れたか、モデルが応答を中断しました。もう一度お試しください",
+      tone: "error",
       actions: [retry],
     },
     empty: {
-      icon: <MessageCircleQuestionIcon />,
       title: "考えましたが、返答がありませんでした",
       description: autoRetried
-        ? "自動で再試行しましたが、返答がありませんでした。もう一度試すか、別のモデルを選んでください。"
-        : "もう一度試すか、別のモデルを選んでください。",
+        ? "自動で再試行しましたが、返答がありませんでした。もう一度試すか、別のモデルを選んでください"
+        : "もう一度試すか、別のモデルを選んでください",
+      tone: "warning",
       actions: [
         retry,
         {
           label: "回答を求める",
-          icon: <StepForwardIcon />,
+          icon: <StepForwardIcon className="size-3.5" />,
           onClick: () => actions.sendText(ANSWER_TEXT),
         },
       ],
     },
     length: {
-      icon: <ScissorsIcon />,
       title: "出力の上限に達したため途中で切れました",
+      tone: "warning",
       actions: [
         {
           label: "続きを生成",
-          icon: <StepForwardIcon />,
+          icon: <StepForwardIcon className="size-3.5" />,
           onClick: () => actions.sendText(CONTINUE_TEXT),
         },
       ],
     },
     "step-limit": {
-      icon: <StepForwardIcon />,
       title: "処理ステップの上限に達しました",
       description: "作業の途中で止まっています。続けますか？",
+      tone: "warning",
       actions: [
         {
           label: "続ける",
-          icon: <StepForwardIcon />,
+          icon: <StepForwardIcon className="size-3.5" />,
           onClick: () => actions.sendText(NEXT_STEP_TEXT),
         },
       ],
     },
     stalled: {
-      icon: <HourglassIcon />,
       title: "応答が止まっているようです",
-      description: "モデルの読み込み中の可能性もあります。",
+      description: "モデルの読み込み中の可能性もあります",
+      tone: "neutral",
       actions: [
-        { label: "待つ", icon: <HourglassIcon />, onClick: actions.wait },
+        { label: "待つ", icon: <HourglassIcon className="size-3.5" />, onClick: actions.wait },
         {
           label: "停止して再試行",
-          icon: <SquareIcon />,
+          icon: <SquareIcon className="size-3.5" />,
           onClick: actions.stopAndRetry,
         },
       ],
@@ -137,33 +130,43 @@ export function ReplyFallback({
   }
 
   const view = content[kind]
+  const cardClass =
+    view.tone === "error"
+      ? TRACE_CARD_ERROR
+      : view.tone === "warning"
+        ? TRACE_CARD_WARNING
+        : TRACE_CARD_RUNNING
+  const titleClass =
+    view.tone === "error"
+      ? "text-destructive"
+      : view.tone === "warning"
+        ? "text-warning"
+        : "text-white"
 
   return (
-    <Alert variant={view.destructive ? "destructive" : "default"}>
-      {view.icon}
-      <AlertTitle>{view.title}</AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        {view.description && <div>{view.description}</div>}
-        <div className="flex flex-wrap gap-1.5">
-          {view.actions.map((action) => (
-            <FallbackButton key={action.label} action={action} />
-          ))}
-        </div>
-      </AlertDescription>
-    </Alert>
+    <div role="alert" className={cardClass}>
+      <p className={`text-xs font-bold leading-normal ${titleClass}`}>{view.title}</p>
+      {view.description && (
+        <p className="text-[11px] leading-[1.45] text-white/80 wrap-break-word">{view.description}</p>
+      )}
+      <div className="mt-1 flex flex-wrap gap-2">
+        {view.actions.map((action) => (
+          <FallbackButton key={action.label} action={action} />
+        ))}
+      </div>
+    </div>
   )
 }
 
 function FallbackButton({ action }: { action: Action }) {
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="xs"
       onClick={action.onClick}
+      className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[5px] bg-panel px-3.5 py-[7px] text-xs font-bold leading-normal text-white outline-none transition-colors hover:bg-panel/80 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {action.icon}
       {action.label}
-    </Button>
+    </button>
   )
 }

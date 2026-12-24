@@ -115,9 +115,12 @@ export function TextChoice( {
 
   return (
     <>
-      <QuestionnaireChoice value={value}>
+      <QuestionnaireChoice
+        value={value}
+        className="min-h-0 rounded-none border-0 bg-selected px-2.5 py-2 text-[13px] leading-5 text-white hover:bg-field/45 data-checked:bg-field data-checked:text-white"
+      >
         <span className="font-medium">{label}</span>
-        { description && <QuestionnaireChoiceDescription>{description}</QuestionnaireChoiceDescription> }
+        { description && <QuestionnaireChoiceDescription className="text-white/75">{description}</QuestionnaireChoiceDescription> }
       </QuestionnaireChoice>
 
       { open && (
@@ -139,7 +142,7 @@ export function TextChoice( {
           aria-label={label}
           aria-invalid={answers.invalid( name ) || undefined}
           autoComplete="off"
-          className="h-11 rounded-2xl px-3 text-base md:text-sm"
+          className="h-9 rounded-none border-0 bg-selected px-2.5 text-[13px] text-white placeholder:text-white/60 dark:bg-selected"
         />
       ) }
     </>

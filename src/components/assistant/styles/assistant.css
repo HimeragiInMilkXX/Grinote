@@ -36,17 +36,6 @@
   --tw-ring-color: color-mix(in oklab, var(--ring) 30%, transparent);
 }
 
-.assistant-scope [data-slot="select-trigger"] {
-  border-color: transparent;
-  border-radius: 1rem;
-  padding-inline: 0.75rem;
-}
-
-.assistant-scope [data-slot="select-content"] {
-  border-radius: 1rem;
-}
-
-.assistant-scope [data-slot="select-item"],
 .assistant-scope [data-slot="tooltip-content"] {
   border-radius: 0.75rem;
 }

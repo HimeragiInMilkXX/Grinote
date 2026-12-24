@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 /** Underline field look of the Figma task panel (right-aligned text, placeholder at 13% white). */
-export const PANEL_INPUT = "h-auto min-h-[clamp(2.25rem,3.8dvh,2.9rem)] rounded-none border-0 border-b border-deep bg-transparent px-0 py-1 text-right text-[clamp(1rem,1.05vw,1.25rem)] font-medium shadow-none placeholder:text-white/15 focus-visible:border-teal focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100 aria-invalid:border-destructive";
+export const PANEL_INPUT = "h-auto min-h-[clamp(2.25rem,3.8dvh,2.9rem)] rounded-none border-0 border-b border-deep bg-transparent dark:bg-transparent px-0 py-1 text-right text-[clamp(1rem,1.05vw,1.25rem)] font-medium shadow-none placeholder:text-white/15 focus-visible:border-teal focus-visible:ring-0 disabled:bg-transparent disabled:dark:bg-transparent disabled:opacity-100 aria-invalid:border-destructive";
 
 /**
  * The panel of the tree's trapezium (Figma `FORM`): a fixed title on top, a scrolling body (no scrollbar) and fixed

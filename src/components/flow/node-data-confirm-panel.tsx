@@ -84,7 +84,7 @@ const NodeDataConfirmPanel = ( { selectedNode, project_id, readOnly = false, spo
             ) }
 
             { !data.isRoot && (
-                <div className="mt-[1.4dvh] border-t border-deep pt-3">
+                <div className="mt-[1.4dvh] pt-1">
                     <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} taskName={data.task_name} editable={false} onLinkedCount={setLinkedCount}/>
                 </div>
             ) }

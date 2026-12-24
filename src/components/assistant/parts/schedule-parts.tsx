@@ -14,7 +14,6 @@ import {
   TraceTitle,
 } from "@/components/ui/trace"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Button } from "@/components/ui/button"
 import { useAtom, useSetAtom } from "jotai"
 import { scheduleProposalReviewedAtom, scheduleVersionAtom } from "@/atoms/schedule_atoms"
 import { applyScheduleChanges } from "@/lib/schedule/actions"
@@ -24,11 +23,19 @@ import { toast } from "sonner"
 import { AlertTriangle, ArrowRight, CalendarMinus, CalendarPlus } from "lucide-react"
 import type { ProposeScheduleOutput } from "@/tools/propose_schedule"
 import Link from "next/link"
+import {
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_ROW,
+  TOOL_CARD_TITLE,
+} from "@/components/assistant/card-styles"
 
 export function ErrorTrace({ title, errorText }: { title: string, errorText?: string }) {
   return (
     <TraceCollapsible>
-      <TraceCollapsibleTrigger>
+      <TraceCollapsibleTrigger className="w-full justify-between">
         <TraceLine status="error">
           <TraceIcon>
             <StatusIcon status="error" />
@@ -64,7 +71,7 @@ export function ScheduleReadPart({ part, isStreaming }: { part: ListScheduleTool
   if (part.state === "output-available") {
     const planned = part.output.days.reduce((s, d) => s + d.entries.length, 0)
     return (
-      <TraceLine>
+      <TraceLine className="font-medium text-teal">
         <TraceIcon>
           <StatusIcon />
         </TraceIcon>
@@ -75,7 +82,7 @@ export function ScheduleReadPart({ part, isStreaming }: { part: ListScheduleTool
 
   if (part.state === "output-error") return <ErrorTrace title="スケジュールの読み込みに失敗しました" errorText={part.errorText} />
 
-  return <PendingTrace isStreaming={isStreaming} running="スケジュールを読み込み中..." aborted="スケジュールを読み込めませんでした" />
+  return <PendingTrace isStreaming={isStreaming} running="スケジュールを読み込み中…" aborted="スケジュールを読み込めませんでした" />
 }
 
 /** Review card: one checkbox per change; applying writes the ticked ones right away (re-validated on the server). */
@@ -116,7 +123,6 @@ function ScheduleProposalCard({ toolCallId, output }: { toolCallId: string, outp
       } )
       bumpVersion( v => v + 1 )
       if( !res.ok ) {
-        // e.g. the schedule changed since the draft was made
         toast.error( res.message )
         setProblems( res.problems ?? [] )
         return
@@ -133,41 +139,42 @@ function ScheduleProposalCard({ toolCallId, output }: { toolCallId: string, outp
   const label = ( key: string ) => key ? dayLabel( key, output.today ) : "?"
 
   const Row = ( { k, children }: { k: string, children: React.ReactNode } ) => (
-    <label className="flex items-start gap-2 py-1 text-sm cursor-pointer">
+    <label className={`${TOOL_CARD_ROW} cursor-pointer hover:bg-field/40`}>
       <Checkbox className="mt-0.5" checked={checked.has( k )} onCheckedChange={v => toggle( k, !!v )} />
       <div className="flex min-w-0 flex-col gap-0.5">{children}</div>
     </label>
   )
 
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-lg border bg-background p-3">
-      <p className="text-sm font-medium"> { stripTrailingPeriods( output.summary ) } </p>
+    <div className={`${TOOL_CARD} mt-2`}>
+      <p className={TOOL_CARD_TITLE}>スケジュール提案</p>
+      <p className={TOOL_CARD_MUTED}>{ stripTrailingPeriods( output.summary ) }</p>
 
-      { ops.add.length > 0 && <p className="text-xs text-muted-foreground"> 予定に追加 </p> }
+      { ops.add.length > 0 && <p className="text-xs text-white/65">予定に追加</p> }
       { ops.add.map( ( a, i ) => (
         <Row key={`a${i}`} k={`a${i}`}>
-          <span className="flex items-center gap-1"><CalendarPlus size={12}/> { label( a.date ) }：{ nodeNames[ a.node_id ] ?? a.node_id }{ a.count > 1 ? ` ×${a.count}` : "" }</span>
+          <span className="flex items-center gap-1.5"><CalendarPlus size={12} className="shrink-0"/> { label( a.date ) }：{ nodeNames[ a.node_id ] ?? a.node_id }{ a.count > 1 ? ` ×${a.count}` : "" }</span>
         </Row>
       ) ) }
 
-      { ops.move.length > 0 && <p className="text-xs text-muted-foreground"> 日付を変更 </p> }
+      { ops.move.length > 0 && <p className="text-xs text-white/65">日付を変更</p> }
       { ops.move.map( ( m, i ) => (
         <Row key={`m${i}`} k={`m${i}`}>
-          <span className="flex items-center gap-1">{ itemInfo[ m.item_id ]?.name ?? m.item_id }：{ label( itemInfo[ m.item_id ]?.date ?? "" ) } <ArrowRight size={12}/> { label( m.date ) }</span>
+          <span className="flex items-center gap-1.5">{ itemInfo[ m.item_id ]?.name ?? m.item_id }：{ label( itemInfo[ m.item_id ]?.date ?? "" ) } <ArrowRight size={12} className="shrink-0"/> { label( m.date ) }</span>
         </Row>
       ) ) }
 
-      { ops.remove.length > 0 && <p className="text-xs text-muted-foreground"> 予定から外す </p> }
+      { ops.remove.length > 0 && <p className="text-xs text-white/65">予定から外す</p> }
       { ops.remove.map( ( r, i ) => (
         <Row key={`r${i}`} k={`r${i}`}>
-          <span className="flex items-center gap-1"><CalendarMinus size={12}/> { label( itemInfo[ r.item_id ]?.date ?? "" ) }：{ itemInfo[ r.item_id ]?.name ?? r.item_id }</span>
+          <span className="flex items-center gap-1.5"><CalendarMinus size={12} className="shrink-0"/> { label( itemInfo[ r.item_id ]?.date ?? "" ) }：{ itemInfo[ r.item_id ]?.name ?? r.item_id }</span>
         </Row>
       ) ) }
 
       { output.days.length > 0 && (
-        <ul className="flex flex-col gap-0.5 border-t pt-2 text-xs text-muted-foreground" aria-label="1日の合計（すべて適用した場合）">
+        <ul className="flex flex-col gap-0.5 border-t border-line pt-2 text-xs text-white/70" aria-label="1日の合計（すべて適用した場合）">
           { output.days.map( d => (
-            <li key={d.key} className={ d.over ? "text-amber-700 dark:text-amber-300" : undefined }>
+            <li key={d.key} className={ d.over ? "text-warning" : undefined }>
               { label( d.key ) }：{ d.beforeMinutes }分 → { d.afterMinutes }分{ d.goalMinutes ? `（目標 ${d.goalMinutes}分）` : "" }
             </li>
           ) ) }
@@ -175,21 +182,27 @@ function ScheduleProposalCard({ toolCallId, output }: { toolCallId: string, outp
       ) }
 
       { output.warnings.length > 0 && (
-        <ul className="flex flex-col gap-0.5 text-xs text-amber-700 dark:text-amber-300">
+        <ul className="flex flex-col gap-0.5 text-xs text-warning">
           { output.warnings.map( w => <li key={w} className="flex gap-1"><AlertTriangle className="mt-0.5 size-3 shrink-0"/> { w }</li> ) }
         </ul>
       ) }
 
       { problems.length > 0 && (
-        <ul className="flex flex-col gap-0.5 rounded bg-destructive/10 p-2 text-xs text-destructive" role="alert">
+        <ul className="flex flex-col gap-0.5 bg-destructive/15 p-2 text-xs text-destructive" role="alert">
           { problems.map( p => <li key={p}>{ p }</li> ) }
         </ul>
       ) }
 
-      <div className="flex items-center justify-end gap-2">
-        <Link href={`/project/${output.project_id}/schedule`} className="mr-auto text-xs text-muted-foreground underline"> スケジュールを開く </Link>
-        <Button variant="outline" size="sm" onClick={dismiss} disabled={busy}> 却下 </Button>
-        <Button size="sm" onClick={accept} disabled={busy || checked.size === 0}> 選択した{ checked.size }件を適用 </Button>
+      <div className="flex flex-col gap-1.5">
+        <Link href={`/project/${output.project_id}/schedule`} className={`${TOOL_BTN_SECONDARY} self-start`}>
+          スケジュールを開く
+        </Link>
+        <div className="flex items-center justify-end gap-1.5">
+          <button type="button" className={TOOL_BTN_SECONDARY} onClick={dismiss} disabled={busy}>却下</button>
+          <button type="button" className={TOOL_BTN_PRIMARY} onClick={accept} disabled={busy || checked.size === 0}>
+            選択した{ checked.size }件を適用
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -201,7 +214,7 @@ export function ProposeSchedulePart({ part, isStreaming }: { part: ProposeSchedu
     const o = part.output
     return (
       <>
-        <TraceLine>
+        <TraceLine className="font-medium text-teal">
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
@@ -216,5 +229,5 @@ export function ProposeSchedulePart({ part, isStreaming }: { part: ProposeSchedu
 
   if (part.state === "output-error") return <ErrorTrace title="スケジュール提案の作成に失敗しました" errorText={part.errorText} />
 
-  return <PendingTrace isStreaming={isStreaming} running="スケジュール提案を作成中..." aborted="スケジュール提案の作成が中断されました" />
+  return <PendingTrace isStreaming={isStreaming} running="スケジュール提案を作成中…" aborted="スケジュール提案の作成が中断されました" />
 }

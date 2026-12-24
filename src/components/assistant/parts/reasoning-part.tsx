@@ -30,16 +30,19 @@ export function ReasoningPart({
   const status = running ? "running" : cutOff ? "error" : undefined
 
   const line = (
-    <TraceLine status={status}>
+    <TraceLine
+      status={status}
+      className={status ? undefined : "font-medium text-[#d8a7c2]"}
+    >
       <TraceIcon>
         <StatusIcon status={status} />
       </TraceIcon>
       <TraceTitle>
-        {running ? "考え中…" : cutOff ? "思考が中断されました" : "思考しました"}
+        {running ? "考え中…" : cutOff ? "思考が中断されました" : "思考プロセスを表示"}
       </TraceTitle>
       {!running && !cutOff && duration !== undefined && (
-        <TraceDescription>
-          {Math.max(1, Math.round(duration / 1000))}秒
+        <TraceDescription className="text-[#d8a7c2]/80">
+          （{Math.max(1, Math.round(duration / 1000))}秒）
         </TraceDescription>
       )}
     </TraceLine>
@@ -52,8 +55,10 @@ export function ReasoningPart({
   // Open while the model thinks, then close, unless the person toggled it.
   return (
     <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
-      <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
-      <TraceCollapsibleContent className="whitespace-pre-wrap">
+      <TraceCollapsibleTrigger className="w-full justify-between text-[#d8a7c2] hover:text-white">
+        {line}
+      </TraceCollapsibleTrigger>
+      <TraceCollapsibleContent className="whitespace-pre-wrap text-xs text-white/80">
         {part.text}
       </TraceCollapsibleContent>
     </TraceCollapsible>

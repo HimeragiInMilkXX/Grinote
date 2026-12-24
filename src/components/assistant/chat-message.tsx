@@ -14,9 +14,9 @@ import { ReasoningPart } from "@/components/assistant/parts/reasoning-part"
 import { SourcesPart } from "@/components/assistant/parts/sources-part"
 import { TextPart } from "@/components/assistant/parts/text-part"
 import { WebSearchPart } from "@/components/assistant/parts/web-search-part"
-import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import { Message, MessageContent } from "@/components/ui/message"
 import { Trace } from "@/components/ui/trace"
+import { TRACE_CARD_WARNING } from "./card-styles"
 import { ProposeGoalTreePart } from "./parts/propose-goal-tree-part"
 import { GetProjectInfoPart } from "./parts/get-project-info-part"
 import { GetGraphInfoPart } from "./parts/get-graph-info-part"
@@ -46,18 +46,16 @@ export function ChatMessage({
 }) {
   if (message.role === "user") {
     return (
-      <Message align="end">
-        <MessageContent>
-          <Bubble align="end" variant="muted">
-            <BubbleContent>
-              {stripTrailingPeriods(
-                message.parts
-                  .filter((part) => part.type === "text")
-                  .map((part) => part.text)
-                  .join("")
-              )}
-            </BubbleContent>
-          </Bubble>
+      <Message align="start" className="w-full">
+        <MessageContent className="w-full">
+          <div className="w-full bg-selected p-2.5 text-sm leading-[21px] text-white wrap-break-word whitespace-pre-wrap">
+            {stripTrailingPeriods(
+              message.parts
+                .filter((part) => part.type === "text")
+                .map((part) => part.text)
+                .join("")
+            )}
+          </div>
         </MessageContent>
       </Message>
     )
@@ -215,12 +213,15 @@ export function ChatMessage({
           )
         )}
         {!isStreaming && message.metadata?.answeredBy && (
-          <p className="text-xs text-muted-foreground">
-            選択したモデルが使えなかったため、
-            {getModelInfo(message.metadata.answeredBy)?.name ??
-              message.metadata.answeredBy}
-            （予備）で回答しました。
-          </p>
+          <div className={TRACE_CARD_WARNING}>
+            <p className="text-xs font-bold text-warning">予備モデルで回答しました</p>
+            <p className="text-[11px] leading-[1.45] text-white/80">
+              選択したモデルが使えなかったため、
+              {getModelInfo(message.metadata.answeredBy)?.name ??
+                message.metadata.answeredBy}
+              （予備）で回答しました
+            </p>
+          </div>
         )}
         {!isStreaming && <SourcesPart parts={message.parts} />}
         {!isStreaming && text && (

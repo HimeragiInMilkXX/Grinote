@@ -4,17 +4,8 @@ import { errorText } from "@/lib/errors/display";
 import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { type ProposeMaterialsToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
-import {
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
+import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Button } from "@/components/ui/button"
 import { useAtom, useSetAtom } from "jotai"
 import { materialListVersionAtom, materialProposalReviewedAtom } from "@/atoms/material_atoms"
 import { applyMaterialProposal } from "@/app/project/[projectId]/(ready)/materials/serverActions"
@@ -22,6 +13,15 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { ExternalLink, Link2, Link2Off, Search } from "lucide-react"
 import type { ProposeMaterialsOutput } from "@/tools/propose_materials"
+import { ErrorTrace, PendingTrace } from "./schedule-parts"
+import {
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_ROW,
+  TOOL_CARD_TITLE,
+} from "@/components/assistant/card-styles"
 
 type ItemKey = string
 
@@ -73,63 +73,68 @@ function MaterialProposalCard({ toolCallId, output }: { toolCallId: string, outp
   const nodeList = ( ids: string[] ) => ids.length ? ids.map( id => nodeNames[id] ?? id ).join( "、" ) : null
 
   const Row = ( { k, children }: { k: ItemKey, children: React.ReactNode } ) => (
-    <label className="flex items-start gap-2 text-sm py-1 cursor-pointer">
+    <label className={`${TOOL_CARD_ROW} cursor-pointer hover:bg-field/40`}>
       <Checkbox className="mt-0.5" checked={checked.has( k )} onCheckedChange={v => toggle( k, !!v )} />
-      <div className="flex flex-col gap-0.5 min-w-0">{children}</div>
+      <div className="flex min-w-0 flex-col gap-0.5">{children}</div>
     </label>
   )
 
   return (
-    <div className="rounded-lg border bg-background p-3 flex flex-col gap-2 mt-2">
-      <p className="font-medium text-sm"> { stripTrailingPeriods( output.summary ) } </p>
+    <div className={`${TOOL_CARD} mt-2`}>
+      <p className={TOOL_CARD_TITLE}>マテリアル提案</p>
+      <p className={TOOL_CARD_MUTED}>{ stripTrailingPeriods( output.summary ) }</p>
 
-      { ops.create_external.length > 0 && <p className="text-xs text-muted-foreground"> 外部リンクとして追加 </p> }
+      { ops.create_external.length > 0 && <p className="text-xs text-white/65">外部リンクとして追加</p> }
       { ops.create_external.map( ( c, i ) => (
         <Row key={`c${i}`} k={`c${i}`}>
-          <span className="flex items-center gap-1"> <ExternalLink size={12}/> { c.name } </span>
-          <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 underline truncate" onClick={e => e.stopPropagation()}> { c.url } </a>
-          { c.description && <span className="text-xs text-muted-foreground"> { stripTrailingPeriods( c.description ) } </span> }
-          { nodeList( c.node_ids ) && <span className="text-xs"> リンク先: { nodeList( c.node_ids ) } </span> }
+          <span className="flex items-center gap-1.5"><ExternalLink size={12} className="shrink-0"/> { c.name }</span>
+          <a href={c.url} target="_blank" rel="noopener noreferrer" className="truncate text-xs text-teal underline" onClick={e => e.stopPropagation()}>{ c.url }</a>
+          { c.description && <span className="text-xs text-white/70">{ stripTrailingPeriods( c.description ) }</span> }
+          { nodeList( c.node_ids ) && <span className="text-xs text-white/80">リンク先: { nodeList( c.node_ids ) }</span> }
         </Row>
       ) ) }
 
-      { ops.link.length > 0 && <p className="text-xs text-muted-foreground"> リンクを追加 </p> }
+      { ops.link.length > 0 && <p className="text-xs text-white/65">リンクを追加</p> }
       { ops.link.map( ( l, i ) => (
         <Row key={`l${i}`} k={`l${i}`}>
-          <span className="flex items-center gap-1"> <Link2 size={12}/> { materialNames[l.material_id] ?? `#${l.material_id}` } → { nodeNames[l.node_id] ?? l.node_id } </span>
+          <span className="flex items-center gap-1.5"><Link2 size={12} className="shrink-0"/> { materialNames[l.material_id] ?? `#${l.material_id}` } → { nodeNames[l.node_id] ?? l.node_id }</span>
         </Row>
       ) ) }
 
-      { ops.unlink.length > 0 && <p className="text-xs text-muted-foreground"> リンクを解除 </p> }
+      { ops.unlink.length > 0 && <p className="text-xs text-white/65">リンクを解除</p> }
       { ops.unlink.map( ( l, i ) => (
         <Row key={`u${i}`} k={`u${i}`}>
-          <span className="flex items-center gap-1"> <Link2Off size={12}/> { materialNames[l.material_id] ?? `#${l.material_id}` } ✕ { nodeNames[l.node_id] ?? l.node_id } </span>
+          <span className="flex items-center gap-1.5"><Link2Off size={12} className="shrink-0"/> { materialNames[l.material_id] ?? `#${l.material_id}` } ✕ { nodeNames[l.node_id] ?? l.node_id }</span>
         </Row>
       ) ) }
 
       { ops.suggestions.length > 0 && (
-        <div className="flex flex-col gap-1 border-t pt-2">
-          <p className="text-xs text-muted-foreground"> 探してみるとよいもの（自動では作成されません） </p>
+        <div className="flex flex-col gap-1.5 border-t border-line pt-2">
+          <p className="text-xs text-white/65">探してみるとよいもの（自動では作成されません）</p>
           { ops.suggestions.map( ( s, i ) => (
-            <div key={i} className="text-sm flex flex-col">
-              <span className="flex items-center gap-1"> <Search size={12}/> { s.title } </span>
-              { s.reason && <span className="text-xs text-muted-foreground"> { stripTrailingPeriods( s.reason ) } </span> }
+            <div key={i} className="flex flex-col gap-0.5 bg-selected p-2 text-[13px] leading-5">
+              <span className="flex items-center gap-1.5"><Search size={12} className="shrink-0"/> { s.title }</span>
+              { s.reason && <span className="text-xs text-white/70">{ stripTrailingPeriods( s.reason ) }</span> }
               { s.search_query && (
-                <a className="text-xs text-blue-600 underline" target="_blank" rel="noopener noreferrer"
-                  href={`https://www.google.com/search?q=${encodeURIComponent( s.search_query )}`}> 「{ s.search_query }」で検索 </a>
+                <a className="text-xs text-teal underline" target="_blank" rel="noopener noreferrer"
+                  href={`https://www.google.com/search?q=${encodeURIComponent( s.search_query )}`}>「{ s.search_query }」で検索</a>
               ) }
-              { nodeList( s.node_ids ) && <span className="text-xs"> 対象: { nodeList( s.node_ids ) } </span> }
+              { nodeList( s.node_ids ) && <span className="text-xs text-white/80">対象: { nodeList( s.node_ids ) }</span> }
             </div>
           ) ) }
         </div>
       ) }
 
-      { output.warnings.length > 0 && <p className="text-xs text-amber-600"> { output.warnings.join( " " ) } </p> }
+      { output.warnings.length > 0 && <p className="text-xs text-warning">{ output.warnings.join( " " ) }</p> }
 
-      <div className="flex gap-2 justify-end">
-        <Button variant="outline" size="sm" onClick={dismiss} disabled={busy}> { allKeys.length ? "却下" : "閉じる" } </Button>
+      <div className="flex justify-end gap-1.5">
+        <button type="button" className={TOOL_BTN_SECONDARY} onClick={dismiss} disabled={busy}>
+          { allKeys.length ? "却下" : "閉じる" }
+        </button>
         { allKeys.length > 0 && (
-          <Button size="sm" onClick={accept} disabled={busy || checked.size === 0}> 選択した{ checked.size }件を適用 </Button>
+          <button type="button" className={TOOL_BTN_PRIMARY} onClick={accept} disabled={busy || checked.size === 0}>
+            選択した{ checked.size }件を適用
+          </button>
         ) }
       </div>
     </div>
@@ -148,7 +153,7 @@ export function ProposeMaterialsPart({
     const o = part.output
     return (
       <>
-        <TraceLine>
+        <TraceLine className="font-medium text-teal">
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
@@ -161,36 +166,7 @@ export function ProposeMaterialsPart({
     )
   }
 
-  if (part.state === "output-error") {
-    return (
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>
-          <TraceLine status="error">
-            <TraceIcon>
-              <StatusIcon status="error" />
-            </TraceIcon>
-            <TraceTitle>マテリアル提案の作成に失敗しました</TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <CodeBlock size="sm" variant="destructive">
-            <CodeBlockContent wrap className="max-h-64">
-              {part.errorText}
-            </CodeBlockContent>
-          </CodeBlock>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-    )
-  }
+  if (part.state === "output-error") return <ErrorTrace title="マテリアル提案の作成に失敗しました" errorText={part.errorText} />
 
-  return (
-    <TraceLine status={isStreaming ? "running" : "error"}>
-      <TraceIcon>
-        <StatusIcon status={isStreaming ? "running" : "error"} />
-      </TraceIcon>
-      <TraceTitle>
-        {isStreaming ? "マテリアル提案を作成中..." : "マテリアル提案の作成が中断されました"}
-      </TraceTitle>
-    </TraceLine>
-  )
+  return <PendingTrace isStreaming={isStreaming} running="マテリアル提案を作成中…" aborted="マテリアル提案の作成が中断されました" />
 }

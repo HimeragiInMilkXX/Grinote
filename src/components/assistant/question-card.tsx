@@ -16,6 +16,14 @@ import {
 } from "@/components/ui/questionnaire"
 import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { OTHER_EMPTY_ERROR, OTHER_VALUE, TextChoice, useTextChoices } from "./questionnaire-other"
+import {
+  STICKY_CARD_WRAP,
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_TITLE,
+} from "./card-styles"
 
 export function QuestionCard({
   part,
@@ -30,10 +38,10 @@ export function QuestionCard({
   const questions = part.state === "input-available" ? part.input.questions : []
 
   return (
-    <div className="sticky bottom-2 isolate z-50 mx-auto w-full max-w-2xl px-6 pt-2">
-      <div className="w-full rounded-3xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10">
+    <div className={STICKY_CARD_WRAP}>
+      <div className={TOOL_CARD}>
         {questions.length === 0 ? (
-          <div className="flex shimmer items-center gap-2 py-2 text-muted-foreground">
+          <div className="shimmer flex items-center gap-2 py-2 text-[13px] text-white/75">
             質問を準備中…
           </div>
         ) : (
@@ -59,6 +67,7 @@ function QuestionForm({
 
   return (
     <Questionnaire
+      className="gap-3"
       item={answers.item}
       onItemChange={answers.setItem}
       items={questions.map((question, index) => ({
@@ -88,30 +97,42 @@ function QuestionForm({
         )
       }}
     >
-      {questions.length > 1 && <QuestionnaireProgress className="-mb-4" />}
+      {questions.length > 1 && <QuestionnaireProgress className="-mb-1 text-white/65" />}
       {questions.map((question, index) => {
         const name = `q${index}`
         return (
-          <QuestionnaireItem key={index} name={name} required invalid={answers.invalid(name)}>
-            <QuestionnaireTitle>{stripTrailingPeriods(question.question)}</QuestionnaireTitle>
-            <QuestionnaireChoices>
+          <QuestionnaireItem key={index} name={name} required invalid={answers.invalid(name)} className="gap-2.5">
+            <div className="flex flex-col gap-1">
+              <QuestionnaireTitle className={`${TOOL_CARD_TITLE} mb-0!`}>
+                {stripTrailingPeriods(question.question)}
+              </QuestionnaireTitle>
+              <p className={TOOL_CARD_MUTED}>選択肢か自由入力で回答してください</p>
+            </div>
+            <QuestionnaireChoices className="gap-2">
               {question.choices.map((choice) => (
-                <QuestionnaireChoice key={choice} value={choice}>
+                <QuestionnaireChoice
+                  key={choice}
+                  value={choice}
+                  className="min-h-0 rounded-none border-0 bg-selected px-2.5 py-2 text-[13px] leading-5 text-white hover:bg-field/45 data-checked:bg-field data-checked:text-white"
+                >
                   {choice}
                 </QuestionnaireChoice>
               ))}
               <TextChoice answers={answers} name={name} />
             </QuestionnaireChoices>
-            <QuestionnaireError>
+            <QuestionnaireError className="mt-0 text-xs text-destructive">
               {answers.invalid(name) ? OTHER_EMPTY_ERROR : undefined}
             </QuestionnaireError>
           </QuestionnaireItem>
         )
       })}
-      <QuestionnaireActions>
-        <QuestionnairePrevious />
-        <QuestionnaireNext onClick={(event) => { if (answers.guard(answers.item)) event.preventDefault() }} />
-        <QuestionnaireSubmit>回答する</QuestionnaireSubmit>
+      <QuestionnaireActions className="min-h-0">
+        <QuestionnairePrevious className={`${TOOL_BTN_SECONDARY} rounded-none border-0`} />
+        <QuestionnaireNext
+          className={`${TOOL_BTN_PRIMARY} rounded-none border-0`}
+          onClick={(event) => { if (answers.guard(answers.item)) event.preventDefault() }}
+        />
+        <QuestionnaireSubmit className={`${TOOL_BTN_PRIMARY} rounded-none border-0`}>回答する</QuestionnaireSubmit>
       </QuestionnaireActions>
     </Questionnaire>
   )

@@ -1,16 +1,6 @@
-import { ArrowUpRightIcon, GlobeIcon } from "lucide-react"
-
 import { type ChatMessagePart, type SourceUrlPart } from "@/tools"
 import { safeHttpUrl } from "@/lib/ai/assistant-utils"
-import {
-  Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
+import { EXTENDED_RESULT_CARD } from "@/components/assistant/card-styles"
 
 export function SourcesPart({ parts }: { parts: ChatMessagePart[] }) {
   const sources = getUniqueSources(parts)
@@ -20,45 +10,26 @@ export function SourcesPart({ parts }: { parts: ChatMessagePart[] }) {
   }
 
   return (
-    <Trace>
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>
-          <TraceLine>
-            <TraceIcon>
-              <GlobeIcon />
-            </TraceIcon>
-            <TraceTitle>
-              {sources.length}件の情報源を使用しました
-            </TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <Trace>
-            {sources.map((source) => (
-              <a
-                key={source.url}
-                href={source.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <TraceLine>
-                  <TraceIcon>
-                    <GlobeIcon />
-                  </TraceIcon>
-                  <TraceTitle>
-                    {source.title || getHostname(source.url)}
-                    <span className="sr-only">（新しいタブで開く）</span>
-                  </TraceTitle>
-                  <TraceIcon>
-                    <ArrowUpRightIcon />
-                  </TraceIcon>
-                </TraceLine>
-              </a>
-            ))}
-          </Trace>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-    </Trace>
+    <div className={EXTENDED_RESULT_CARD}>
+      <p className="text-[10px] font-semibold text-teal">
+        Web 検索ソース（{sources.length}件）
+      </p>
+      <ul className="flex flex-col gap-1.5">
+        {sources.map((source) => (
+          <li key={source.url}>
+            <a
+              href={source.url}
+              target="_blank"
+              rel="noreferrer"
+              className="block truncate text-xs font-medium text-white/90 transition-colors hover:text-teal"
+            >
+              ↗ {source.title || getHostname(source.url)}
+              <span className="sr-only">（新しいタブで開く）</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

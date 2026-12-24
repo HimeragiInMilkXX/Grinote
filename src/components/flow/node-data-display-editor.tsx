@@ -287,7 +287,7 @@ const NodeDataDisplayEditor = ( { selectedNode, requiresSaveAction, project_id, 
 
             {/* the root goal can't hold materials */}
             { !task.isRoot && (
-                <div className="mt-[1.4dvh] border-t border-deep pt-3">
+                <div className="mt-[1.4dvh] pt-1">
                     <NodeMaterialsPicker project_id={project_id} node_id={selectedNode.id} taskName={task.task_name} onLinkedCount={setLinkedCount}/>
                 </div>
             ) }

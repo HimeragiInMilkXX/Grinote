@@ -19,22 +19,20 @@ export function AskUserPart({ part }: { part: AskUserToolPart }) {
 
   return (
     <TraceCollapsible>
-      <TraceCollapsibleTrigger>
-        <TraceLine>
+      <TraceCollapsibleTrigger className="w-full justify-between text-teal hover:text-white">
+        <TraceLine className="font-medium text-teal">
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
-          <TraceTitle>
-            {count}件の質問をしました
-          </TraceTitle>
+          <TraceTitle>{count}件の質問に回答しました</TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent>
-        <dl className="flex flex-col gap-2">
+        <dl className="flex flex-col gap-2 text-xs">
           {part.output.map((entry) => (
             <div key={entry.question}>
-              <dt>{stripTrailingPeriods(entry.question)}</dt>
-              <dd className="text-foreground">{stripTrailingPeriods(entry.answer)}</dd>
+              <dt className="text-white/65">{stripTrailingPeriods(entry.question)}</dt>
+              <dd className="text-white">{stripTrailingPeriods(entry.answer)}</dd>
             </div>
           ))}
         </dl>

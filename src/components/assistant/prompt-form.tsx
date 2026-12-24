@@ -1,17 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUpIcon, SquareIcon } from "lucide-react"
+import { SquareIcon } from "lucide-react"
 
 import { type GatewayModel } from "@/lib/ai/models"
 import { ModelSelect } from "@/components/assistant/model-select"
 import { NO_AUTOFILL } from "@/lib/no-autofill"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/components/ui/input-group"
 
 export function PromptForm({
   models,
@@ -95,46 +89,41 @@ export function PromptForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <InputGroup>
-        <InputGroupTextarea
-          placeholder="メッセージを入力…"
-          className="p-3.5"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={handleKeyDown}
+    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-2.5 bg-surface-row p-3">
+      <textarea
+        rows={1}
+        placeholder="メッセージを入力…"
+        value={input}
+        onChange={(event) => setInput(event.target.value)}
+        onKeyDown={handleKeyDown}
+        className="min-h-[21px] max-h-32 w-full resize-none bg-transparent text-sm leading-[21px] text-white placeholder:text-white/75 outline-none"
+        {...NO_AUTOFILL}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <ModelSelect
+          models={models}
+          value={model}
+          onValueChange={onModelChange}
         />
-        <InputGroupAddon align="block-end">
-          <ModelSelect
-            models={models}
-            value={model}
-            onValueChange={onModelChange}
-          />
-          {isBusy ? (
-            <InputGroupButton
-              type="button"
-              size="icon-sm"
-              variant="outline"
-              aria-label="生成を停止"
-              className="ml-auto"
-              onClick={onStop}
-            >
-              <SquareIcon />
-            </InputGroupButton>
-          ) : (
-            <InputGroupButton
-              type="submit"
-              size="icon-sm"
-              variant="default"
-              aria-label="送信"
-              className="ml-auto"
-              disabled={!input.trim()}
-            >
-              <ArrowUpIcon />
-            </InputGroupButton>
-          )}
-        </InputGroupAddon>
-      </InputGroup>
+        {isBusy ? (
+          <button
+            type="button"
+            aria-label="生成を停止"
+            onClick={onStop}
+            className="flex h-9 w-[76px] shrink-0 cursor-pointer items-center justify-center bg-teal text-sm font-semibold leading-[21px] text-white transition-opacity hover:bg-teal/85 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            停止
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!input.trim()}
+            className="flex h-9 w-[76px] shrink-0 cursor-pointer items-center justify-center bg-teal text-sm font-semibold leading-[21px] text-white transition-opacity hover:bg-teal/85 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            送信
+          </button>
+        )}
+      </div>
     </form>
   )
 }

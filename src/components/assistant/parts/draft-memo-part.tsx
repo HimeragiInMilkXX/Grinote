@@ -4,16 +4,7 @@ import { errorText } from "@/lib/errors/display";
 import { remarkStripTrailingPeriods } from "@/lib/text/trailing-period"
 import { type DraftMemoToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
-import {
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
-import { Button } from "@/components/ui/button"
+import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { useAtom, useSetAtom } from "jotai"
@@ -25,6 +16,14 @@ import { useState } from "react"
 import { toast } from "sonner"
 import type { DraftMemoOutput } from "@/tools/draft_memo"
 import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer"
+import { ErrorTrace, PendingTrace } from "./schedule-parts"
+import {
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_TITLE,
+} from "@/components/assistant/card-styles"
 
 /** Preview + insert buttons. Inserting puts the HTML into the memo editor unsaved; the user saves it there. */
 function MemoDraftCard({ toolCallId, output, markdown }: { toolCallId: string, output: DraftMemoOutput, markdown: string }) {
@@ -76,21 +75,26 @@ function MemoDraftCard({ toolCallId, output, markdown }: { toolCallId: string, o
   }
 
   return (
-    <div className="rounded-lg border bg-background p-3 flex flex-col gap-2 mt-2">
-      <p className="text-sm font-medium">
-        メモ下書き「{ output.title }」{ output.material_name && <span className="text-muted-foreground font-normal"> → { output.material_name } </span> }
+    <div className={`${TOOL_CARD} mt-2`}>
+      <p className={TOOL_CARD_TITLE}>
+        メモ下書き「{ output.title }」
+        { output.material_name && <span className="text-xs font-normal text-white/75"> → { output.material_name }</span> }
       </p>
-      <div className="typeset typeset-docs max-h-72 overflow-y-auto rounded border bg-muted/40 p-3 text-sm">
+      <p className={TOOL_CARD_MUTED}>挿入してもまだ保存されません。エディタで確認して保存してください</p>
+      <div className="typeset typeset-docs max-h-72 overflow-y-auto bg-selected p-2.5 text-sm leading-[21px] text-white">
         <ReactMarkdown remarkPlugins={[remarkGfm, remarkStripTrailingPeriods]}>{ markdown }</ReactMarkdown>
       </div>
-      <p className="text-xs text-muted-foreground"> 挿入してもまだ保存されません。エディタで確認して保存してください。 </p>
-      <div className="flex flex-wrap gap-2 justify-end">
-        <Button variant="outline" size="sm" onClick={dismiss} disabled={busy}> 却下 </Button>
-        <Button variant="outline" size="sm" onClick={createNew} disabled={busy}> 新規メモとして作成 </Button>
-        { output.material_id !== null && <>
-          <Button variant="outline" size="sm" onClick={() => insert( "replace" )} disabled={busy}> 置換で挿入 </Button>
-          <Button size="sm" onClick={() => insert( "append" )} disabled={busy}> 追記で挿入 </Button>
-        </> }
+      <div className="flex flex-col gap-1.5">
+        <button type="button" className={`${TOOL_BTN_SECONDARY} self-start`} onClick={createNew} disabled={busy}>
+          新規メモとして作成
+        </button>
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <button type="button" className={TOOL_BTN_SECONDARY} onClick={dismiss} disabled={busy}>却下</button>
+          { output.material_id !== null && <>
+            <button type="button" className={TOOL_BTN_SECONDARY} onClick={() => insert( "replace" )} disabled={busy}>置換で挿入</button>
+            <button type="button" className={TOOL_BTN_PRIMARY} onClick={() => insert( "append" )} disabled={busy}>追記で挿入</button>
+          </> }
+        </div>
       </div>
     </div>
   )
@@ -107,7 +111,7 @@ export function DraftMemoPart({
   if (part.state === "output-available") {
     return (
       <>
-        <TraceLine>
+        <TraceLine className="font-medium text-teal">
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
@@ -118,36 +122,7 @@ export function DraftMemoPart({
     )
   }
 
-  if (part.state === "output-error") {
-    return (
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>
-          <TraceLine status="error">
-            <TraceIcon>
-              <StatusIcon status="error" />
-            </TraceIcon>
-            <TraceTitle>メモ下書きの作成に失敗しました</TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <CodeBlock size="sm" variant="destructive">
-            <CodeBlockContent wrap className="max-h-64">
-              {part.errorText}
-            </CodeBlockContent>
-          </CodeBlock>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-    )
-  }
+  if (part.state === "output-error") return <ErrorTrace title="メモ下書きの作成に失敗しました" errorText={part.errorText} />
 
-  return (
-    <TraceLine status={isStreaming ? "running" : "error"}>
-      <TraceIcon>
-        <StatusIcon status={isStreaming ? "running" : "error"} />
-      </TraceIcon>
-      <TraceTitle>
-        {isStreaming ? "メモを書いています..." : "メモ下書きの作成が中断されました"}
-      </TraceTitle>
-    </TraceLine>
-  )
+  return <PendingTrace isStreaming={isStreaming} running="メモを書いています…" aborted="メモ下書きの作成が中断されました" />
 }

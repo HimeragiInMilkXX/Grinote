@@ -1,14 +1,7 @@
 import { type WebSearchToolPart } from "@/tools"
 import { StatusIcon } from "@/components/assistant/status-icon"
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block"
-import {
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/components/ui/trace"
+import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
+import { ErrorTrace, PendingTrace } from "./schedule-parts"
 
 export function WebSearchPart({
   part,
@@ -17,13 +10,12 @@ export function WebSearchPart({
   part: WebSearchToolPart
   isStreaming: boolean
 }) {
-  const target = part.input?.query
-    ? `「${part.input.query}」のウェブ検索`
-    : "ウェブ検索"
+  const query = part.input?.query
+  const target = query ? `「${query}」のウェブ検索` : "ウェブ検索"
 
   if (part.state === "output-available") {
     return (
-      <TraceLine>
+      <TraceLine className="font-medium text-teal">
         <TraceIcon>
           <StatusIcon />
         </TraceIcon>
@@ -33,35 +25,14 @@ export function WebSearchPart({
   }
 
   if (part.state === "output-error") {
-    return (
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>
-          <TraceLine status="error">
-            <TraceIcon>
-              <StatusIcon status="error" />
-            </TraceIcon>
-            <TraceTitle>{target}に失敗しました</TraceTitle>
-          </TraceLine>
-        </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <CodeBlock size="sm" variant="destructive">
-            <CodeBlockContent wrap className="max-h-64">
-              {part.errorText}
-            </CodeBlockContent>
-          </CodeBlock>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-    )
+    return <ErrorTrace title={`${target}に失敗しました`} errorText={part.errorText} />
   }
 
   return (
-    <TraceLine status={isStreaming ? "running" : "error"}>
-      <TraceIcon>
-        <StatusIcon status={isStreaming ? "running" : "error"} />
-      </TraceIcon>
-      <TraceTitle>
-        {target}を{isStreaming ? "実行中..." : "実行できませんでした"}
-      </TraceTitle>
-    </TraceLine>
+    <PendingTrace
+      isStreaming={isStreaming}
+      running={`${target}を実行中…`}
+      aborted={`${target}を実行できませんでした`}
+    />
   )
 }

@@ -31,19 +31,26 @@ export default function AssistantDrawer( { children }: { children: React.ReactEl
                 <button
                     type="button"
                     aria-label="アシスタントを開く"
-                    className="absolute right-[clamp(1rem,2vw,2.5rem)] bottom-[clamp(1rem,2vw,2.5rem)] size-[clamp(3rem,3.44vw,4.125rem)] cursor-pointer rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50">
+                    className="absolute right-[clamp(1rem,2vw,2.5rem)] bottom-[clamp(1rem,2vw,2.5rem)] z-20 size-[clamp(3rem,3.44vw,4.125rem)] cursor-pointer rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50">
                     {/* Figma Button / OpenAssistant */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src="/shell/open-assistant.svg" alt="" aria-hidden className="size-full"/>
                 </button>}/>
-            <DrawerContent className={ cn( "transition-all", isMaximized ? "w-1/2" : "" ) }>
-                {
-
-                    !isMaximized ? <Maximize2 className="absolute left-6 top-6 cursor-pointer" size={16} onClick={() => setIsMaximized( v => !v )}/> :
-                                   <Minimize2 className="absolute left-6 top-6 cursor-pointer" size={16} onClick={() => setIsMaximized( v => !v )}/>
-
-                }
-                <ThemeProvider fontClassName={`${fontSans.variable} ${fontMono.variable}`}>
+            <DrawerContent
+                className={cn(
+                    "rounded-none border-0 bg-panel transition-[width,transform,height,opacity,filter] after:bg-panel data-[swipe-direction=right]:rounded-none data-[swipe-direction=right]:border-l-0",
+                    isMaximized && "data-[swipe-axis=x]:sm:[--drawer-content-width:50vw]"
+                )}
+            >
+                <button
+                    type="button"
+                    aria-label={isMaximized ? "元のサイズに戻す" : "拡大する"}
+                    onClick={() => setIsMaximized(v => !v)}
+                    className="absolute top-4 left-4 z-10 flex h-6 w-[30px] cursor-pointer items-center justify-center rounded-lg text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                    {isMaximized ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                </button>
+                <ThemeProvider fontClassName={`${fontSans.variable} ${fontMono.variable}`} className="bg-transparent">
                     {children}
                 </ThemeProvider>
             </DrawerContent>

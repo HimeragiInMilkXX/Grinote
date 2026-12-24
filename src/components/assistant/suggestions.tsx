@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation"
 import { useSetAtom } from "jotai"
-import { Button } from "@/components/ui/button"
 import { assistantDrawerOpenAtom } from "@/components/assistant/assistant-drawer"
 import { pendingAssistantPromptAtom } from "@/atoms/pending_assistant_prompt_atom"
 
@@ -39,28 +38,28 @@ export function Suggestions({
   const setOpen = useSetAtom(assistantDrawerOpenAtom)
 
   return (
-    <div className="flex flex-wrap justify-center gap-2">
+    <div className="flex flex-col items-center gap-4">
       {suggestions.map((suggestion) => (
-        <Button
+        <button
           key={suggestion.label}
-          variant="outline"
-          size="sm"
+          type="button"
           onClick={() => onSelect(suggestion.prompt)}
+          className="flex h-9 cursor-pointer items-center justify-center bg-selected px-2.5 text-sm font-semibold leading-[21px] text-white whitespace-nowrap outline-none transition-colors hover:bg-selected/80 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {suggestion.label}
-        </Button>
+        </button>
       ))}
-      <Button
-        variant="outline"
-        size="sm"
+      <button
+        type="button"
         onClick={() => {
           setPending({ projectId, context: { page: "roadmap_counselling" }, text: PLAN_PHASES_PROMPT })
           setOpen(false)
           router.push(`/project/${projectId}/roadmap-counselling?mode=plan`)
         }}
+        className="flex h-9 cursor-pointer items-center justify-center bg-selected px-2.5 text-sm font-semibold leading-[21px] text-white whitespace-nowrap outline-none transition-colors hover:bg-selected/80 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         これからのフェーズを計画する
-      </Button>
+      </button>
     </div>
   )
 }

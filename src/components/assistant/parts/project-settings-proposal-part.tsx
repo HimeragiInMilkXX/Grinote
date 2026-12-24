@@ -6,7 +6,6 @@ import type { ProposeProjectSettingsOutput } from "@/tools/propose_project_setti
 import { StatusIcon } from "@/components/assistant/status-icon"
 import { TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Button } from "@/components/ui/button"
 import { useAtom } from "jotai"
 import { atom } from "jotai"
 import { useState } from "react"
@@ -17,6 +16,14 @@ import Link from "next/link"
 import { applyProjectSettingsProposal } from "@/app/project/[projectId]/(ready)/settings/serverActions"
 import type { SettingsProposalField } from "@/lib/projects/settings-proposal"
 import { ErrorTrace, PendingTrace } from "./schedule-parts"
+import {
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_ROW,
+  TOOL_CARD_TITLE,
+} from "@/components/assistant/card-styles"
 
 /** toolCallIds of settings proposal cards the user applied or dismissed. */
 export const settingsProposalReviewedAtom = atom<string[]>( [] )
@@ -61,30 +68,36 @@ function SettingsProposalCard({ toolCallId, output }: { toolCallId: string, outp
   }
 
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-lg border bg-background p-3">
-      <p className="text-sm font-medium"> 設定の変更案 </p>
-      <p className="text-xs text-muted-foreground"> { output.reason } </p>
+    <div className={`${TOOL_CARD} mt-2`}>
+      <p className={TOOL_CARD_TITLE}>設定の変更案</p>
+      <p className={TOOL_CARD_MUTED}>{ output.reason || "設定の変更前と変更後を確認して、適用する項目を選んでください" }</p>
 
       { output.changes.map( c => (
-        <label key={c.field} className="flex items-start gap-2 py-1 text-sm cursor-pointer">
+        <label key={c.field} className={`${TOOL_CARD_ROW} cursor-pointer hover:bg-field/40`}>
           <Checkbox className="mt-0.5" checked={checked.has( c.field )} onCheckedChange={v => toggle( c.field, !!v )} />
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xs text-muted-foreground">{ c.label }</span>
-            <span className="flex flex-wrap items-center gap-1 break-all">{ c.before } <ArrowRight size={12} className="shrink-0"/> <b>{ c.after }</b></span>
+            <span className="text-xs text-white/75">{ c.label }</span>
+            <span className="flex flex-wrap items-center gap-1 break-all text-white">{ c.before } <ArrowRight size={12} className="shrink-0"/> <b>{ c.after }</b></span>
           </div>
         </label>
       ) ) }
 
       { problems.length > 0 && (
-        <ul className="flex flex-col gap-0.5 rounded bg-destructive/10 p-2 text-xs text-destructive" role="alert">
+        <ul className="flex flex-col gap-0.5 bg-destructive/15 p-2 text-xs text-destructive" role="alert">
           { problems.map( p => <li key={p}>{ p }</li> ) }
         </ul>
       ) }
 
-      <div className="flex items-center justify-end gap-2">
-        <Link href={`/project/${output.project_id}/settings`} className="mr-auto text-xs text-muted-foreground underline"> 設定を開く </Link>
-        <Button variant="outline" size="sm" onClick={dismiss} disabled={busy}> 却下 </Button>
-        <Button size="sm" onClick={accept} disabled={busy || checked.size === 0}> 選択した{ checked.size }件を適用 </Button>
+      <div className="flex flex-col gap-1.5">
+        <Link href={`/project/${output.project_id}/settings`} className={`${TOOL_BTN_SECONDARY} self-start`}>
+          設定を開く
+        </Link>
+        <div className="flex items-center justify-end gap-1.5">
+          <button type="button" className={TOOL_BTN_SECONDARY} onClick={dismiss} disabled={busy}>却下</button>
+          <button type="button" className={TOOL_BTN_PRIMARY} onClick={accept} disabled={busy || checked.size === 0}>
+            選択した{ checked.size }件を適用
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -95,7 +108,7 @@ export function ProposeProjectSettingsPart({ part, isStreaming }: { part: Propos
   if (part.state === "output-available") {
     return (
       <>
-        <TraceLine>
+        <TraceLine className="font-medium text-teal">
           <TraceIcon>
             <StatusIcon />
           </TraceIcon>
@@ -108,5 +121,5 @@ export function ProposeProjectSettingsPart({ part, isStreaming }: { part: Propos
 
   if (part.state === "output-error") return <ErrorTrace title="設定の提案を作成できませんでした" errorText={part.errorText} />
 
-  return <PendingTrace isStreaming={isStreaming} running="設定の提案を作成中..." aborted="設定の提案の作成が中断されました" />
+  return <PendingTrace isStreaming={isStreaming} running="設定の提案を作成中…" aborted="設定の提案の作成が中断されました" />
 }

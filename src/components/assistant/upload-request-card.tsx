@@ -3,15 +3,22 @@
 import { errorText } from "@/lib/errors/display";
 import { type RequestMaterialUploadToolPart } from "@/tools"
 import { UPLOAD_REQUEST_MAX_FILES, type UploadAccept } from "@/tools/request_material_upload"
-import { Button } from "@/components/ui/button"
 import { detectMaterialType, fileBaseName } from "@/lib/materials/detect-type"
 import { saveMaterial, setMaterialNodeLinks } from "@/app/project/[projectId]/(ready)/materials/serverActions"
 import type { MaterialCreateFormOutput } from "@/components/material/create/material-create-panel"
 import { materialListVersionAtom } from "@/atoms/material_atoms"
 import { useSetAtom } from "jotai"
 import { useRef, useState } from "react"
-import { FileUp, Paperclip, X } from "lucide-react"
+import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  STICKY_CARD_WRAP,
+  TOOL_BTN_PRIMARY,
+  TOOL_BTN_SECONDARY,
+  TOOL_CARD,
+  TOOL_CARD_MUTED,
+  TOOL_CARD_TITLE,
+} from "./card-styles"
 
 type Uploaded = { material_id: number; name: string; type: string }
 
@@ -117,16 +124,18 @@ export function UploadRequestCard({
 
   return (
     <Shell>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-start gap-2">
-          <FileUp className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <div className="flex flex-col gap-1">
-            <p className="font-medium">資料のアップロードをお願いします</p>
-            <p className="text-muted-foreground">{input.reason}</p>
-            <ul className="list-disc pl-5">
+      <div className="flex flex-col gap-2.5">
+        <p className={TOOL_CARD_TITLE}>資料のアップロードをお願いします</p>
+        <div className="flex flex-col gap-1">
+          <p className={TOOL_CARD_MUTED}>{input.reason}</p>
+          {input.wanted.length > 0 && (
+            <ul className="list-disc pl-5 text-[13px] leading-5 text-white/80">
               {input.wanted.map((w) => <li key={w}>{w}</li>)}
             </ul>
-          </div>
+          )}
+          <p className={TOOL_CARD_MUTED}>
+            {ACCEPT_LABEL[accept]}・{UPLOAD_REQUEST_MAX_FILES}件まで・選んだファイルはマテリアルに保存されます
+          </p>
         </div>
 
         <button
@@ -137,12 +146,11 @@ export function UploadRequestCard({
           onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files) }}
           disabled={busy}
           className={cn(
-            "flex flex-col items-center gap-1 rounded-2xl border-2 border-dashed p-4 text-xs text-muted-foreground transition-colors cursor-pointer",
-            dragging && "border-primary bg-primary/5"
+            "flex w-full cursor-pointer flex-col items-start gap-0.5 bg-selected p-2.5 text-left text-sm leading-[21px] text-white outline-none transition-colors hover:bg-field/45 focus-visible:ring-2 focus-visible:ring-teal disabled:cursor-not-allowed disabled:opacity-50",
+            dragging && "ring-2 ring-teal bg-field/45"
           )}
         >
           <span>ここにドロップ、またはクリックして選択</span>
-          <span>{ACCEPT_LABEL[accept]}・{UPLOAD_REQUEST_MAX_FILES}件まで・マテリアルに保存されます</span>
         </button>
         <input
           ref={inputRef}
@@ -154,14 +162,21 @@ export function UploadRequestCard({
         />
 
         {files.length > 0 && (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-1.5">
             {files.map((f) => (
-              <li key={`${f.name}-${f.size}`} className="flex items-center gap-2 text-xs">
-                <Paperclip className="size-3 shrink-0" />
-                <span className="truncate">{f.name}</span>
-                <span className="text-muted-foreground">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
-                <button type="button" aria-label="外す" className="ml-auto cursor-pointer" disabled={busy} onClick={() => setFiles(files.filter((x) => x !== f))}>
-                  <X className="size-3" />
+              <li key={`${f.name}-${f.size}`} className="flex items-center justify-between gap-2 bg-selected px-2.5 py-2 text-sm leading-[21px] text-white">
+                <span className="min-w-0 truncate">
+                  {f.name}
+                  <span className="ml-2 text-xs text-white/60">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="外す"
+                  className="shrink-0 cursor-pointer p-0.5 text-white/75 hover:text-white disabled:opacity-40"
+                  disabled={busy}
+                  onClick={() => setFiles(files.filter((x) => x !== f))}
+                >
+                  <X className="size-3.5" />
                 </button>
               </li>
             ))}
@@ -171,12 +186,22 @@ export function UploadRequestCard({
         {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
 
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => onAnswer(part.toolCallId, { skipped: true, uploaded: [] })}>
+          <button
+            type="button"
+            className={TOOL_BTN_SECONDARY}
+            disabled={busy}
+            onClick={() => onAnswer(part.toolCallId, { skipped: true, uploaded: [] })}
+          >
             スキップ
-          </Button>
-          <Button size="sm" disabled={busy || files.length === 0} onClick={upload}>
-            {busy ? "アップロード中…" : `${files.length}件をアップロード`}
-          </Button>
+          </button>
+          <button
+            type="button"
+            className={TOOL_BTN_PRIMARY}
+            disabled={busy || files.length === 0}
+            onClick={upload}
+          >
+            {busy ? "アップロード中…" : files.length === 0 ? "アップロード" : `${files.length}件をアップロード`}
+          </button>
         </div>
       </div>
     </Shell>
@@ -185,8 +210,8 @@ export function UploadRequestCard({
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-2 isolate z-50 mx-auto w-full max-w-2xl px-6 pt-2">
-      <div className="w-full rounded-3xl bg-popover p-4 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10">
+    <div className={STICKY_CARD_WRAP}>
+      <div className={TOOL_CARD}>
         {children}
       </div>
     </div>

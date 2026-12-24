@@ -4,16 +4,8 @@ import { ChatMessage } from "@/components/assistant/chat-message"
 import { PromptForm } from "@/components/assistant/prompt-form"
 import { QuestionCard } from "@/components/assistant/question-card"
 import { UploadRequestCard } from "@/components/assistant/upload-request-card"
-import { StatusIcon } from "@/components/assistant/status-icon"
 import { Suggestions } from "@/components/assistant/suggestions"
 import { ReplyFallback } from "@/components/assistant/reply-fallback"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import { Message, MessageContent } from "@/components/ui/message"
 import {
   MessageScroller,
@@ -23,13 +15,13 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller"
-import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace"
 import { useChatContext } from "@/providers/chat-provider"
 import { ProposalQuestionCard } from "./proposal-question-card"
 import { useAtom, useSetAtom } from "jotai"
 import { graphEditRequestAtom } from "@/atoms/graph_edit_request_atom"
 import { graphEditReviewedProposalAtom } from "@/atoms/graph_edit_reviewed_proposal_atom"
-import { redirect, usePathname } from "next/navigation"
+import { X } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect } from "react"
 import { useStore } from "jotai"
 import { pendingAssistantPromptAtom } from "@/atoms/pending_assistant_prompt_atom"
@@ -52,6 +44,7 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
 
   const body = { model: resolvedModel, project_id, context }
   const pathname = usePathname()
+  const router = useRouter()
   const store = useStore()
   const queued = useAtomValue(pendingAssistantPromptAtom)
   const setDrawerOpen = useSetAtom(assistantDrawerOpenAtom)
@@ -104,9 +97,19 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
           <AssistantMenu projectId={project_id} projectName={project_name} />
         </div>
       ) : (
-        <div className="flex items-center justify-end gap-2 px-6 pt-6 pb-2">
-          <p className="text-xs leading-tight text-gray-300 font-medium"> Grinoteアシスタント </p>
+        <div className={`flex shrink-0 items-center gap-2.5 p-4 ${variant === "drawer" ? "pl-14" : ""}`}>
+          <p className="flex-1 text-right text-sm font-semibold leading-[21px] text-white">Grinoteアシスタント</p>
           <AssistantMenu projectId={project_id} projectName={project_name} />
+          {variant === "drawer" && (
+            <button
+              type="button"
+              aria-label="アシスタントを閉じる"
+              onClick={() => setDrawerOpen(false)}
+              className="flex h-[22px] w-[28px] cursor-pointer items-center justify-center rounded-lg text-white outline-none transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <X className="size-5" />
+            </button>
+          )}
         </div>
       )}
       {/* Default display when the chat is empty */}
@@ -116,33 +119,29 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
             <p className="text-sm text-white/60">AIと相談しながらロードマップを作れます</p>
           </div>
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6">
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>何をお手伝いしましょうか？</EmptyTitle>
-                <EmptyDescription>
-                  モデルを選んで、気軽に相談してください。目標の分解、スケジュール、資料探しまでサポートします。
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Suggestions
-                  projectId={project_id}
-                  onSelect={(prompt) =>
-                    sendMessage(
-                      { text: prompt },
-                      { body: { model: resolvedModel, project_id, context } }
-                    )
-                  }
-                />
-              </EmptyContent>
-            </Empty>
+          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-[22px] py-6">
+            <div className="mx-auto flex w-full max-w-[672px] flex-col items-center gap-4 text-center">
+              <h2 className="text-[22px] font-bold leading-[33px] text-white">何をお手伝いしましょうか？</h2>
+              <p className="max-w-[620px] text-sm font-normal leading-[21px] text-white">
+                モデルを選んで、気軽に相談してください。目標の分解、スケジュール、資料探しまでサポートします
+              </p>
+              <Suggestions
+                projectId={project_id}
+                onSelect={(prompt) =>
+                  sendMessage(
+                    { text: prompt },
+                    { body: { model: resolvedModel, project_id, context } }
+                  )
+                }
+              />
+            </div>
           </div>
         )
       ) : (
         <MessageScrollerProvider>
           <MessageScroller className="flex-1">
             <MessageScrollerViewport>
-              <MessageScrollerContent className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-6">
+              <MessageScrollerContent className="mx-auto flex w-full max-w-[672px] flex-col gap-4 px-[22px] py-5">
                 {messages.map((message) => (
                   <MessageScrollerItem
                     key={message.id}
@@ -168,14 +167,7 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
                   <MessageScrollerItem messageId="thinking">
                     <Message>
                       <MessageContent>
-                        <Trace>
-                          <TraceLine status="running">
-                            <TraceIcon>
-                              <StatusIcon status="running" />
-                            </TraceIcon>
-                            <TraceTitle>考え中…</TraceTitle>
-                          </TraceLine>
-                        </Trace>
+                        <p className="shimmer text-sm leading-[21px] text-white/90">考えています…</p>
                       </MessageContent>
                     </Message>
                   </MessageScrollerItem>
@@ -258,7 +250,8 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
                       warnings: output.warnings,
                     })
                     dismissProposal(pendingProposal.toolCallId)
-                    redirect(`/project/${project_id}/tree?phase=${output.phaseId}&isInitialEditMode=true`)
+                    setDrawerOpen(false)
+                    router.push(`/project/${project_id}/tree?phase=${output.phaseId}&isInitialEditMode=true`)
                   }}
                   onReject={() => dismissProposal(pendingProposal.toolCallId)}
                   onRequestChanges={request => {
@@ -273,18 +266,20 @@ export function Chat({ project_id, project_name = "", variant = "drawer", appear
         </MessageScrollerProvider>
       )}
 
-      <div className={counselling ? "w-full shrink-0 pt-2" : "mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 pb-6"}>
-        <PromptForm
-          models={models}
-          model={resolvedModel}
-          onModelChange={setModel}
-          isBusy={isBusy}
-          appearance={appearance}
-          onSubmit={(text) =>
-            sendMessage({ text }, { body: { model: resolvedModel, project_id, context } })
-          }
-          onStop={() => stop()}
-        />
+      <div className={counselling ? "w-full shrink-0 pt-2" : "mx-auto flex w-full max-w-[672px] shrink-0 flex-col items-center p-[18px]"}>
+        <div className={counselling ? "w-full" : "w-full max-w-[636px]"}>
+          <PromptForm
+            models={models}
+            model={resolvedModel}
+            onModelChange={setModel}
+            isBusy={isBusy}
+            appearance={appearance}
+            onSubmit={(text) =>
+              sendMessage({ text }, { body: { model: resolvedModel, project_id, context } })
+            }
+            onStop={() => stop()}
+          />
+        </div>
       </div>
     </div>
   )
