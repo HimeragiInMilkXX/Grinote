@@ -19,4 +19,4 @@ type Character = {
 }
 
 /** Columns selected when listing characters to pick from. */
-type CharacterSummary = Pick<Character, "id" | "name" | "group" | "description" | "preferred_foods" | "disliked_foods" | "rive_model" | "thumbnail">
+type CharacterSummary = Pick<Character, "id" | "name" | "group" | "description" | "preferred_foods" | "disliked_foods" | "rive_model" | "thumbnail"> & Partial<Pick<Character, "growth_step" | "rive_stage_levels">>

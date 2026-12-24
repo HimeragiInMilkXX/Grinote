@@ -1,6 +1,6 @@
 import type { CalendarEntry } from "@/lib/calendar/week";
 import { phaseHref } from "@/lib/phases/roadmap";
-import { projectColorStyle } from "@/lib/projects/colors";
+import { contrastTextForHex, projectColorHex } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
 import { Check, Flag } from "lucide-react";
 import Link from "next/link";
@@ -31,9 +31,12 @@ function describe( entry: CalendarEntry, isPast: boolean, pendingCount: number )
 /** One project block of a day cell; opens the project's goal tree to pick and start a task. */
 const CalendarEntryBlock = ( { entry, isPast, pendingCount = 0 }: Props ) => {
 
-    const style = projectColorStyle( entry.color );
+    const hex = projectColorHex( entry.color );
     const missed = entry.kind === "scheduled" && isPast && !entry.worked;
     const label = describe( entry, isPast, pendingCount );
+    const blockStyle = entry.kind === "scheduled"
+        ? { backgroundColor: hex, color: contrastTextForHex( hex ) }
+        : { borderColor: hex, backgroundColor: `${hex}26`, color: "#ffffff" };
 
     return (
 
@@ -42,10 +45,12 @@ const CalendarEntryBlock = ( { entry, isPast, pendingCount = 0 }: Props ) => {
             draggable={false}
             title={label}
             aria-label={`${label}（ゴールツリーを開く）`}
+            style={blockStyle}
             className={cn(
-                "group relative z-10 flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[clamp(0.6875rem,0.73vw,0.875rem)] font-medium leading-5 transition-colors outline-none",
+                "group relative z-10 flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[clamp(0.6875rem,0.73vw,0.875rem)] font-medium leading-5 transition-opacity outline-none hover:opacity-90",
                 "focus-visible:ring-3 focus-visible:ring-ring/60",
-                entry.kind === "scheduled" ? style.solid : cn( "border", style.soft, entry.kind === "extra" && "border-dashed" ),
+                entry.kind !== "scheduled" && "border",
+                entry.kind === "extra" && "border-dashed",
                 missed && "opacity-45 hover:opacity-80",
             )}
         >

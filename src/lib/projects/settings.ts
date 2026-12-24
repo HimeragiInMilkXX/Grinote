@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import type { DurationObject } from "@/types/global";
 import { durationObjectToInterval, intervalToDurationObject, intervalToSeconds } from "@/utils/utils";
 import { normalizeWorkDays, sameWorkDays, type Weekday } from "./work-days";
-import { isProjectColor, PROJECT_COLOR_KEYS, PROJECT_COLORS, type ProjectColor } from "./colors";
+import { isProjectColor, normalizeProjectColor, projectColorHex, type ProjectColor } from "./colors";
 
 /**
  * Editable project settings. `final_goal`, `character_id` and the character's
@@ -85,7 +85,7 @@ export const projectSettingsSchema = z.object({
     daily_time_goal: durationSchema,
     work_days: z.array( z.number() ).refine( days => normalizeWorkDays( days ).length > 0, "少なくとも1つの曜日を選んでください" ),
     character_given_name: z.string().trim().min( 1, "キャラクターネームを入力してください" ).max( CHARACTER_NAME_MAX, `${CHARACTER_NAME_MAX}文字以内で入力してください` ),
-    color: z.enum( PROJECT_COLOR_KEYS, { message: "カラーを選んでください" } ),
+    color: z.string().trim().refine( isProjectColor, "有効なカラーコード（例: #00BD9D）を入力してください" ).transform( normalizeProjectColor ),
 });
 
 export function todayString( now: Date = new Date() ) {
@@ -104,7 +104,7 @@ export function projectToSettingsInput( project: ProjectSettingsSource ): Projec
         daily_time_goal: project.daily_time_goal ? intervalToDurationObject( project.daily_time_goal ) : { hours: 0, minutes: 0, seconds: 0 },
         work_days: normalizeWorkDays( project.work_days ),
         character_given_name: project.character_given_name ?? "",
-        color: isProjectColor( project.color ) ? project.color : PROJECT_COLORS[0].key,
+        color: projectColorHex( project.color ),
     };
 
 }
@@ -171,7 +171,7 @@ export function buildSettingsPatch( current: ProjectSettingsSource, input: unkno
 
     if( next.character_given_name !== saved.character_given_name ) patch.character_given_name = next.character_given_name;
 
-    if( next.color !== current.color ) patch.color = next.color;
+    if( !isProjectColor( current.color ) || next.color !== projectColorHex( current.color ) ) patch.color = next.color;
 
     return { ok: true, patch };
 

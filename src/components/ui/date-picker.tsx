@@ -93,7 +93,7 @@ function DatePicker({
         <CalendarIcon />
         {selected ? formatDateJa(selected) : placeholder}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent align="start" className="w-auto rounded-[10px] border border-line bg-dark p-3.5 shadow-lg">
         <Calendar
           mode="single"
           locale={ja}
@@ -114,11 +114,11 @@ function DatePicker({
           }}
         />
         {clearable && selected && (
-          <div className="flex justify-end border-t p-1.5">
+          <div className="mt-2.5 flex justify-end">
             <Button
               type="button"
-              variant="ghost"
-              size="xs"
+              variant="secondary"
+              size="modal"
               onClick={() => {
                 onChange("")
                 setOpen(false)

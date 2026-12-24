@@ -19,6 +19,8 @@ export const TRAPEZIUM_SHAPES = {
     complete: { bottom: 42.0, top: 57.0 },
     /** roadmap counselling (Figma `Background / RightDiagonalPanel`: bottom 42.81%, same 239.67px slant) */
     counselling: { bottom: 42.81, top: 55.29 },
+    /** new project ChooseCharacter (Figma `Rectangle 27`: 950px wide from x = 970, same 239.67px slant) */
+    wizardRight: { bottom: 50.52, top: 63.0 },
 } as const;
 
 export type TrapeziumShape = keyof typeof TRAPEZIUM_SHAPES;

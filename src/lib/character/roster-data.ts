@@ -7,7 +7,7 @@ export const PROJECT_WITH_ROSTER = "*, project_characters ( *, characters ( * ) 
 
 export async function loadCharacterCatalog(supabase: SupabaseClient): Promise<CharacterSummary[]> {
     const { data, error } = await supabase.from("characters")
-        .select("id, name, group, description, preferred_foods, disliked_foods, rive_model, thumbnail").order("id");
+        .select("id, name, group, description, preferred_foods, disliked_foods, rive_model, thumbnail, growth_step, rive_stage_levels").order("id");
     if (error) throw new Error(error.message);
     return data as CharacterSummary[];
 }

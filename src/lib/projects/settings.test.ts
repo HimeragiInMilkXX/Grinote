@@ -87,17 +87,18 @@ describe( "buildSettingsPatch", () => {
         if( !res.ok ) expect( Object.keys( res.errors ).sort() ).toEqual( [ "achieve_date_goal", "name" ] );
     });
 
-    it( "patches a changed color and rejects unknown keys", () => {
-        expect( buildSettingsPatch( saved, { ...input(), color: "rose" }, NOW ) ).toEqual( { ok: true, patch: { color: "rose" } } );
-        const res = buildSettingsPatch( saved, { ...input(), color: "#ff0000" }, NOW );
+    it( "patches a changed color (hex or legacy key) and rejects invalid values", () => {
+        expect( buildSettingsPatch( saved, { ...input(), color: "rose" }, NOW ) ).toEqual( { ok: true, patch: { color: "#e11d48" } } );
+        expect( buildSettingsPatch( saved, { ...input(), color: "#FF00AA" }, NOW ) ).toEqual( { ok: true, patch: { color: "#ff00aa" } } );
+        const res = buildSettingsPatch( saved, { ...input(), color: "not-a-color" }, NOW );
         expect( res.ok ).toBe( false );
         if( !res.ok ) expect( Object.keys( res.errors ) ).toEqual( [ "color" ] );
     });
 
     it( "repairs an invalid stored color on save", () => {
         const bad = { ...saved, color: "purple" };
-        expect( projectToSettingsInput( bad ).color ).toBe( "teal" );
-        expect( buildSettingsPatch( bad, projectToSettingsInput( bad ), NOW ) ).toEqual( { ok: true, patch: { color: "teal" } } );
+        expect( projectToSettingsInput( bad ).color ).toBe( "#0f766e" );
+        expect( buildSettingsPatch( bad, projectToSettingsInput( bad ), NOW ) ).toEqual( { ok: true, patch: { color: "#0f766e" } } );
     });
 
     it( "writes a daily goal when the saved one is missing", () => {

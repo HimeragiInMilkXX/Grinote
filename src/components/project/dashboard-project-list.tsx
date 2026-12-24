@@ -10,7 +10,7 @@ import { assistantHistoryAtom } from "@/providers/chat-provider"
 import RiveCharacter, { type RiveCharacterHandle } from "../rive/rive-character"
 import { characterThumbnail } from "@/lib/character/level"
 import type { ProjectListStats } from "@/lib/projects/list-summary"
-import { projectColorStyle } from "@/lib/projects/colors"
+import { projectColorHex } from "@/lib/projects/colors"
 import { stripTrailingPeriods } from "@/lib/text/trailing-period"
 import { cn } from "@/lib/utils"
 import ProjectStatusBadge from "./project-status-badge"
@@ -107,7 +107,7 @@ const DashboardProjectList = ( { projects, stats }: Props ) => {
                     { ordered.map( project => {
 
                         const isSelected = project.id === selected?.id;
-                        const style = projectColorStyle( project.color );
+                        const colorHex = projectColorHex( project.color );
 
                         return (
                             <li key={project.id} className={cn( "shrink-0 transition-[width] duration-200 ease-out", isSelected ? "w-full" : "w-[91%]" )}>
@@ -127,7 +127,7 @@ const DashboardProjectList = ( { projects, stats }: Props ) => {
                                     </span>
                                     <span className="flex min-w-0 flex-1 flex-col gap-1 text-[clamp(1rem,1.25vw,1.5rem)] leading-snug font-medium">
                                         <span className="line-clamp-2 break-words">
-                                            <span aria-hidden className={cn( "mr-1.5 inline-block size-2.5 rounded-full align-middle", style.dot )}/>
+                                            <span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full align-middle" style={{ backgroundColor: colorHex }}/>
                                             {stripTrailingPeriods( project.name )}
                                         </span>
                                         <span className="truncate">{project.activeCharacter.given_name}</span>

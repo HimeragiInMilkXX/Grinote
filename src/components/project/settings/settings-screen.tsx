@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { errorText } from "@/lib/errors/display";
 import { characterThumbnail } from "@/lib/character/level";
 import { buildSettingsPatch, canRenameCharacter, CHARACTER_NAME_MAX, DAILY_GOAL_MAX_HOURS, projectToSettingsInput, settingsSourceFromProject, type ProjectSettingsInput } from "@/lib/projects/settings";
-import { projectColorStyle } from "@/lib/projects/colors";
+import { projectColorHex } from "@/lib/projects/colors";
 import type { StreakRecord } from "@/lib/projects/streak-record";
 import { WEEKDAYS } from "@/lib/projects/work-days";
 import type { PhaseOption } from "@/lib/phases/roadmap";
@@ -287,18 +287,16 @@ export default function SettingsScreen( { project, hasActiveTask, hasActivePhase
                                 ) }/>
 
                                 <Controller name="color" control={form.control} render={ ( { field, fieldState } ) => (
-                                    <SettingsField label="カラー" error={fieldState.error?.message}
+                                    <SettingsField id="settings-color" label="カラー" error={fieldState.error?.message}
                                         hint={ editing ? "＊カレンダーやプロジェクト一覧で使われる色です" : undefined }>
-                                        { editing ? (
-                                            <div className="px-[17px]">
-                                                <ProjectColorPicker value={field.value} onChange={field.onChange} disabled={saving} aria-invalid={fieldState.invalid}/>
-                                            </div>
-                                        ) : (
-                                            <div className="flex h-[41px] items-center gap-3.5 border-b border-deep px-5 text-[clamp(1rem,1.04vw,1.25rem)] font-medium text-white">
-                                                <span aria-hidden className={cn( "h-6 w-[clamp(5rem,7.1vw,8.5rem)] border border-surface-dark", projectColorStyle( field.value ).dot )}/>
-                                                {projectColorStyle( field.value ).label}
-                                            </div>
-                                        ) }
+                                        <ProjectColorPicker
+                                            id="settings-color"
+                                            value={ editing ? field.value : projectColorHex( field.value ) }
+                                            onChange={field.onChange}
+                                            disabled={locked}
+                                            aria-invalid={fieldState.invalid}
+                                            className="px-5"
+                                        />
                                     </SettingsField>
                                 ) }/>
 

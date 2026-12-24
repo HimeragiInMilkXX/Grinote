@@ -4,7 +4,7 @@ import { NewProjectInformation } from "@/atoms/new_project_atom";
 import { createActionClient } from "@/utils/supabase/actions";
 import { z } from "zod";
 import { format } from "date-fns";
-import { isProjectColor } from "@/lib/projects/colors";
+import { isProjectColor, normalizeProjectColor } from "@/lib/projects/colors";
 
 export async function createNewProject( data: NewProjectInformation, work_days: number[], daily_time_goal: string, requestId: string ) {
 
@@ -22,6 +22,7 @@ export async function createNewProject( data: NewProjectInformation, work_days: 
     const { data: projectId, error } = await supabase.rpc( "create_roadmap_project", {
         p_project: {
             ...data,
+            color: normalizeProjectColor( data.color ),
             achieve_date_goal: format( data.achieve_date_goal, "yyyy-MM-dd" ),
             work_days,
             daily_time_goal,

@@ -1,80 +1,72 @@
-"use client"
+"use client";
 
-import { PROJECT_COLORS, projectColorStyle, type ProjectColor } from "@/lib/projects/colors";
+import PopoverSimplfied from "@/components/miscellaneous/popover";
+import { Input } from "@/components/ui/input";
+import { projectColorHex, type ProjectColor } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
-import { Check } from "lucide-react";
-import { useRef, type KeyboardEvent } from "react";
+import { useState } from "react";
+import { HexColorPicker } from "react-colorful";
 
 type Props = {
     value: ProjectColor | undefined;
     onChange: ( value: ProjectColor ) => void;
     disabled?: boolean;
     id?: string;
+    className?: string;
     "aria-invalid"?: boolean;
     "aria-labelledby"?: string;
+    "aria-label"?: string;
 };
 
-/** Swatch radio group over the preset project palette (src/lib/projects/colors.ts). */
-const ProjectColorPicker = ( { value, onChange, disabled = false, id, ...aria }: Props ) => {
+/**
+ * Figma `Input / Color` (matches `Page / Project / Settings / Basic` and `MaterialCommonFields`):
+ * clickable color swatch opening a `HexColorPicker` popover + direct `#rrggbb` hex text input.
+ */
+const ProjectColorPicker = ( { value, onChange, disabled = false, id, className, ...aria }: Props ) => {
 
-    const refs = useRef<( HTMLButtonElement | null )[]>( [] );
-    const selectedIndex = Math.max( 0, PROJECT_COLORS.findIndex( c => c.key === value ) );
-
-    const move = ( e: KeyboardEvent, index: number ) => {
-
-        const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-        if( delta === 0 ) return;
-
-        e.preventDefault();
-        const next = ( index + delta + PROJECT_COLORS.length ) % PROJECT_COLORS.length;
-        onChange( PROJECT_COLORS[ next ].key );
-        refs.current[ next ]?.focus();
-
-    };
+    const [ open, setOpen ] = useState( false );
+    const hex = projectColorHex( value );
 
     return (
+        <div
+            className={cn(
+                "flex h-[41px] items-center gap-3.5 border-b border-deep px-2.5 transition-colors focus-within:border-teal",
+                aria[ "aria-invalid" ] && "border-destructive",
+                className,
+            )}
+        >
+            <PopoverSimplfied
+                props={{ open: disabled ? false : open, onOpenChange: next => { if( !disabled ) setOpen( next ); } }}
+                trigger={
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label="カラーピッカーを開く"
+                        className="h-6 w-[clamp(5rem,7.1vw,8.5rem)] shrink-0 cursor-pointer border border-surface-dark outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-teal disabled:cursor-default disabled:opacity-75"
+                        style={{ backgroundColor: hex }}
+                    />
+                }
+                content={
+                    <HexColorPicker
+                        color={hex}
+                        onChange={next => onChange( next.toLowerCase() )}
+                    />
+                }
+            />
 
-        <div className="flex flex-col gap-2">
-
-            <div id={id} role="radiogroup" aria-disabled={disabled} className="flex flex-wrap gap-2" { ...aria }>
-
-                { PROJECT_COLORS.map( ( color, index ) => {
-
-                    const selected = color.key === value;
-
-                    return (
-                        <button
-                            key={color.key}
-                            ref={ el => { refs.current[ index ] = el } }
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            aria-label={color.label}
-                            title={color.label}
-                            disabled={disabled}
-                            tabIndex={ index === selectedIndex ? 0 : -1 }
-                            onClick={ () => onChange( color.key ) }
-                            onKeyDown={ e => move( e, index ) }
-                            className={cn(
-                                "size-8 rounded-full grid place-items-center text-white transition-all outline-none",
-                                "focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default",
-                                color.dot,
-                                selected ? "ring-2 ring-offset-2 ring-foreground/70" : "hover:scale-110 disabled:hover:scale-100",
-                                disabled && !selected && "opacity-40",
-                            )}
-                        >
-                            { selected && <Check size={16} strokeWidth={3}/> }
-                        </button>
-                    );
-
-                })}
-
-            </div>
-
-            <span className="text-xs text-muted-foreground"> 選択中: { value ? projectColorStyle( value ).label : "未選択" } </span>
-
+            <Input
+                id={id}
+                type="text"
+                value={ value ?? "" }
+                disabled={disabled}
+                onChange={ e => onChange( e.target.value ) }
+                placeholder="#0f766e"
+                aria-invalid={aria[ "aria-invalid" ]}
+                aria-labelledby={aria[ "aria-labelledby" ]}
+                aria-label={aria[ "aria-label" ] ?? "カラーコード"}
+                className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 font-mono text-[clamp(.95rem,1.04vw,1.25rem)] font-medium uppercase text-white shadow-none ring-0 placeholder:text-white/25 focus-visible:ring-0 disabled:cursor-default disabled:bg-transparent disabled:opacity-100 dark:bg-transparent dark:disabled:bg-transparent md:text-[clamp(.95rem,1.04vw,1.25rem)]"
+            />
         </div>
-
     );
 
 };

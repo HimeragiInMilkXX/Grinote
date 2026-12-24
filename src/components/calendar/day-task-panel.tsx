@@ -2,7 +2,7 @@ import type { DayPanel } from "@/lib/calendar/day-panel";
 import { PLAN_KIND_LABELS } from "@/lib/next-action/config";
 import { dayLabel, ROLE_LABELS } from "@/lib/next-action/labels";
 import { phaseHref, type PhaseOption } from "@/lib/phases/roadmap";
-import { projectColorStyle } from "@/lib/projects/colors";
+import { projectColorHex } from "@/lib/projects/colors";
 import { cn } from "@/lib/utils";
 import { Check, Repeat, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -26,13 +26,13 @@ const DayTaskPanel = ( { panel, todayKey, phase }: Props ) => {
             <ul className="flex flex-col gap-3">
                 { panel.rows.map( row => {
 
-                    const style = projectColorStyle( row.color );
+                    const hex = projectColorHex( row.color );
 
                     return (
-                        <li key={row.projectId} className={cn( "flex flex-col gap-2 border border-l-4 border-white/10 bg-panel px-3.5 py-3", style.accent )}>
+                        <li key={row.projectId} className="flex flex-col gap-2 border border-l-4 border-white/10 bg-panel px-3.5 py-3" style={{ borderLeftColor: hex }}>
 
                             <Link href={phase && phase.status !== "active" ? phaseHref(row.projectId, "tree", phase.id) : `/project/${row.projectId}/schedule`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-bold hover:underline">
-                                <span aria-hidden className={cn( "size-2.5 shrink-0 rounded-full", style.dot )}/>
+                                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: hex }}/>
                                 <span className="min-w-0 truncate">{ stripTrailingPeriods( row.name ) }</span>
                                 { !phase && (row.pastGoal
                                     ? <span className="shrink-0 text-xs font-normal text-white/60">目標日を過ぎました</span>

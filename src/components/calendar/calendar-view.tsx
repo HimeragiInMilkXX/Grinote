@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { buildDayPanel, pendingCounts } from "@/lib/calendar/day-panel";
 import { shiftMonthKey } from "@/lib/calendar/week";
 import { phaseStatusLabel } from "@/lib/phases/roadmap";
-import { projectColorStyle } from "@/lib/projects/colors";
+import { projectColorHex } from "@/lib/projects/colors";
 import { WEEKDAYS } from "@/lib/projects/work-days";
 import { isoWeekdayOfKey } from "@/lib/rewards/streaks";
 import { cn } from "@/lib/utils";
@@ -165,7 +165,7 @@ const CalendarView = ( { data }: { data: CalendarData } ) => {
                                 <ul className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="プロジェクト">
                                     { [ ...data.legend ].sort( ( a, b ) => a.name.localeCompare( b.name, "ja" ) ).map( item => (
                                         <li key={item.id} className="flex items-center gap-1.5">
-                                            <span aria-hidden className={cn( "size-2.5 rounded-full", projectColorStyle( item.color ).dot )}/>
+                                            <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: projectColorHex( item.color ) }}/>
                                             { item.name }
                                         </li>
                                     ) ) }
